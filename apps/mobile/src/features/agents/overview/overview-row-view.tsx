@@ -3,7 +3,7 @@ import { YStack } from 'tamagui';
 
 import type { ShownItem } from '@/navigation/details/shown-item';
 
-import { ApprovalCard } from '../approvals/approval-card';
+import { ApprovalRow } from '../approvals/approval-row';
 import { OnComputers } from '../conversations/on-computers';
 import { ProjectCard } from '../projects/project-card';
 import { isLoneSession } from '../projects/project-words';
@@ -73,8 +73,8 @@ export function OverviewRowView({
   const computers = useComputers();
   if (row.kind === 'heading') {
     return (
-      <YStack px="$2" mt="$3" gap="$1">
-        <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
+      <YStack px="$2" pt="$3" pb="$1.5" gap="$1">
+        <Text role="heading" fontSize="$1" fontWeight="500" color="$textFaint">
           {row.title}
         </Text>
         {row.note ? (
@@ -130,10 +130,10 @@ export function OverviewRowView({
     );
   }
   return (
-    <CardRow columns={columns} areCards={row.kind === 'approvals'}>
+    <CardRow columns={columns}>
       {row.kind === 'approvals'
         ? row.items.map((approval) => (
-            <ApprovalCard
+            <ApprovalRow
               key={approval.id}
               approval={approval}
               shown={requests.isShown(approval.id)}

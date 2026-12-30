@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getTokenValue, YGroup } from 'tamagui';
 
+import { Button } from './button';
 import { IconButton } from './icon-button';
 
 type FloatingButtonProps = {
   readonly label: string;
   readonly icon: typeof X;
+  readonly named?: boolean;
   readonly onPress: () => void;
 };
 
@@ -21,6 +23,14 @@ export function FloatingButtons({ children }: { readonly children: ReactNode }) 
   );
 }
 
-export function FloatingButton(props: FloatingButtonProps) {
+export function FloatingButton({ named = false, ...props }: FloatingButtonProps) {
+  if (named) {
+    const { label, icon, onPress } = props;
+    return (
+      <Button look="primary" height="$8" px="$4" rounded="$round" icon={icon} onPress={onPress}>
+        {label}
+      </Button>
+    );
+  }
   return <IconButton look="primary" large {...props} />;
 }

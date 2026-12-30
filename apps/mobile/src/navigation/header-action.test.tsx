@@ -32,13 +32,13 @@ test.each([
   expect([written(name), buttons(name)]).toEqual([1, 1]);
 });
 
-test('an agent is started with one round button in the list, in every window', async () => {
+test('an agent is started with one button over the list, in every window', async () => {
   const name = 'Start an agent';
   resizeWindow(1280);
   await agents.open('/agents');
-  expect([written(name), buttons(name)]).toEqual([0, 1]);
+  expect([written(name), buttons(name)]).toEqual([1, 1]);
   resizeWindow(390);
-  expect([written(name), buttons(name)]).toEqual([0, 1]);
+  expect([written(name), buttons(name)]).toEqual([1, 1]);
 });
 
 test('the button in the header does what the round one does', async () => {

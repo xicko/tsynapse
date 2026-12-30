@@ -62,9 +62,9 @@ test('the list and the details both keep room', async () => {
   const remove = await drawInBrowser(<Divider />, 1080);
   await pointer('pointerdown', 600);
   await pointer('pointermove', 2000);
-  expect(widthNow()).toBe(1080 - 232 - 400);
+  expect(widthNow()).toBe(1080 - 64 - 400);
   await pointer('pointermove', 0);
-  expect(widthNow()).toBe(300);
+  expect(widthNow()).toBe(260);
   await remove();
 });
 
@@ -78,8 +78,8 @@ test('the keys move the divider and a double click puts it back', async () => {
   await press('End');
   expect(widthNow()).toBe(640);
   await press('Home');
-  expect(widthNow()).toBe(300);
-  expect(storage.getNumber(storageKeys.listWidth)).toBe(300);
+  expect(widthNow()).toBe(260);
+  expect(storage.getNumber(storageKeys.listWidth)).toBe(260);
   await pointer('dblclick', 0);
   expect(widthNow()).toBe(380);
   expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();
@@ -118,7 +118,7 @@ test('a menu on the divider changes the width without dragging', async () => {
   expect(storage.getNumber(storageKeys.listWidth)).toBe(476);
   await choose('Smaller');
   await choose('Smaller');
-  expect(widthNow()).toBe(300);
+  expect(widthNow()).toBe(284);
   await choose('Normal size');
   expect(widthNow()).toBe(380);
   expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();

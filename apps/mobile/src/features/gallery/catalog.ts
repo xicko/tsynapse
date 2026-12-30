@@ -155,7 +155,7 @@ const catalog = [
     inside: 'Tabs, steps, parts that fold',
     icon: PanelsTopLeft,
     components: [
-      { name: 'PageTabs', also: ['InsteadOfTabs'], words: 'tab bar' },
+      { name: 'PageTabs', also: ['InsteadOfTabs', 'LendingHead'], words: 'tab bar' },
       { name: 'Breadcrumb', words: 'path trail navigation' },
       { name: 'Pagination', words: 'pager next previous' },
       { name: 'PageDots', words: 'pager indicator' },

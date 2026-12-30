@@ -7,7 +7,7 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { openAskBox } from '../questions/ask-box-store';
 import { installFakeAgents } from '../testing/fake-agents';
-import { openPart, partTab } from '../testing/open-part';
+import { isPartOpen, openPart, openSearch } from '../testing/open-part';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -17,8 +17,6 @@ const one = lineFor('An agent waits for your answer: Bash');
 const two = lineFor('2 agents wait for your answer');
 const press = async (query: { readonly name: string | RegExp }) =>
   fireEvent.press(await screen.findByRole('button', query));
-const isChosen = (name: 'Agents' | 'Archive') =>
-  waitFor(() => expect(partTab(name)).toBeSelected());
 
 afterEach(restoreWindow);
 
@@ -49,7 +47,7 @@ test('"Ask" leads to its field when the archive was open last', async () => {
   await openPart('Archive');
   await agents.wait(1_000);
   act(openAskBox);
-  await isChosen('Agents');
+  await isPartOpen('Agents');
   expect(await screen.findByLabelText('Your question')).toBeOnTheScreen();
 });
 
@@ -61,13 +59,13 @@ test('several requests lead to their list when the archive was open last', async
   agents.approval(agents.session());
   agents.announceApproval(agents.approval(agents.session()));
   await press(two);
-  await isChosen('Agents');
+  await isPartOpen('Agents');
   expect(await screen.findAllByRole('button', { name: /^Review the request/ })).toHaveLength(2);
 });
 
 test('an address from before the tabs opens the archive', async () => {
   const app = await agents.open('/agents?archive=yes');
-  await isChosen('Archive');
+  await isPartOpen('Archive');
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/agents?tab=archive'));
 });
 
@@ -112,7 +110,7 @@ describe('beside a session', () => {
     await agents.open('/agents?tab=archive');
     await press(one);
     expect(await screen.findByRole('heading', { name: 'Request' })).toBeOnTheScreen();
-    await isChosen('Archive');
+    await isPartOpen('Archive');
     await waitFor(() => expect(screen.queryByRole('button', one)).not.toBeOnTheScreen());
     act(() => router.navigate('/copied'));
     await agents.wait(1_000);
@@ -142,7 +140,7 @@ describe('a search', () => {
     const app = await agents.open('/agents?q=cart');
     await press(two);
     expect(await screen.findAllByRole('button', { name: /^Review the request/ })).toHaveLength(2);
-    expect(field()).toHaveDisplayValue('');
+    expect(screen.queryByRole('searchbox', { name: 'Search agents' })).toBeNull();
     await agents.wait(1_000);
     expect(app.getPathnameWithParams()).toBe('/agents');
     expect(screen.queryByRole('button', two)).not.toBeOnTheScreen();
@@ -174,6 +172,7 @@ describe('a search', () => {
     expect(screen.getByText('title cart')).toBeOnTheScreen();
     typeSearch('');
     await agents.wait(1_000);
+    await openSearch();
     typeSearch('login');
     await agents.wait(1_000);
     expect(gate.wasReached()).toBe(true);

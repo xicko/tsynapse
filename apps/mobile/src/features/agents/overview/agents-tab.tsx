@@ -1,4 +1,4 @@
-import { scale } from '@tsynapse/ui';
+import { scale, type PageTab } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { isForAgents } from '@/features/nodes/capabilities';
@@ -11,23 +11,25 @@ import { useNow } from '@/time/use-now';
 
 import { PausedLine } from '../load/paused-line';
 import { AskPart } from '../questions/ask-box';
-import { SearchBar } from '../search/search-bar';
+import { ChosenFilters } from '../search/chosen-filters';
 import { isNarrowed, type SessionFilter } from '../search/session-filter';
 
 import { OverviewRowView } from './overview-row-view';
 import type { OverviewRow } from './overview-rows';
+import { PartLines } from './part-lines';
 import { ProjectsShape } from './projects-shape';
 import { useAgentRows } from './use-agent-rows';
 
 const minColumnWidth = 360;
 const minute = 60_000;
-const betweenRows = scale.space[1];
+const edge = scale.space[2];
 
-type AgentsTabProps = {
+type AgentsTabProps<Name extends string> = {
+  readonly parts: readonly PageTab<Name>[];
+  readonly onOpen: (name: Name) => void;
   readonly typed: string;
   readonly search: string;
   readonly filter: SessionFilter;
-  readonly onType: (text: string) => void;
   readonly onFilter: (filter: SessionFilter) => void;
   readonly requests: ShownItem;
   readonly sessions: ShownItem;
@@ -35,7 +37,15 @@ type AgentsTabProps = {
   readonly conversations: ShownItem;
 };
 
-export function AgentsTab({ typed, search, filter, onType, onFilter, ...shown }: AgentsTabProps) {
+export function AgentsTab<Name extends string>({
+  parts,
+  onOpen,
+  typed,
+  search,
+  filter,
+  onFilter,
+  ...shown
+}: AgentsTabProps<Name>) {
   const { width } = useContentSize();
   const now = useNow(minute);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
@@ -50,12 +60,12 @@ export function AgentsTab({ typed, search, filter, onType, onFilter, ...shown }:
       empty={isFirst ? { ...list.empty, step: <AddComputerButton /> } : list.empty}
       testID="agents-list"
       headerStays
-      gap={betweenRows}
+      gap={0}
+      edge={edge}
       header={
-        <YStack gap="$2" mt="$-1">
-          {isBare ? null : (
-            <SearchBar typed={typed} filter={filter} onType={onType} onFilter={onFilter} />
-          )}
+        <YStack gap="$2">
+          <ChosenFilters filter={filter} onFilter={onFilter} />
+          {typed === '' && !isNarrowed(filter) ? <PartLines parts={parts} onOpen={onOpen} /> : null}
           <AskPart />
           <PausedLine />
         </YStack>

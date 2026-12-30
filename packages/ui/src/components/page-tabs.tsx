@@ -131,6 +131,22 @@ export function InsteadOfTabs({ children }: { readonly children: ReactNode }) {
   return null;
 }
 
+type LendingHeadProps = { readonly head: ReactNode; readonly children: ReactNode };
+
+export function LendingHead({ head, children }: LendingHeadProps) {
+  const [lent, lend] = useState<ReactNode>();
+  return (
+    <>
+      <Swap quick at={lent ? 'instead' : 'head'}>
+        {lent ?? head}
+      </Swap>
+      <View flex={1} minH={0}>
+        <LendContext value={lend}>{children}</LendContext>
+      </View>
+    </>
+  );
+}
+
 export function PageTabs<Name extends string>({
   label,
   tabs,

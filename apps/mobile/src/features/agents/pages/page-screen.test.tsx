@@ -2,6 +2,7 @@ import type { AgentPage } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
+import { useLayoutStore } from '@/navigation/layout-store';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
@@ -171,6 +172,7 @@ describe('in a wide window', () => {
   });
 
   test('without room for both the page covers the chat until it has given its text', async () => {
+    act(() => useLayoutStore.setState({ collapsed: false }));
     const { app, chat } = await openBeside(1100);
     expect(screen.queryByRole('button', { name: 'Close the page' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Back to the agent' })).toBeOnTheScreen();

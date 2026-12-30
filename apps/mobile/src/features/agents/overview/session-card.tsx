@@ -8,7 +8,7 @@ import { shortTime } from '@/time/format-time';
 import { providerName, workplaceName } from '../names';
 import { openPressed } from '../open-agent';
 import { modelOf } from '../running-model';
-import { SessionState, stateLabel } from '../session-state';
+import { callsYou, SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
 import { DragSession } from '../sides/drag-session';
 import { SlimRow } from '../slim-row';
@@ -63,8 +63,12 @@ export function SessionCard({
             moves={isAtWork(session)}
           />
         }
-        state={<SessionState inHeader session={session} standstill={standstill} now={now} />}
-        text={hasFailed ? '' : place}
+        state={
+          callsYou({ session, standstill, now }) ? (
+            <SessionState inHeader plain session={session} standstill={standstill} now={now} />
+          ) : undefined
+        }
+        text={hasFailed ? '' : (standstill ?? place)}
         when={when}
         news={news}
         pinned={pinned}

@@ -82,7 +82,8 @@ export function ProjectButton({ session }: { readonly session: AgentSession }) {
       height="$true"
       px="$2"
       maxW="$width.short"
-      icon={Users}
+      icon={<Users size="$icon.standard" color="$textMuted" />}
+      textProps={{ fontSize: '$2', color: '$textMuted' }}
       aria-label={t`About the project. ${about}`}
       onPress={() => openProject(project.id)}
     >

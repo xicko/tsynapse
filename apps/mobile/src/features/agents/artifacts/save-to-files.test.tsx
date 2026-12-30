@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { json, problem } from '@/testing/fake-hub';
 
+import { isPartOpen } from '../testing/open-part';
 import { idOf, installFakeAgents } from '../testing/fake-agents';
 
 import { wordsFor } from './saved-words';
@@ -77,7 +78,7 @@ test('several rows go together, and one that fails is not hidden', async () => {
   await press('More for The shelves');
   await press('Select');
   expect(await screen.findByText('1 selected')).toBeOnTheScreen();
-  expect(screen.queryByRole('tab', { name: /^Artifacts/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /, other parts of agents$/ })).toBeNull();
   await press('Select all');
   expect(await screen.findByText('3 selected')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('checkbox', { name: /^report\.pdf/ }));
@@ -85,7 +86,7 @@ test('several rows go together, and one that fails is not hidden', async () => {
   expect(await screen.findByText('2 are in Files')).toBeOnTheScreen();
   expect(screen.getByText('1 was there already.')).toBeOnTheScreen();
   expect(asked()).toEqual([{ id: idOf(803) }, { id: idOf(802) }]);
-  expect(await screen.findByRole('tab', { name: /^Artifacts/ })).toBeOnTheScreen();
+  await isPartOpen('Artifacts');
 
   await press('More for report.pdf');
   await press('Save to Files');

@@ -99,7 +99,7 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
       pl={insets.left}
       pr={insets.right}
       pb={insets.bottom}
-      bg="$surface"
+      bg="$background"
       borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >

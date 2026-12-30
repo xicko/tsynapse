@@ -2,6 +2,7 @@ import type { AgentSearchHit } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openSearch } from '../testing/open-part';
 import { sheetToClose } from '@/testing/sheet-to-close';
 import { catchUpSize, earlierSize } from '../sessions/timeline';
 import type { TimelineRow } from '../sessions/timeline-rows';
@@ -46,6 +47,7 @@ test('asks the hub once typing pauses and shows what was said around the words',
   });
   await agents.open('/agents');
   await screen.findByText('title other');
+  await openSearch();
   typeSearch('ca');
   typeSearch(' cart ');
   const found = await screen.findByTestId('agents-list');
@@ -68,6 +70,7 @@ test('a session found by its name shows where it works as always', async () => {
 test('says when nothing was found', async () => {
   answerWith();
   await agents.open('/agents');
+  await openSearch();
   typeSearch('nowhere');
   expect(await screen.findByText('No agent found')).toBeOnTheScreen();
 });
@@ -75,6 +78,7 @@ test('says when nothing was found', async () => {
 test('an older hub is told apart from a search without a result', async () => {
   hub.fail('get', '/agent-search', 404, { detail: 'no route for GET /api/v1/agent-search' });
   await agents.open('/agents');
+  await openSearch();
   typeSearch('cart');
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 });
@@ -146,6 +150,7 @@ test('a filter narrows the search, stands in the address and is taken away above
     expect(app.getSearchParams()).toMatchObject({ agent: 'codex', computer: 'laptop' }),
   );
 
+  await openSearch();
   typeSearch('cart');
   await waitFor(() =>
     expect(chosen().at(-1)).toEqual({ search: 'cart', provider: 'codex', nodeId: 'laptop' }),
@@ -179,7 +184,6 @@ test('says when the filter leaves nothing, and keeps the way back', async () => 
   answerWith();
   await agents.open('/agents?agent=codex');
   expect(await screen.findByText('Nothing here fits the search and the filter.')).toBeOnTheScreen();
-  expect(field()).toBeOnTheScreen();
   expect(button('Remove filter Codex')).toBeOnTheScreen();
 });
 

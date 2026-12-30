@@ -71,23 +71,41 @@ type StateLineProps = {
   readonly label: string;
   readonly color: '$infoText' | '$warningText' | '$successText' | '$dangerText' | '$textMuted';
   readonly inHeader?: boolean;
+  readonly plain?: boolean;
+  readonly quiet?: boolean;
 };
 
-export function SessionState({ inHeader = false, ...props }: SessionStateProps) {
-  return <StateLine {...stateOf(props)} inHeader={inHeader} />;
+export const callsYou = (props: Omit<SessionStateProps, 'inHeader'>): boolean =>
+  ['$warningText', '$dangerText'].includes(stateOf(props).color);
+
+export function SessionState({
+  inHeader = false,
+  plain = false,
+  quiet = false,
+  ...props
+}: SessionStateProps & { readonly plain?: boolean; readonly quiet?: boolean }) {
+  return <StateLine {...stateOf(props)} inHeader={inHeader} plain={plain} quiet={quiet} />;
 }
 
-export function StateLine({ label, color, inHeader = false }: StateLineProps) {
+export function StateLine({
+  label,
+  color,
+  inHeader = false,
+  plain = false,
+  quiet = false,
+}: StateLineProps) {
+  const isCalling = color === '$warningText' || color === '$dangerText';
+  const words = quiet && !isCalling ? '$textMuted' : color;
   return (
     <XStack items="center" gap="$2" shrink={1} minW={0}>
-      <View width="$2" height="$2" rounded="$round" bg={color} />
+      {plain ? null : <View width="$2" height="$2" rounded="$round" bg={color} />}
       <Text
         {...(inHeader ? lettersInHeader : {})}
         shrink={1}
         text="left"
         fontSize="$2"
         fontWeight="500"
-        color={color}
+        color={words}
         numberOfLines={inHeader ? 1 : 2}
       >
         {label}

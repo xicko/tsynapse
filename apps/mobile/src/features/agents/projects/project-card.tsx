@@ -1,8 +1,5 @@
 import { t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
-import { ListTodo, Users } from '@tamagui/lucide-icons';
-import { Button, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
 import { ComputerMark } from '@/features/devices/computer-mark';
@@ -19,7 +16,7 @@ import { leftWords } from '../todos/todo-words';
 import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers } from './project-computers';
-import { ProjectState, projectStateLabel } from './project-state';
+import { projectCallsYou, ProjectState, projectStateLabel } from './project-state';
 import { useProjectUsage } from './project-usage';
 import { crewText, withoutMarks } from './project-words';
 import { useProjectMenu } from './use-project-menu';
@@ -33,27 +30,6 @@ type ProjectCardProps = {
   readonly now: number;
   readonly shown?: 'manager' | 'project' | 'none' | undefined;
 };
-
-type CountProps = {
-  readonly icon: typeof Users;
-  readonly isNew?: boolean;
-  readonly children: number;
-};
-
-function Count({ icon: Icon, isNew = false, children }: CountProps) {
-  return (
-    <XStack items="center" gap="$1.5">
-      <Icon size="$icon.small" color="$textMuted" />
-      <Text
-        fontSize="$1"
-        color={isNew ? '$accentText' : '$textMuted'}
-        fontVariant={['tabular-nums']}
-      >
-        {children}
-      </Text>
-    </XStack>
-  );
-}
 
 function doingOf({ manager, saying }: AgentProject): string {
   if (saying) return withoutMarks(saying);
@@ -79,56 +55,34 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
     name,
     projectStateLabel({ project, standstill, now }),
     waiting > 0 && t`${waiting} waiting for you`,
+    computersText(computers),
+    crewText(project),
+    unseen > 0 && t`${unseen} new`,
+    todos > 0 && leftWords(todos),
     progress,
     usage.length > 0 && t`takes ${inTotal}`,
     when,
     news && t`new`,
     pinned && t`pinned`,
   ];
-  const isShown = (part: 'manager' | 'project') =>
-    shown === undefined ? undefined : shown === part;
   return (
     <DragSession sessionId={manager?.id}>
       <SlimRow
         name={name}
         label={label.filter(Boolean).join(', ')}
         mark={<ComputerMark id={at?.nodeId ?? ''} isAtWork={isBusy} moves={isBusy} />}
-        state={<ProjectState inHeader project={project} standstill={standstill} now={now} />}
-        text={doing}
+        state={
+          projectCallsYou({ project, standstill, now }) ? (
+            <ProjectState inHeader plain project={project} standstill={standstill} now={now} />
+          ) : undefined
+        }
+        text={standstill ?? (doing || projectStateLabel({ project, standstill, now }))}
         when={when}
         news={news}
         pinned={pinned}
         progress={progress}
-        shown={isShown('manager')}
+        shown={shown === undefined ? undefined : shown !== 'none'}
         menu={menu}
-        end={
-          <Button
-            look={shown === 'project' ? 'selected' : 'ghost'}
-            shrink={0}
-            minW="$true"
-            height="$true"
-            px="$2"
-            aria-label={[
-              t`About the project`,
-              name,
-              computersText(computers),
-              crewText(project),
-              unseen > 0 && t`${unseen} new`,
-              todos > 0 && leftWords(todos),
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            {...(shown === undefined ? {} : { 'aria-current': shown === 'project' })}
-            onPress={() => openProject(project.id)}
-          >
-            <YStack>
-              <Count icon={Users} isNew={unseen > 0}>
-                {project.workers.total + project.others.total}
-              </Count>
-              {todos > 0 ? <Count icon={ListTodo}>{todos}</Count> : null}
-            </YStack>
-          </Button>
-        }
         onPress={(event) => (manager ? openPressed(event, manager.id) : openProject(project.id))}
       />
     </DragSession>

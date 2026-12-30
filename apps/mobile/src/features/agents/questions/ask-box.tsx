@@ -232,17 +232,14 @@ export function AskButton() {
   const hasRecording = useHasRecording(questionDraft);
   const hasBegun = text.trim() !== '' || hasRecording || !isEmpty;
   return (
-    <Button
-      look={open || hasBegun ? 'selected' : 'outline'}
-      height="$true"
-      px="$3"
+    <IconButton
+      {...(open || hasBegun ? { look: 'selected' as const } : { iconColor: '$textMuted' as const })}
+      label={hasBegun ? t`Continue with your question` : t`Ask anything`}
       icon={MessageCircleQuestion}
+      iconSize="$icon.standard"
       aria-expanded={open}
-      aria-label={hasBegun ? t`Continue with your question` : t`Ask anything`}
       onPress={open ? hide : show}
-    >
-      {t`Ask`}
-    </Button>
+    />
   );
 }
 

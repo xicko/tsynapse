@@ -89,7 +89,7 @@ function Title({ title, label, state, place, open, buttons, onToggle }: TitlePro
   );
 }
 
-function ArtifactsButton({ isNamed = false }: { readonly isNamed?: boolean }) {
+function ArtifactsButton() {
   const { count = 0, toReview = 0, isShown = false, show } = use(ArtifactsHere) ?? {};
   if (count === 0) return null;
   const number = toReview > 0 ? String(toReview) : undefined;
@@ -100,11 +100,11 @@ function ArtifactsButton({ isNamed = false }: { readonly isNamed?: boolean }) {
       height="$true"
       minW="$true"
       px="$2"
-      icon={Shapes}
+      icon={<Shapes size="$icon.standard" color="$textMuted" />}
       aria-label={isShown ? t`Back to the conversation` : name}
       onPress={() => show?.(!isShown)}
     >
-      {isNamed ? [t`Artifacts`, number].filter(Boolean).join(' ') : number}
+      {number}
     </Button>
   );
 }
@@ -116,6 +116,7 @@ type SessionHeadProps = Omit<TitleProps, 'buttons' | 'title'> & {
 
 function HeadRow({ session, screen, label, state, place, open, onToggle }: SessionHeadProps) {
   const isRoomy = useIsHeadRoomy();
+  const isDense = useHasSidebar();
   const isWide = useContentSize().width >= namesFrom;
   const inPane = use(PaneWidth) !== undefined;
   const hasTitleAbove = use(TellSideName) !== undefined || !inPane;
@@ -130,7 +131,7 @@ function HeadRow({ session, screen, label, state, place, open, onToggle }: Sessi
                   role="heading"
                   shrink={1}
                   minW={0}
-                  fontSize="$4"
+                  fontSize={isDense ? '$2' : '$4'}
                   fontWeight="600"
                   color="$color"
                   numberOfLines={1}
@@ -157,7 +158,7 @@ function HeadRow({ session, screen, label, state, place, open, onToggle }: Sessi
         </View>
       </View>
       {isRoomy ? <ProjectButton session={session} /> : null}
-      <ArtifactsButton isNamed={isWide} />
+      <ArtifactsButton />
       {screen}
       {session.question ? null : <BesideButtons session={session} />}
     </XStack>

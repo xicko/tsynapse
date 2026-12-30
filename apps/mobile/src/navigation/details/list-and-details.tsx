@@ -49,6 +49,7 @@ type ListAndDetailsProps = {
   readonly sides?: 1 | 2 | undefined;
   readonly stays?: boolean;
   readonly alone?: boolean;
+  readonly slim?: boolean;
   readonly onLeave?: () => void;
   readonly children: ReactNode;
 };
@@ -60,6 +61,7 @@ export function ListAndDetails({
   sides = 1,
   stays = false,
   alone = false,
+  slim = false,
   onLeave = showNothing,
   children,
 }: ListAndDetailsProps) {
@@ -67,7 +69,7 @@ export function ListAndDetails({
   const content = useContentSize();
   const panes = useListKeys(hasDetails, shown, onLeave);
   const drawn = useDeferredValue(shown);
-  const pane = useListWidth(sides);
+  const pane = useListWidth(sides, slim);
   const [isEmpty, setIsEmpty] = useState(false);
   const isQuiet = isEmpty && !shown;
   const [kept, setKept] = useState<string>();
@@ -77,7 +79,7 @@ export function ListAndDetails({
   return (
     <XStack flex={1} bg="$background">
       <ListPane beside={hasDetails} width={pane.width}>
-        <View {...panes.list} flex={1}>
+        <View {...panes.list} flex={1} {...(slim && hasDetails ? { bg: '$aside' } : {})}>
           <PaneWidth value={hasDetails ? pane.width : undefined}>
             <TellEmpty value={setIsEmpty}>{children}</TellEmpty>
           </PaneWidth>

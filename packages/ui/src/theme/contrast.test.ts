@@ -15,8 +15,9 @@ const distance = (one: string, other: string) => apart(toRgb(one), toRgb(other))
 
 describe.each(names)('the %s theme', (name) => {
   const theme = themes[name];
-  const { page, surface, surfaceHover, surfacePress, raised, field, control } = neutrals[name];
-  const grounds = { page, surface, surfaceHover, surfacePress, raised, field, control };
+  const { page, aside, surface, surfaceHover, surfacePress, raised, field, control } =
+    neutrals[name];
+  const grounds = { page, aside, surface, surfaceHover, surfacePress, raised, field, control };
 
   test.each(Object.entries(grounds))('has readable text on %s', (_, ground) => {
     for (const color of [theme.color, theme.textMuted, theme.textFaint]) {

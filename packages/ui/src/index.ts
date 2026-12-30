@@ -31,7 +31,7 @@ export { fullnessOf } from './components/fullness';
 export { boxOf } from './components/measured';
 export { ProgressBar } from './components/progress-bar';
 export { Problem } from './components/problem';
-export { InsteadOfTabs, PageTabs, type PageTab } from './components/page-tabs';
+export { InsteadOfTabs, LendingHead, PageTabs, type PageTab } from './components/page-tabs';
 export { PlatformIcon } from './components/platform-icon';
 export { fullTarget, readAsOne, reachable, wordsFromTheStart } from './components/pressable';
 export { Reveal, SmoothHeight } from './components/reveal';

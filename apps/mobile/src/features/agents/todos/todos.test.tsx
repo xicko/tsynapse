@@ -1,5 +1,5 @@
 import type { AgentTodo, AnswerTodoInputBody, ChangeTodoInputBody } from '@tsynapse/api';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { showToast } from '@tsynapse/ui';
 
 import { idOf, installFakeAgents } from '../testing/fake-agents';
@@ -93,7 +93,7 @@ test('a question is answered in the list with one press', async () => {
   left(known, { kind: 'question', text: 'Which colour?', choices: ['Red', 'Blue'] });
   left(known, {});
   await agents.open('/agents');
-  fireEvent.press(await screen.findByRole('tab', { name: 'Left for you, 2' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Left for you, 2' }));
   expect(await button(/^Which colour\? Question · Login page · /)).toBeOnTheScreen();
   await press('Answer: Blue');
   await waitFor(() => expect(sent()).toEqual([['POST', 'answer', { choice: 1, revision: 3 }]]));
@@ -178,9 +178,8 @@ test('a project shows its own entries and a quiet number', async () => {
   left(known, {});
   left(known, { projectId: idOf(700), projectName: 'garden', text: 'Water the beds.' });
   await agents.open('/agents');
-  const about = await button(/^About the project, .*, 2 things left for you$/);
-  expect(within(about).getByText('2')).toBeOnTheScreen();
-  fireEvent.press(about);
+  fireEvent(await button(/, 2 things left for you/), 'longPress');
+  await press('About the project');
   expect(await button(/^Open the login page/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Water the beds/ })).toBeNull();
 });
@@ -199,7 +198,7 @@ test('an older hub has no list, and the app shows no line', async () => {
   shop();
   hub.fail('get', '/agent-todos', 404);
   await agents.open('/agents');
-  await button(/^About the project/);
+  await screen.findByTestId('agents-list');
   expect(screen.queryByRole('button', { name: /^\d+ things? left for you$/ })).toBeNull();
   await agents.open('/agents?tab=left');
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();

@@ -35,16 +35,16 @@ export function TmuxPart({ rows, watched, isAlone, columns, now }: TmuxPartProps
     <YStack mt="$2">
       <FoldHead open={open} name={`${title}, ${count}`} onToggle={toggle}>
         <XStack gap="$2">
-          <Text fontSize="$2" fontWeight="600" color="$textMuted">
+          <Text fontSize="$1" fontWeight="500" color="$textFaint">
             {title}
           </Text>
-          <Text fontSize="$2" color="$textMuted">
+          <Text fontSize="$1" color="$textFaint">
             {count}
           </Text>
         </XStack>
       </FoldHead>
       <Reveal open={open} follows>
-        <YStack gap="$3" pt="$1">
+        <YStack gap="$1" pt="$1">
           <YStack px="$2">
             <Text fontSize="$2" color="$textMuted">
               {t`Started on the computer, not by tsynapse.`}

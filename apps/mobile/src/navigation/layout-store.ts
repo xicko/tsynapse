@@ -25,7 +25,7 @@ type LayoutState = {
 };
 
 export const useLayoutStore = create<LayoutState>((set, get) => ({
-  collapsed: storage.getBoolean(storageKeys.sidebarCollapsed) ?? false,
+  collapsed: storage.getBoolean(storageKeys.sidebarCollapsed) ?? true,
   toggleSidebar: () => {
     const collapsed = !get().collapsed;
     storage.set(storageKeys.sidebarCollapsed, collapsed);

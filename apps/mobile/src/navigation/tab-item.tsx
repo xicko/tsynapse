@@ -1,10 +1,9 @@
 import type { X } from '@tamagui/lucide-icons';
 import { scale, Text } from '@tsynapse/ui';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform } from 'react-native';
 import { View } from 'tamagui';
 
 import { BarButton } from './bar-button';
-import { Fading } from './fading';
 import { LiveMark, type Live } from './live-mark';
 import { NoticeMark, type Notice } from './notice-mark';
 
@@ -31,7 +30,7 @@ export function TabItem({
   onPress,
   onLongPress,
 }: TabItemProps) {
-  const color = active ? '$accentText' : '$textMuted';
+  const color = active ? '$color' : '$textMuted';
   return (
     <BarButton
       role="tab"
@@ -42,9 +41,6 @@ export function TabItem({
       {...(Platform.OS === 'web' ? {} : { onLongPress })}
     >
       <View px="$3.5" py="$1">
-        <Fading shown={active} style={StyleSheet.absoluteFill}>
-          <View flex={1} rounded="$round" bg="$accentSurface" />
-        </Fading>
         <View>
           <Icon
             size={scale.icon.large}

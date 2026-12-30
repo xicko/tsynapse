@@ -109,9 +109,7 @@ test('a project is one card: its manager, what it says, its computers and its wo
   const app = await agents.open('/agents');
   const card = await button(/^shop, Working/);
   expect(within(card).getByText('Cards and search are being built.')).toBeOnTheScreen();
-  expect(
-    await button('About the project, shop, at work on desk, idle on laptop, 2 workers, 1 more'),
-  ).toBeOnTheScreen();
+  expect(card).toHaveAccessibleName(/at work on desk, idle on laptop, 2 workers, 1 more/);
   for (const title of ['Release 4', 'Saved cards', 'Faster search', 'Why is it slow?']) {
     expect(screen.queryByText(title)).toBeNull();
   }
@@ -122,7 +120,8 @@ test('a project is one card: its manager, what it says, its computers and its wo
 test('the page of a project shows the manager, the workers, the computers and the rest', async () => {
   const { project, search } = shop({ repository: 'example.com/ada/shop' });
   const app = await agents.open('/agents');
-  await press(/^About the project, shop/);
+  await openMenuOf(/^shop, Working/);
+  await press('About the project');
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/projects/${project.id}`));
   expect(await screen.findByText('example.com/ada/shop')).toBeOnTheScreen();
   expect(await button(/^Release 4, Working, desk · Claude Code/)).toBeOnTheScreen();
@@ -340,18 +339,17 @@ describe('in a wide window', () => {
   beforeEach(() => resizeWindow(1280));
   afterEach(restoreWindow);
 
-  test('the manager and the project open beside the list, and the card shows which', async () => {
+  test('the manager and the project open beside the list, and the card stays marked', async () => {
     const { project, manager } = shop();
     const app = await agents.open('/agents');
     const current = async (name: RegExp) => (await button(name)).props['aria-current'] as unknown;
     await press(/^shop, Working/);
     await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?show=${manager.id}`));
     await waitFor(async () => expect(await current(/^shop, Working/)).toBe(true));
-    expect(await current(/^About the project, shop/)).toBe(false);
-    await press(/^About the project, shop/);
+    await openMenuOf(/^shop, Working/);
+    await press('About the project');
     await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?project=${project.id}`));
-    await waitFor(async () => expect(await current(/^About the project, shop/)).toBe(true));
-    expect(await current(/^shop, Working/)).toBe(false);
+    expect(await current(/^shop, Working/)).toBe(true);
   });
 });
 

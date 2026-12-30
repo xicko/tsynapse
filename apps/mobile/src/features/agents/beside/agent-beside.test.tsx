@@ -1,7 +1,8 @@
 import type { AgentSession, Terminal } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { answerTerminals, createTerminal, desk } from '@/features/terminals/testing/open-terminals';
+import { useLayoutStore } from '@/navigation/layout-store';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents, noChanges } from '../testing/fake-agents';
@@ -81,6 +82,7 @@ describe('the changes beside the chat', () => {
   });
 
   test('cover the chat without room for both, and have a message field then', async () => {
+    act(() => useLayoutStore.setState({ collapsed: false }));
     await openAt(1100, (sessionId) => `/agents?changes=${sessionId}`);
     expect(await screen.findByRole('button', button('Back to the agent'))).toBeOnTheScreen();
     expect(screen.queryByRole('button', button('Close the changes'))).toBeNull();

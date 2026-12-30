@@ -82,7 +82,7 @@ describe.each([320, 390])('on a phone of %i pixels', (width) => {
 describe('the bar', () => {
   beforeEach(() => resizeWindow(390));
 
-  test.each(tabs.map(({ name }) => name))(
+  test.each(tabs.map(({ name }) => name).filter((name) => name !== 'agents'))(
     'has no settings, because the gear at the top of %s leads there',
     async (name) => {
       const app = await agents.open(`/${name}`);
@@ -92,6 +92,13 @@ describe('the bar', () => {
       await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
     },
   );
+
+  test('has no settings, because the menu at the top of agents leads there', async () => {
+    const app = await agents.open('/agents');
+    fireEvent.press(await screen.findByRole('button', { name: /, other parts of agents$/ }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/settings'));
+  });
 
   test('leaves it to the gear to say that the hub needs attention', async () => {
     const items = [

@@ -60,6 +60,7 @@ function baseTheme(name: ThemeName, color: ColorName) {
     textMuted: rest.textMuted,
     textFaint: rest.textFaint,
     onAccent: accent.on,
+    aside: rest.aside,
     veil: rest.veil,
     placeholderColor: rest.textFaint,
     ...same('borderColor', line),
@@ -91,6 +92,11 @@ function neutralTheme(base: Base, name: ThemeName) {
     ...same('borderColor', 'transparent'),
   };
 }
+
+const paper = {
+  light: { background: '#ffffff', surface: '#f4f5f9', surfaceHover: '#eceef5' },
+  dark: {},
+} as const satisfies Record<ThemeName, Partial<Record<keyof Base, string>>>;
 
 function fieldTheme(base: Base, name: ThemeName) {
   const { field, lineStrong } = neutrals[name];
@@ -128,6 +134,7 @@ function partsOf(name: ThemeName, color: ColorName) {
   const field = fieldTheme(base, name);
   return {
     base,
+    paper: { ...base, ...paper[name] },
     neutral: neutralTheme(base, name),
     field,
     accent: filledTheme(base, { ground: solid, words: on }),
@@ -142,6 +149,8 @@ export function themesIn(color: ColorName) {
   return {
     light: light.base,
     dark: dark.base,
+    light_paper: light.paper,
+    dark_paper: dark.paper,
     light_neutral: light.neutral,
     dark_neutral: dark.neutral,
     light_Input: light.field,

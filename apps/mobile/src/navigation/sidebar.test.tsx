@@ -94,8 +94,10 @@ describe('in a wide window', () => {
     expect(within(schedules).getByTestId('problem-dot')).toBeOnTheScreen();
   });
 
-  test('it collapses, and the next start remembers it', async () => {
+  test('it shows its names, collapses, and the next start remembers it', async () => {
     const app = await agents.open('/devices');
+    expect(frame()).toHaveStyle({ width: railWidth });
+    fireEvent.press(sidebar().getByRole('button', { name: 'Show names' }));
     expect(frame()).toHaveStyle({ width: sidebarWidth });
     fireEvent.press(sidebar().getByRole('button', { name: 'Collapse' }));
     expect(frame()).toHaveStyle({ width: railWidth });
@@ -134,6 +136,7 @@ test('the open page stays while the window changes its form', async () => {
 
 test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', async (theme) => {
   act(() => useThemeStore.setState({ theme }));
+  act(() => useLayoutStore.setState({ collapsed: false }));
   resizeWindow(1280);
   await agents.open('/devices');
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'sidebar');

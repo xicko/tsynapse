@@ -45,6 +45,7 @@ type QueryListProps<Item> = {
   readonly minColumnWidth?: number;
   readonly column?: ColumnKind;
   readonly gap?: number;
+  readonly edge?: number;
   readonly testID?: string;
 };
 
@@ -114,6 +115,7 @@ export function QueryList<Item>({
   minColumnWidth = 360,
   column,
   gap = usualGap,
+  edge = pageEdge,
   testID = 'query-list',
 }: QueryListProps<Item>) {
   const { width } = useContentSize();
@@ -121,7 +123,7 @@ export function QueryList<Item>({
   const { data, error, dataUpdatedAt, refetch, isFetchNextPageError } = query;
   const { fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
-  const inside = Math.min(width, column ? columnWidths[column] : width) - 2 * pageEdge;
+  const inside = Math.min(width, column ? columnWidths[column] : width) - 2 * edge;
   const mostForOne = (inside - (columns - 1) * gap) / columns;
   const loadNextPage = () =>
     void loadMore({ fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage, refetch });
@@ -139,7 +141,7 @@ export function QueryList<Item>({
   const content = {
     flexGrow: 1,
     gap,
-    padding: pageEdge,
+    padding: edge,
     paddingBottom: spaceBelow,
     ...(column ? columnStyle(column) : {}),
   };

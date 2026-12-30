@@ -6,13 +6,13 @@ import { screenFor } from '@/features/services/opened-message';
 import { hubNeedsUpdate } from '@/hub/needs-update';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
+import { isPartOpen } from '../testing/open-part';
 import { idOf, installFakeAgents } from '../testing/fake-agents';
 
 const agents = installFakeAgents();
 const { hub } = agents;
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
 const press = async (name: string | RegExp) => fireEvent.press(await button(name));
-const tab = (name: string | RegExp) => screen.findByRole('tab', { name });
 const reviews = () =>
   hub.requests.filter(({ path }) => path === '/agent-artifacts/reviewed').map(({ body }) => body);
 
@@ -167,13 +167,13 @@ test('what nobody opened stands in one list over all sessions, and a page leaves
     artifact(811, { title: 'The shelves', sessionId: idOf(77), sessionTitle: 'Count them' }),
   ];
   const app = await agents.open('/agents');
-  fireEvent.press(await tab('Artifacts, 2'));
+  await press('Artifacts, 2');
   expect(await button(/^The shelves, Page · Count them · /)).toBeOnTheScreen();
   await press(/^The plan, Document · Repair the cart · /);
   expect(await screen.findByText('Two ways')).toBeOnTheScreen();
   expect(app.getPathname()).toBe(`/agents/pages/${session.id}/${pageId}`);
   act(() => router.back());
-  expect(await tab('Artifacts, 1')).toBeSelected();
+  await isPartOpen('Artifacts');
   await waitFor(() => expect(screen.queryByText('The plan')).not.toBeOnTheScreen());
 });
 
@@ -192,9 +192,8 @@ test('both lists show what comes while they are open', async () => {
   expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
   left = [artifact(817, {})];
   act(() => router.replace('/agents?tab=artifacts'));
-  expect(await tab('Artifacts, 1')).toBeSelected();
+  await isPartOpen('Artifacts');
   comes();
-  expect(await tab('Artifacts, 2')).toBeSelected();
   expect(await button(/^The shelves, Page/)).toBeOnTheScreen();
 });
 

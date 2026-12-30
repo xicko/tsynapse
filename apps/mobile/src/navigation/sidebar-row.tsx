@@ -70,7 +70,7 @@ export function SidebarRow({
           <Icon
             size={scale.icon.large}
             strokeWidth={current ? scale.line.strong : scale.line.fine}
-            color={current ? '$accentText' : '$textMuted'}
+            color={current ? '$color' : '$textMuted'}
           />
         ) : (
           (icon as ReactElement)
@@ -95,7 +95,7 @@ export function SidebarRow({
           numberOfLines={1}
           fontSize="$3"
           fontWeight={current ? '600' : '500'}
-          color={current ? '$accentText' : '$color'}
+          color={current ? '$color' : '$color'}
         >
           {title}
         </Text>

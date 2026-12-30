@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import { Archive, Bot, Cpu, Gauge, GitBranch, ListTodo, Plus, Shapes } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, PageTabs } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, LendingHead } from '@tsynapse/ui';
 import { router, Tabs, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View } from 'tamagui';
+import { Theme, View } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { useTabInAddress } from '@/components/tab-in-address';
@@ -12,7 +12,6 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useFitsTwo } from '@/navigation/details/use-list-width';
-import { useHasDetails } from '@/navigation/layout-store';
 import { canDivide } from '@/navigation/split/can-divide';
 
 import { startHref, type PartOfAgents } from '../agent-routes';
@@ -30,6 +29,7 @@ import { useShownWhenNarrow } from '../sides/use-shown-when-narrow';
 import { useOpenTodos } from '../todos/todo-queries';
 
 import { AgentsTab } from './agents-tab';
+import { ListHead } from './list-head';
 import { overviewPage, useTellPart } from './part-on-screen';
 import {
   AccountsScreen,
@@ -105,9 +105,16 @@ function WithDetails({ shown, tab, children }: WithDetailsProps) {
     <ListAndDetails
       shown={shown.details}
       nothing={tab === 'artifacts' ? nothingOpen : noAgent}
-      details={() => <AgentSides />}
+      details={() => (
+        <Theme name="paper">
+          <View flex={1} bg="$background">
+            <AgentSides />
+          </View>
+        </Theme>
+      )}
       sides={isDivided ? 2 : 1}
       stays
+      slim
       alone={!besideDetails.has(tab)}
       onLeave={leaveActiveSide}
     >
@@ -135,7 +142,6 @@ export function AgentsScreen() {
     (before) =>
       wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
-  const isBeside = useHasDetails();
   useKeepInAddress({
     ...addressOfSessionFilter(filter),
     q: search || undefined,
@@ -149,9 +155,22 @@ export function AgentsScreen() {
   const canStart = useNodes().data?.length !== 0;
   return (
     <View flex={1} bg="$background">
-      <Tabs.Screen options={{ headerShown: !isBeside }} />
+      <Tabs.Screen options={{ headerShown: false }} />
       <WithDetails shown={shown} tab={tab}>
-        <PageTabs label={t`Parts of agents`} tabs={tabs} selected={tab} onSelect={setTab}>
+        <LendingHead
+          head={
+            <ListHead
+              tabs={tabs}
+              selected={tab}
+              onSelect={setTab}
+              finding={
+                tab === 'agents' && canStart
+                  ? { typed, filter, onType: setTyped, onFilter: setFilter }
+                  : undefined
+              }
+            />
+          }
+        >
           {tab === 'left' ? <TodosScreen /> : null}
           {tab === 'artifacts' ? <ArtifactsScreen /> : null}
           {tab === 'unpushed' ? <UnpushedScreen /> : null}
@@ -162,10 +181,11 @@ export function AgentsScreen() {
           ) : null}
           {tab === 'agents' ? (
             <AgentsTab
+              parts={tabs.filter(({ name }) => name === 'left' || name === 'artifacts')}
+              onOpen={setTab}
               typed={typed}
               search={search}
               filter={filter}
-              onType={setTyped}
               onFilter={setFilter}
               requests={requests}
               sessions={sessions}
@@ -175,10 +195,10 @@ export function AgentsScreen() {
           ) : null}
           {tab === 'agents' && canStart ? (
             <FloatingButtons>
-              <FloatingButton {...start} />
+              <FloatingButton named {...start} />
             </FloatingButtons>
           ) : null}
-        </PageTabs>
+        </LendingHead>
       </WithDetails>
     </View>
   );

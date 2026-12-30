@@ -79,7 +79,7 @@ function Pages() {
       pt={insets.top + scale.space[2]}
       pb={insets.bottom + scale.space[2]}
       pl={insets.left}
-      bg="$surface"
+      bg="$aside"
       borderRightWidth="$line.hairline"
       borderColor="$borderColor"
     >

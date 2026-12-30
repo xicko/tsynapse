@@ -16,7 +16,7 @@ jest.mock('@tsynapse/ui', () => ({
 const agents = installFakeAgents();
 const { hub } = agents;
 const wide = 1440;
-const roomForOne = 1200;
+const roomForOne = 1100;
 const narrow = 800;
 
 let one: AgentSession;

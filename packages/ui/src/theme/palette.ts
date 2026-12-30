@@ -1,6 +1,7 @@
 export const neutrals = {
   light: {
     page: '#f4f5f9',
+    aside: '#f4f5f9',
     surface: '#ffffff',
     surfaceHover: '#f7f8fc',
     surfacePress: '#eceef5',
@@ -19,6 +20,7 @@ export const neutrals = {
   },
   dark: {
     page: '#0e0f13',
+    aside: '#13141a',
     surface: '#181a20',
     surfaceHover: '#1e2028',
     surfacePress: '#262933',

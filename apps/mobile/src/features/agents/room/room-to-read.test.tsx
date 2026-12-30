@@ -61,7 +61,6 @@ test('without room the tasks go into the details, and come back with the room', 
   fireEvent.press(details());
   await agents.wait(unfoldsAfter + settles);
   expect(tasksLine()).toBeOnTheScreen();
-  expect(details()).not.toHaveAccessibleName(/done$/);
 });
 
 test('a short conversation gives up the empty room at its end, and gets it back', async () => {

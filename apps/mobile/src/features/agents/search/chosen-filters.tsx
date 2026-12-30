@@ -1,15 +1,11 @@
 import { t } from '@lingui/core/macro';
-import { Filter } from '@tamagui/lucide-icons';
-import { IconButton, Reveal, SearchField } from '@tsynapse/ui';
+import { Reveal } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
 import { momentSpanWords } from '@tsynapse/ui/dates/moment-span-field';
-import { XStack, YStack } from 'tamagui';
+import { XStack } from 'tamagui';
 
 import { dayAgo } from '@/features/notifications/time-range';
-import { openSheet } from '@/sheets/open-sheet';
 import { useToday } from '@/time/use-now';
-
-import { AskButton } from '../questions/ask-box';
 
 import { useFilterChoices } from './filter-choices';
 import { hasTime, isNarrowed, type SessionFilter } from './session-filter';
@@ -50,32 +46,11 @@ function Chosen({ filter, onFilter }: ChosenProps) {
   );
 }
 
-type SearchBarProps = ChosenProps & {
-  readonly typed: string;
-  readonly onType: (text: string) => void;
-};
-
-export function SearchBar({ typed, filter, onType, onFilter }: SearchBarProps) {
+export function ChosenFilters({ filter, onFilter }: ChosenProps) {
   const narrowed = isNarrowed(filter);
-  const chooseFilter = async () => {
-    const chosen = await openSheet('session-filter-sheet', { filter });
-    if (chosen) onFilter(chosen);
-  };
   return (
-    <YStack>
-      <XStack gap="$2">
-        <SearchField label={t`Search agents`} value={typed} onChange={onType} />
-        <IconButton
-          label={t`Filter`}
-          icon={Filter}
-          look="secondary"
-          onPress={() => void chooseFilter()}
-        />
-        <AskButton />
-      </XStack>
-      <Reveal open={narrowed}>
-        {narrowed ? <Chosen filter={filter} onFilter={onFilter} /> : null}
-      </Reveal>
-    </YStack>
+    <Reveal open={narrowed}>
+      {narrowed ? <Chosen filter={filter} onFilter={onFilter} /> : null}
+    </Reveal>
   );
 }

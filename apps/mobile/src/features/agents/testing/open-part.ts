@@ -1,11 +1,25 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-type Part = 'Agents' | 'Load' | 'Limits' | 'Archive';
+import { sheetToClose } from '@/testing/sheet-to-close';
 
-export const partTab = (name: Part) =>
-  within(screen.getByLabelText('Parts of agents')).getByRole('tab', { name });
+type Part = 'Agents' | 'Load' | 'Limits' | 'Archive' | 'Artifacts';
+
+const partsButton = { name: /, other parts of agents$/ };
 
 export async function openPart(name: Part): Promise<void> {
-  await screen.findByLabelText('Parts of agents');
-  fireEvent.press(partTab(name));
+  fireEvent.press(await screen.findByRole('button', partsButton));
+  fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name}`) }));
+  await isPartOpen(name);
+  await sheetToClose('Limits');
+}
+
+export const isPartOpen = (name: Part) =>
+  waitFor(() =>
+    expect(screen.getByRole('button', partsButton)).toHaveAccessibleName(
+      `${name}, other parts of agents`,
+    ),
+  );
+
+export async function openSearch(): Promise<void> {
+  fireEvent.press(await screen.findByRole('button', { name: 'Search agents' }));
 }

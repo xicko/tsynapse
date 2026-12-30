@@ -158,7 +158,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
   const place = `${computer} · ${workplaceName(session)}`;
   const action = open ? t`Hide the details` : t`Show the details`;
   const state = stateLabel({ session, standstill, now });
-  const tasks = isFolded && session.tasks ? howFar(session.tasks) : undefined;
+  const tasks = session.tasks ? howFar(session.tasks) : undefined;
   const name = [`${action}. ${state}`, place, tasks].filter(Boolean).join(', ');
   const toggleInHeader = () => {
     artifacts?.show(false);
@@ -169,8 +169,10 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
       <SessionHead
         session={session}
         label={name}
-        state={<SessionState inHeader session={session} standstill={standstill} now={now} />}
-        place={place}
+        state={
+          <SessionState inHeader plain quiet session={session} standstill={standstill} now={now} />
+        }
+        place={[place, tasks].filter(Boolean).join(' · ')}
         screen={<ScreenButton nodeId={session.nodeId} />}
         open={open}
         onToggle={toggleInHeader}
