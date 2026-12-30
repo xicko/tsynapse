@@ -46,6 +46,17 @@ test('a card tells a screen reader what is asked and how long it waits', async (
   expect(card()?.props.accessibilityHint).toMatch(new RegExp(`^${summary}\\. .* left$`));
 });
 
+test('a card names the file, not the whole path and what goes into it', async () => {
+  const session = agents.session({ state: 'waiting' });
+  agents.approval(session, {
+    tool: 'Write',
+    summary: 'file_path: /home/someone/garden/src/a.js\ncontent: first line\n  second line',
+  });
+  await agents.open(`/agents/${session.id}`);
+  await screen.findByRole('button', { name: /^Review the request for Write/ });
+  expect(card()?.props.accessibilityHint).toMatch(/^src\/a\.js\. .* left$/);
+});
+
 test('a card whose time is up says so', async () => {
   const session = agents.session({ state: 'waiting' });
   agents.approval(session, { expiresAt: new Date(Date.now() - 1_000).toISOString() });
