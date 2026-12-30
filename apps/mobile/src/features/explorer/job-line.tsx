@@ -11,8 +11,10 @@ import { useLate } from '@/time/use-late';
 import { useNow } from '@/time/use-now';
 
 import { BottomLine } from './bottom-line';
-import { useExplorerOf, useJobs } from './explorer-queries';
+import { useArrivingJobs, useExplorerOf, useJobs, type JobOfDevice } from './explorer-queries';
 import { useHeldEntriesStore } from './held-entries';
+import { nameOfHost } from './host-name';
+import { hostIn, useHosts } from './hosts';
 import {
   hasEnded,
   percentOf,
@@ -29,13 +31,31 @@ const quickWork = 700;
 
 const urgency = { asks: 0, running: 1, waiting: 2, done: 3, failed: 3, stopped: 3 } as const;
 
-function firstOf(jobs: readonly Job[]): Job | undefined {
-  return [...jobs].sort((one, other) => urgency[one.state] - urgency[other.state])[0];
+function firstOf(jobs: readonly JobOfDevice[]): JobOfDevice | undefined {
+  return [...jobs].sort(({ job: one }, { job: other }) => {
+    return urgency[one.state] - urgency[other.state];
+  })[0];
 }
 
-type OneJobProps = { readonly deviceId: string; readonly job: Job; readonly others: number };
+function useWay({ deviceId, job }: JobOfDevice, shownOn: string): string | undefined {
+  const { hosts } = useHosts();
+  if (!job.toDeviceId) return undefined;
+  const arrives = deviceId !== shownOn;
+  const host = hostIn(hosts, arrives ? deviceId : job.toDeviceId);
+  if (!host) return undefined;
+  const name = nameOfHost(host);
+  return arrives ? t`From ${name}` : t`To ${name}`;
+}
 
-function OneJob({ deviceId, job, others }: OneJobProps) {
+type OneJobProps = {
+  readonly one: JobOfDevice;
+  readonly shownOn: string;
+  readonly others: number;
+};
+
+function OneJob({ one, shownOn, others }: OneJobProps) {
+  const { deviceId, job } = one;
+  const way = useWay(one, shownOn);
   const { changes } = useExplorerOf(deviceId);
   const { refetch } = useJobs(deviceId);
   const { id, question } = job;
@@ -48,7 +68,9 @@ function OneJob({ deviceId, job, others }: OneJobProps) {
   return (
     <BottomLine
       title={question ? t`“${{ name: question.name }}” is there already` : runningTitle(job)}
-      detail={[progressOf(job), more].filter(Boolean).join(' · ')}
+      detail={[...(question ? [way, progressOf(job)] : [progressOf(job), way]), more]
+        .filter(Boolean)
+        .join(' · ')}
       below={<ProgressBar thin label={runningTitle(job)} percent={percentOf(job)} />}
     >
       {question ? (
@@ -94,14 +116,16 @@ export function JobLine({ deviceId }: { readonly deviceId: string }) {
     { data, error, refetch, isLoading, holdsPage: false },
     t`what is being copied or moved`,
   );
-  const running = error ? [] : (data ?? []).filter((job) => !hasEnded(job));
-  const job = firstOf(running);
-  const lasting = useLate(job?.id, job ? quickWork : 0);
+  const arriving = useArrivingJobs(deviceId);
+  const own = error ? [] : (data ?? []).map((job) => ({ deviceId, job }));
+  const running = [...own, ...arriving].filter(({ job }) => !hasEnded(job));
+  const first = firstOf(running);
+  const lasting = useLate(first?.job.id, first ? quickWork : 0);
   const isHolding = useHeldEntriesStore(({ held }) => held !== undefined);
   const [last, ...earlier] = error || isHolding ? [] : undoable(data ?? []);
   const line =
-    job && lasting === job.id ? (
-      <OneJob deviceId={deviceId} job={job} others={running.length - 1} />
+    first && lasting === first.job.id ? (
+      <OneJob one={first} shownOn={deviceId} others={running.length - 1} />
     ) : last ? (
       <LastJob key={last.id} deviceId={deviceId} job={last} hasMore={earlier.length > 0} />
     ) : null;

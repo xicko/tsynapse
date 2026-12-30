@@ -104,6 +104,7 @@ const jobs = [
   jobOf(702, {
     kind: 'move',
     state: 'asks',
+    toDeviceId: 'server',
     names: ['roses 1.jpg'],
     itemCount: 1,
     question: {

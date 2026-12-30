@@ -148,7 +148,11 @@ function OpenPlace({ place, spot, onOpen, onUp, onPlaces, onBeside, onRetry }: O
       )}
       <SendingLine deviceId={spot.deviceId} />
       <JobLine deviceId={spot.deviceId} />
-      <PasteLine spot={spot} mayPaste={changes.mayPaste && !trouble} />
+      <PasteLine
+        spot={spot}
+        mayPaste={changes.mayPaste && !trouble}
+        isServer={place.kind === 'server'}
+      />
     </YStack>
   );
 }

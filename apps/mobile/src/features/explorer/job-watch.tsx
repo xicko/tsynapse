@@ -67,6 +67,7 @@ function WatchedJob({ started }: { readonly started: StartedJob }) {
   const conclude = useEffectEvent(() => {
     forget(job.id);
     void readAgain(queryClient, deviceId);
+    if (job.toDeviceId) void readAgain(queryClient, job.toDeviceId);
     if (!isLost) tell(now);
   });
   useEffect(() => {

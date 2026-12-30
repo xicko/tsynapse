@@ -1,11 +1,13 @@
 import {
   queryOptions,
   useInfiniteQuery,
+  useQueries,
   useQuery,
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query';
 import { Platform } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import { useHub } from '@/hub/hub-session';
 import { triesAgain } from '@/hub/query-client';
@@ -16,8 +18,9 @@ import { explorerOfHub } from './hub-provider';
 import { hasEnded, lookEvery } from './job-words';
 import { explorerKeys } from './keys';
 import { explorerOfPhone } from './phone-provider';
-import type { Entry, Explorer, FolderPage, FolderWish } from './provider';
+import type { Entry, Explorer, FolderPage, FolderWish, Job } from './provider';
 import { here, type Spot } from './spot';
+import { useStartedJobsStore } from './started-jobs';
 import { codeOf } from './troubles';
 
 export async function readAgain(queryClient: QueryClient, deviceId: string): Promise<void> {
@@ -27,11 +30,14 @@ export async function readAgain(queryClient: QueryClient, deviceId: string): Pro
   );
 }
 
-export function useExplorerOf(deviceId: string): Explorer {
+function useExplorers() {
   const { api } = useHub();
   const hubAddress = useHubAddress();
-  return deviceId === here && explorerOfPhone ? explorerOfPhone : explorerOfHub(api, hubAddress);
+  return (deviceId: string): Explorer =>
+    deviceId === here && explorerOfPhone ? explorerOfPhone : explorerOfHub(api, hubAddress);
 }
+
+export const useExplorerOf = (deviceId: string): Explorer => useExplorers()(deviceId);
 
 export function usePlaces(deviceId: string) {
   const explorer = useExplorerOf(deviceId);
@@ -105,14 +111,37 @@ export const jobsOptions = (deviceId: string, changes: Explorer['changes']) =>
     queryFn: ({ signal }) => changes?.jobs(deviceId, signal) ?? [],
   });
 
-export function useJobs(deviceId: string) {
-  const { changes } = useExplorerOf(deviceId);
-  return useQuery({
+const watchedJobs = (deviceId: string, { changes }: Explorer) =>
+  queryOptions({
     ...jobsOptions(deviceId, changes),
     staleTime: freshFor,
     refetchInterval: ({ state }) =>
       !state.error && state.data?.some((job) => !hasEnded(job)) ? lookEvery(deviceId) : false,
     enabled: changes !== undefined,
+  });
+
+export const useJobs = (deviceId: string) =>
+  useQuery(watchedJobs(deviceId, useExplorerOf(deviceId)));
+
+export type JobOfDevice = { readonly deviceId: string; readonly job: Job };
+
+export function useArrivingJobs(toDeviceId: string): readonly JobOfDevice[] {
+  const explorerOf = useExplorers();
+  const senders = useStartedJobsStore(
+    useShallow(({ started }) => [
+      ...new Set(
+        started.filter(({ job }) => job.toDeviceId === toDeviceId).map(({ deviceId }) => deviceId),
+      ),
+    ]),
+  );
+  return useQueries({
+    queries: senders.map((deviceId) => watchedJobs(deviceId, explorerOf(deviceId))),
+  }).flatMap(({ data, error }, index) => {
+    const deviceId = senders[index];
+    if (deviceId === undefined) return [];
+    return (data ?? [])
+      .filter((job) => job.toDeviceId === toDeviceId)
+      .map((job) => ({ deviceId, job: error ? { ...job, isAway: true } : job }));
   });
 }
 

@@ -129,6 +129,7 @@ const consent: Consent = {
 const nodes: readonly Node[] = [
   nodeOf('laptop', 'macos', { capabilities: [...offered, 'explorer'] }),
   nodeOf('server', 'linux', {
+    capabilities: [...offered, 'explorer'],
     disks: [{ freeBytes: 2.3e11, totalBytes: 9.3e11, hasGrown: true }],
     disksAt: at(-20),
     withheldCapabilities: [{ capability: 'terminal', reason: 'Turned off on this computer.' }],

@@ -42,6 +42,9 @@ export function hostsIn(nodes: readonly Node[]): Hosts {
   };
 }
 
+export const hostIn = ({ open, away }: Hosts, deviceId: string): Host | undefined =>
+  [...open, ...away].find((host) => host.deviceId === deviceId);
+
 export const areWorthATab = ({ open, away, waiting }: Hosts) =>
   open.length > 0 || away.length > 0 || waiting.some(({ obstacle }) => obstacle !== notOffered);
 

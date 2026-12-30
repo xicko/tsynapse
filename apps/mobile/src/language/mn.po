@@ -8569,6 +8569,10 @@ msgstr "{device} дээрээс"
 msgid "From {folderName}"
 msgstr "{folderName} фолдероос"
 
+#: apps/mobile/src/features/explorer/paste-line.tsx
+msgid "From {folderName} on {host}"
+msgstr "{host} дээрх {folderName} фолдероос"
+
 #: packages/ui/src/dates/parts/choose-span.tsx
 msgid "From {from}"
 msgstr "Эхлэх: {from}"
@@ -8576,6 +8580,10 @@ msgstr "Эхлэх: {from}"
 #: packages/ui/src/fields/parts/number-limits.ts
 msgid "From {least} to {most}"
 msgstr "{least} – {most}"
+
+#: apps/mobile/src/features/explorer/job-line.tsx
+msgid "From {name}"
+msgstr "{name} дээрээс"
 
 #: apps/mobile/src/features/devices/programs/set-up/set-up-words.ts
 msgid "From {tap}, not from Homebrew. It will be trusted."
@@ -8588,6 +8596,10 @@ msgstr "Plugin-оос ирсэн."
 #: apps/mobile/src/features/jobs/from-project.tsx
 msgid "From a project"
 msgstr "Төслөөс"
+
+#: apps/mobile/src/features/explorer/paste-line.tsx
+msgid "From another device only to a disk, not to a server"
+msgstr "Өөр төхөөрөмжөөс зөвхөн диск рүү, сервер рүү биш"
 
 #: apps/mobile/src/features/files/sent/sent-tab.tsx
 msgid "From here"
@@ -20866,6 +20878,7 @@ msgstr "Дуусах"
 msgid "To {computer}"
 msgstr "{computer} руу"
 
+#: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/sending-line.tsx
 #: apps/mobile/src/features/explorer/upload-into-sheet.tsx
 msgid "To {name}"
@@ -22277,6 +22290,10 @@ msgstr "Хабыг хүлээж байна"
 #: apps/mobile/src/features/agents/sessions/later-messages.tsx
 msgid "Waits for the hub, for at most 24 hours. It is sent while this app is open."
 msgstr "Хабыг дээд тал нь 24 цаг хүлээнэ. Энэ апп нээлттэй үед илгээгдэнэ."
+
+#: apps/mobile/src/features/explorer/job-words.ts
+msgid "Waits for the other device"
+msgstr "Нөгөө төхөөрөмжийг хүлээж байна"
 
 #: apps/mobile/src/features/files/transfers/group-text.ts
 #: apps/mobile/src/features/files/transfers/transfer-text.ts

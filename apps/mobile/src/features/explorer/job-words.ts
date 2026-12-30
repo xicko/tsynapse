@@ -46,7 +46,8 @@ export function percentOf({ doneBytes, bytes, doneFiles, files }: Job): number |
 }
 
 export function progressOf(job: Job): string {
-  const { state, doneBytes, bytes, doneFiles, files } = job;
+  const { state, isAway, doneBytes, bytes, doneFiles, files } = job;
+  if (isAway && state !== 'asks') return t`Waits for the other device`;
   if (state === 'waiting') return t`Waits for its turn`;
   if (state === 'asks') return t`Waits for your answer`;
   if (bytes) return t`${{ done: formatBytes(doneBytes) }} of ${{ all: formatBytes(bytes) }}`;
