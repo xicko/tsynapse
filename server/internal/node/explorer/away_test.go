@@ -120,7 +120,7 @@ func TestAServerThatComesBackCostsNothing(t *testing.T) {
 				}
 				id := b.begins(one.kind, target, item)
 				until.True(t, "the job to wait for the server", func() bool { return b.jobNow(id).IsAway && gate.Refused() > 2 })
-				if now := b.jobNow(id); now.State != jobRunning || now.ProblemCount != 0 {
+				if now := b.jobNow(id); now.State != jobRunning || now.ProblemCount != 0 || one.cutAt > longFile/2 && now.DoneBytes < longFile/4 {
 					t.Errorf("while it waits the job is %+v", now)
 				}
 				gate.Open()

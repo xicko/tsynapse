@@ -71,8 +71,8 @@ func (w *worker) openFar(item chosen, goesAway bool) (at farShelf, name string, 
 			return farSpot{}, err
 		}
 		real, err := far.reach(full)
-		if err == nil && goesAway && far.mayHold(real, w.kept) {
-			err = errHoldsOurs
+		if err == nil && goesAway {
+			err = far.refuseKept(real, w.kept)
 		}
 		return farSpot{real: real, isUnix: far.System() == servers.Unix}, err
 	})
@@ -157,8 +157,8 @@ func (f farShelf) Enter(name string, _ fs.FileInfo) (shelf, error) {
 		case err != nil:
 		case !now.IsDir():
 			err = errMoved
-		case holdsSettings(func(name string) (fs.FileInfo, error) { return far.Look(path.Join(inside.folder, name)) }):
-			err = errOwnFolder
+		default:
+			err = far.refuseOwn(inside.folder)
 		}
 		return struct{}{}, err
 	})
@@ -181,7 +181,9 @@ func (f farShelf) remove(full string, isFolder bool) error {
 			err = nil
 		}
 		if err != nil && isFolder && stateOf(err) == "" {
-			if left, problem := far.List(far.ctx, full); problem == nil && len(left) > 0 {
+			if left, problem := far.List(far.ctx, full); stateOf(problem) != "" {
+				err = problem
+			} else if problem == nil && len(left) > 0 {
 				err = errNotEmpty
 			}
 		}
@@ -198,7 +200,9 @@ func (f farShelf) Mkdir(name string) error {
 	return f.change(func(far remote, hasTried bool) error {
 		err := far.MakeFolder(f.At(name))
 		if err != nil && hasTried && stateOf(err) == "" {
-			if made, problem := far.Look(f.At(name)); problem == nil && made.IsDir() {
+			if made, problem := far.Look(f.At(name)); stateOf(problem) != "" {
+				return problem
+			} else if problem == nil && made.IsDir() {
 				return nil
 			}
 		}
@@ -238,6 +242,9 @@ func (f farShelf) take(from, as string, replaces bool) error {
 				return err
 			}
 			_, isGone := far.Look(from)
+			if stateOf(isGone) != "" {
+				return isGone
+			}
 			if _, err := far.Look(f.At(as)); err == nil && errors.Is(isGone, fs.ErrNotExist) {
 				return nil
 			}

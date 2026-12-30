@@ -60,6 +60,8 @@ type arriving struct {
 	way   *transfer
 	file  servers.File
 	part  io.ReadCloser
+
+	hasBegun bool
 }
 
 func (a *arriving) open() (err error) {
@@ -76,7 +78,7 @@ func (a *arriving) open() (err error) {
 	if a.file, err = way.Open(a.At(a.name)); err != nil {
 		return err
 	}
-	if a.at > 0 {
+	if a.hasBegun {
 		now, err := way.Look(a.At(a.name))
 		if err != nil {
 			return err
@@ -85,10 +87,13 @@ func (a *arriving) open() (err error) {
 			return errChanged
 		}
 	}
+	a.hasBegun = true
 	begin := a.at - int64(len(a.end))
-	if a.part, err = a.file.Part(begin, a.until-begin); err != nil {
+	part, err := a.file.Part(begin, a.until-begin)
+	if err != nil {
 		return err
 	}
+	a.part = servers.Whole(part, a.until-begin)
 	return start{end: a.end}.follows(a.part)
 }
 
@@ -138,9 +143,7 @@ func (a *arriving) Read(into []byte) (int, error) {
 		if err == nil {
 			continue
 		}
-		if !servers.IsEnd(err) {
-			err = saidThere(servers.Problem(err))
-		}
+		err = saidThere(err)
 		_ = a.leave()
 		if !a.worker.awaits(err) {
 			return 0, err
@@ -155,14 +158,17 @@ func (a *arriving) took(content []byte) {
 	a.end = append(a.end[:0], a.end[max(0, len(a.end)-endOfRead):]...)
 }
 
-func (a *arriving) Close() error { return a.leave() }
+func (a *arriving) Close() error {
+	_ = a.leave()
+	return nil
+}
 
 func (f farShelf) Read(name string, seen fs.FileInfo, from start) (io.ReadCloser, error) {
 	until := seen.Size()
 	if from.length > 0 {
 		until = min(until, from.at+from.length)
 	}
-	made := &arriving{farShelf: f, name: name, seen: seen, at: from.at, until: until, end: from.end}
+	made := &arriving{farShelf: f, name: name, seen: seen, at: from.at, until: until, end: from.end, hasBegun: from.at > 0}
 	if err := made.openAgain(); err != nil {
 		return nil, err
 	}
@@ -298,23 +304,27 @@ func lostOutside(one load) (lost, err error) {
 	return marksOutside(file), nil
 }
 
-func (w *worker) sendWhole(one load, part string) error {
-	furthest := int64(-1)
-	for tries, hasTried := 0, false; ; hasTried = true {
-		sent, err := w.send(one, part, hasTried)
+func (w *worker) sendWhole(one load, part string) (err error) {
+	var so progress
+	var sent, counted int64
+	defer func() {
+		if err != nil {
+			w.moved(-counted)
+		}
+		w.goesOn()
+	}()
+	for hasTried := false; ; hasTried = true {
+		sent, err = w.send(one, part, hasTried, &counted)
 		if errors.Is(err, errOtherPart) {
-			if err := w.dropHalf(one.into); err != nil {
+			if err = w.dropHalf(one.into); err != nil {
 				return err
 			}
 			continue
 		}
-		if tries++; sent > furthest {
-			furthest, tries = sent, 0
-		}
 		if hasTried && nodelink.HasCode(explained(err), nodelink.CodeExplorerBusy) {
 			err = errors.Join(servers.ErrUnreachable, err)
 		}
-		if tries == mostTries || !w.awaits(err) {
+		if !w.sendsAgain(&so, sent, err) {
 			return err
 		}
 	}
@@ -332,7 +342,7 @@ func (w *worker) openSource(one load, begin start) (io.ReadCloser, error) {
 	return from, err
 }
 
-func (w *worker) send(one load, part string, hasTried bool) (sent int64, err error) {
+func (w *worker) send(one load, part string, hasTried bool, counted *int64) (sent int64, err error) {
 	begin, err := w.startOf(one, part, hasTried)
 	if err != nil {
 		return 0, err
@@ -349,10 +359,13 @@ func (w *worker) send(one load, part string, hasTried bool) (sent int64, err err
 		}
 		upload.Piece, upload.Kept = w.jobs.piece, func(at int64) { w.keepUpTo(one, at, content.sum) }
 	}
-	w.moved(begin.at)
+	w.moved(begin.at - *counted)
 	err = one.into.Write(part, upload)
+	*counted = content.count
 	if content.err != nil {
 		err = content.err
+	} else if begin.at > 0 && errors.Is(err, fs.ErrPermission) {
+		err = errOtherPart
 	}
 	_ = from.Close()
 	if err == nil {
@@ -360,9 +373,6 @@ func (w *worker) send(one load, part string, hasTried bool) (sent int64, err err
 	}
 	if err == nil && begin.at > 0 {
 		err = w.isPutTogether(one, part, begin.at, content.sum)
-	}
-	if err != nil {
-		w.moved(-content.count)
 	}
 	return content.count, err
 }
@@ -419,16 +429,32 @@ func (w *worker) isSeenInside(at stop, into shelf) (isSeen bool, err error) {
 				return false, err
 			}
 			defer func() { err = errors.Join(err, w.cleanUp(into, part)) }()
-			if err := into.Write(part, servers.Upload{Content: strings.NewReader(""), Mode: partMode, Changed: time.Now(), IsOnlyCopy: true}); err != nil {
+			if err := w.probe(into, part); err != nil {
 				return false, err
 			}
 			isWritten = true
 		}
 		if _, err := at.folder.LstatAt(at.folder.At(path.Join(append([]string{at.name}, append(parts[index+1:], part)...)...))); err == nil {
 			return true, nil
+		} else if isCut(err) {
+			return false, err
 		}
 	}
 	return false, nil
+}
+
+func (w *worker) probe(into shelf, part string) error {
+	var so progress
+	defer w.goesOn()
+	for {
+		err := into.Write(part, servers.Upload{Content: strings.NewReader(""), Mode: partMode, Changed: time.Now(), IsOnlyCopy: true})
+		if !w.sendsAgain(&so, 0, err) {
+			return err
+		}
+		if err := removed(into, part); err != nil {
+			return err
+		}
+	}
 }
 
 func (w *worker) partName() string { return partStart + w.job.ID + partEnd }

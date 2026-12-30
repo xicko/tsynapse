@@ -197,3 +197,15 @@ func TestADataConnectionKeepsTheSessionOfItsControl(t *testing.T) {
 		t.Error("a data connection took the place of the control connection")
 	}
 }
+
+func TestAFileThatIsGoneIsToldSoByAnFTPServer(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	fill(t, folder, map[string]string{"a.txt": "a"})
+	session := enterFTP(t, ftpAt(serverstest.ServeFTP(t, folder, false, false)))
+	for _, want := range []error{nil, fs.ErrNotExist} {
+		if err := session.Remove("/a.txt", false); !errors.Is(err, want) {
+			t.Errorf("removing the file is %v, want %v", err, want)
+		}
+	}
+}

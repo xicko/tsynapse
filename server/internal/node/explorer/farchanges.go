@@ -99,11 +99,11 @@ func (r remote) rename(asked nodelink.ExplorerNamed, kept []string) (nodelink.Ex
 	if _, err := r.Look(real); err != nil {
 		return nodelink.ExplorerEntry{}, err
 	}
-	if holdsSettings(func(name string) (fs.FileInfo, error) { return r.Look(path.Join(real, name)) }) {
-		return nodelink.ExplorerEntry{}, errOwnFolder
+	if err := r.refuseOwn(real); err != nil {
+		return nodelink.ExplorerEntry{}, err
 	}
-	if r.mayHold(real, kept) {
-		return nodelink.ExplorerEntry{}, errHoldsOurs
+	if err := r.refuseKept(real, kept); err != nil {
+		return nodelink.ExplorerEntry{}, err
 	}
 	folder := path.Dir(real)
 	if err := r.wantFree(folder, name, path.Base(real)); err != nil {
@@ -143,14 +143,37 @@ func (r remote) freeNameFor(folder, name string) (string, error) {
 	return "", errExists
 }
 
-func (r remote) mayHold(real string, kept []string) bool {
+func (r remote) refuseKept(real string, kept []string) error {
 	above := strings.TrimSuffix(real, "/") + "/"
-	return slices.ContainsFunc(kept, func(folder string) bool {
+	for _, folder := range kept {
 		folder = path.Join("/", filepath.ToSlash(folder))
 		if length := len(above); len(folder)+1 < length || !strings.EqualFold((folder + "/")[:length], above) {
-			return false
+			continue
 		}
-		_, err := r.Look(folder)
-		return err == nil
+		if _, err := r.Look(folder); err == nil {
+			return errHoldsOurs
+		} else if stateOf(err) != "" {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r remote) refuseOwn(folder string) error {
+	var unknown error
+	holds := holdsSettings(func(name string) (fs.FileInfo, error) {
+		details, err := r.Look(path.Join(folder, name))
+		if stateOf(err) != "" {
+			unknown = err
+		}
+		return details, err
 	})
+	if holds {
+		return errOwnFolder
+	}
+	return unknown
+}
+
+func (r remote) isOnlyTheWay(folder string) bool {
+	return r.System() == servers.AnySystem && folder != r.Root() && strings.HasPrefix(r.Root(), strings.TrimSuffix(folder, "/")+"/")
 }

@@ -31,11 +31,16 @@ func InFrontOf(t *testing.T, host string, port int) *Gate {
 		t.Fatal("the gate has no port")
 	}
 	made := &Gate{Port: address.Port, open: map[net.Conn]struct{}{}, listener: listener}
+	served := make(chan struct{})
 	t.Cleanup(func() {
 		_ = listener.Close()
 		made.shut()
+		<-served
 	})
-	go made.serve(net.JoinHostPort(host, strconv.Itoa(port)))
+	go func() {
+		defer close(served)
+		made.serve(t, net.JoinHostPort(host, strconv.Itoa(port)))
+	}()
 	return made
 }
 
@@ -63,18 +68,20 @@ func (g *Gate) Refused() int {
 	return g.refused
 }
 
-func (g *Gate) serve(address string) {
+func (g *Gate) serve(t *testing.T, address string) {
 	for {
 		near, err := g.listener.Accept()
 		if err != nil {
 			return
 		}
 		far, err := net.Dial("tcp", address)
-		if err != nil || !g.keep(near, far) {
+		if err != nil {
+			t.Errorf("the gate does not reach its server: %v", err)
 			_ = near.Close()
-			if far != nil {
-				_ = far.Close()
-			}
+			continue
+		}
+		if !g.keep(near, far) {
+			_, _ = near.Close(), far.Close()
 			continue
 		}
 		go g.carry(near, far)

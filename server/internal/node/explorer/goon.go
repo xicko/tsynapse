@@ -233,10 +233,12 @@ func (w *worker) reopen(one load, from *os.File, into *os.Root, part string) (to
 		return nil, 0, nil
 	}
 	to, err = into.OpenFile(part, os.O_RDWR, partMode)
-	if errors.Is(err, fs.ErrNotExist) {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, 0, nil
-	}
-	if err != nil {
+	case errors.Is(err, fs.ErrPermission):
+		return nil, 0, into.Remove(part)
+	case err != nil:
 		return nil, 0, err
 	}
 	if same, err = w.sameStart(from, to); err == nil {

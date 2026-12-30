@@ -160,20 +160,16 @@ func (r remote) hasItsLongName(full string) error {
 	return nil
 }
 
-func (r remote) isOnlyTheWay(folder string) bool {
-	return r.System() == servers.AnySystem && folder != r.Root() && strings.HasPrefix(r.Root(), strings.TrimSuffix(folder, "/")+"/")
-}
-
 func (r remote) firstLink(full string) (string, error) {
 	folders := above(full)
 	links := make([]bool, len(folders))
-	closed := make([]bool, len(folders))
+	closed := make([]error, len(folders))
 	problems := make([]error, len(folders))
 	var asked errgroup.Group
 	asked.SetLimit(questionsAtOnce)
 	for index, folder := range folders {
 		if isOurs(path.Base(folder)) {
-			closed[index] = true
+			closed[index] = errOwnFolder
 			continue
 		}
 		asked.Go(func() error {
@@ -183,7 +179,7 @@ func (r remote) firstLink(full string) (string, error) {
 			return nil
 		})
 		asked.Go(func() error {
-			closed[index] = holdsSettings(func(name string) (fs.FileInfo, error) { return r.Look(path.Join(folder, name)) })
+			closed[index] = r.refuseOwn(folder)
 			return nil
 		})
 	}
@@ -192,8 +188,8 @@ func (r remote) firstLink(full string) (string, error) {
 		switch {
 		case links[index]:
 			return folder, nil
-		case closed[index]:
-			return "", errOwnFolder
+		case closed[index] != nil:
+			return "", closed[index]
 		case problems[index] != nil && (index == len(folders)-1 || !errors.Is(problems[index], fs.ErrPermission) && !r.isOnlyTheWay(folder)):
 			return "", problems[index]
 		}

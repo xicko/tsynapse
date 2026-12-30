@@ -41,7 +41,7 @@ func (p packed) Part(offset, length int64) (io.ReadCloser, error) {
 	if err != nil || p.hangs == nil {
 		return part, err
 	}
-	return watched{ReadCloser: part, hangs: p.hangs}, nil
+	return watched{ReadCloser: servers.Whole(part, length), hangs: p.hangs}, nil
 }
 
 type localFile struct{ *os.File }
@@ -60,10 +60,10 @@ func (w watched) Read(into []byte) (int, error) {
 	late := time.AfterFunc(transferPatience, w.hangs)
 	defer late.Stop()
 	count, err := w.ReadCloser.Read(into)
-	if err != nil && !servers.IsEnd(err) {
-		err = saidThere(servers.Problem(err))
+	if err == nil || errors.Is(err, io.EOF) {
+		return count, err
 	}
-	return count, err
+	return count, saidThere(err)
 }
 
 type shownArchive struct {

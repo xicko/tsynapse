@@ -11,10 +11,11 @@ type pauses struct{ first, longest, server, computer time.Duration }
 var usualPauses = pauses{first: 2 * time.Second, longest: 30 * time.Second, server: 5 * time.Minute, computer: 24 * time.Hour}
 
 type absence struct {
-	since  time.Time
-	pause  time.Duration
-	isTold bool
-	isOver bool
+	since   time.Time
+	pause   time.Duration
+	isTold  bool
+	isOver  bool
+	isStuck bool
 }
 
 func (w *worker) awaits(err error) (triesAgain bool) {
@@ -26,7 +27,10 @@ func (w *worker) waits(longest time.Duration) (triesAgain bool) {
 	case w.away.isOver || w.ctx.Err() != nil:
 		return false
 	case w.away.since.IsZero():
-		w.away.since, w.away.pause = time.Now(), w.jobs.pauses.first
+		w.away.since, w.away.pause = time.Now(), max(w.away.pause, w.jobs.pauses.first)
+		if w.away.isStuck {
+			w.tellAway(true)
+		}
 	case !w.away.isTold:
 		w.tellAway(true)
 	}
@@ -45,13 +49,45 @@ func (w *worker) waits(longest time.Duration) (triesAgain bool) {
 }
 
 func (w *worker) isBack() {
-	if w.away.since.IsZero() || w.away.isOver {
+	if w.away.isOver {
 		return
 	}
 	if w.away.isTold {
 		w.tellAway(false)
 	}
+	if w.away.isStuck {
+		w.away = absence{pause: w.away.pause, isStuck: true}
+		return
+	}
 	w.away = absence{}
+}
+
+type progress struct {
+	furthest int64
+	since    time.Time
+	tries    int
+}
+
+func (w *worker) goesOn() {
+	w.away.isStuck = false
+	w.isBack()
+}
+
+func (w *worker) sendsAgain(so *progress, sent int64, err error) bool {
+	if !isCut(err) {
+		return false
+	}
+	if so.since.IsZero() || sent > so.furthest {
+		*so = progress{furthest: sent, since: time.Now()}
+		w.goesOn()
+	} else {
+		so.tries++
+		w.away.isStuck = true
+	}
+	if so.tries >= mostTries && clock.AwakeSince(so.since) >= w.jobs.pauses.server {
+		return false
+	}
+	return w.waits(w.jobs.pauses.server)
 }
 
 func (w *worker) tellAway(isAway bool) {

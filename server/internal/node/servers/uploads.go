@@ -73,7 +73,7 @@ func CanGoOn(kind string) bool { return kind == SFTP || kind == SMB }
 func (s *sftpSession) Write(full string, one Upload) error {
 	file, err := s.OpenFile(full, one.ways())
 	if err != nil {
-		return asProblem(err)
+		return Problem(err)
 	}
 	_ = file.Chmod(one.Mode | ownerWrites)
 	if _, err = file.Seek(one.At, io.SeekStart); err == nil {
@@ -91,7 +91,7 @@ func (s *sftpSession) Write(full string, one Upload) error {
 		if s.isFullFor(full, one.Size) {
 			return ErrFull
 		}
-		return asProblem(err)
+		return Problem(err)
 	}
 	return s.Dress(full, one.Mode, one.Changed)
 }
@@ -102,7 +102,7 @@ func (s *sftpSession) isFullFor(full string, size int64) bool {
 }
 
 func (s *sftpSession) Dress(full string, mode fs.FileMode, changed time.Time) error {
-	if err := asProblem(errors.Join(s.Chmod(full, mode), s.Chtimes(full, changed, changed))); errors.Is(err, ErrUnreachable) {
+	if err := Problem(errors.Join(s.Chmod(full, mode), s.Chtimes(full, changed, changed))); errors.Is(err, ErrUnreachable) {
 		return err
 	}
 	return nil
@@ -110,7 +110,7 @@ func (s *sftpSession) Dress(full string, mode fs.FileMode, changed time.Time) er
 
 func (s *sftpSession) Replace(from, to, aside string) error {
 	if err := s.PosixRename(from, to); !isUnknownThere(err) {
-		return asProblem(err)
+		return Problem(err)
 	}
 	return replaceInSteps(s, from, to, aside)
 }
@@ -128,8 +128,26 @@ func Problem(err error) error {
 	return err
 }
 
-func IsEnd(err error) bool {
-	return errors.Is(err, io.EOF) && !errors.Is(err, sftp.ErrSSHFxConnectionLost)
+type whole struct {
+	io.ReadCloser
+
+	left int64
+}
+
+func Whole(part io.ReadCloser, length int64) io.ReadCloser {
+	return &whole{ReadCloser: part, left: length}
+}
+
+func (w *whole) Read(into []byte) (int, error) {
+	if w.left <= 0 {
+		return 0, io.EOF
+	}
+	count, err := w.ReadCloser.Read(into[:min(int64(len(into)), w.left)])
+	w.left -= int64(count)
+	if w.left == 0 {
+		return count, nil
+	}
+	return count, Problem(err)
 }
 
 func replaceInSteps(session Session, from, to, aside string) error {

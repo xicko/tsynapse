@@ -15,7 +15,10 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-const sshPort = 22
+const (
+	sshPort    = 22
+	stillThere = "keepalive"
+)
 
 var windowsRoot = regexp.MustCompile(`^/?[A-Za-z]:`)
 
@@ -68,22 +71,16 @@ func shakeHands(raw net.Conn, server Server, address, home string) (*sftpSession
 	client := ssh.NewClient(connection, channels, requests)
 	files, err := sftp.NewClient(client)
 	if err != nil {
+		if _, _, broken := client.SendRequest(stillThere, true, nil); broken != nil {
+			return nil, ErrUnreachable
+		}
 		return nil, ErrNoFiles
 	}
 	root, err := files.RealPath(cmp.Or(server.Folder, "."))
 	if err != nil {
-		return nil, asProblem(err)
+		return nil, Problem(err)
 	}
 	return &sftpSession{Client: files, connection: client, root: root, keyType: key.keyType}, nil
-}
-
-func asProblem(err error) error {
-	switch {
-	case errors.Is(err, sftp.ErrSSHFxConnectionLost), errors.Is(err, net.ErrClosed):
-		return ErrUnreachable
-	default:
-		return err
-	}
 }
 
 func (s *sftpSession) Root() string { return s.root }
@@ -99,28 +96,28 @@ func (s *sftpSession) System() System {
 
 func (s *sftpSession) List(ctx context.Context, folder string) ([]fs.FileInfo, error) {
 	found, err := s.ReadDirContext(ctx, folder)
-	return found, asProblem(err)
+	return found, Problem(err)
 }
 
 func (s *sftpSession) Look(path string) (fs.FileInfo, error) {
 	details, err := s.Lstat(path)
-	return details, asProblem(err)
+	return details, Problem(err)
 }
 
 func (s *sftpSession) Follow(path string) (fs.FileInfo, error) {
 	details, err := s.Stat(path)
-	return details, asProblem(err)
+	return details, Problem(err)
 }
 
 func (s *sftpSession) Target(link string) (string, error) {
 	target, err := s.ReadLink(link)
-	return target, asProblem(err)
+	return target, Problem(err)
 }
 
 func (s *sftpSession) Open(path string) (File, error) {
 	file, err := s.Client.Open(path)
 	if err != nil {
-		return nil, asProblem(err)
+		return nil, Problem(err)
 	}
 	return opened{file}, nil
 }

@@ -2,8 +2,10 @@ package servers
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"maps"
+	"strings"
 	"testing"
 )
 
@@ -46,5 +48,19 @@ func TestAServerThatNeverReplacesLosesNoFile(t *testing.T) {
 				t.Errorf("the server has %v after %v", server.files, err)
 			}
 		})
+	}
+}
+
+func TestAPartThatEndsEarlyIsACut(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		length int64
+		want   string
+		isCut  bool
+	}{{4, "0123", false}, {10, "0123456789", false}, {11, "0123456789", true}} {
+		got, err := io.ReadAll(Whole(io.NopCloser(strings.NewReader("0123456789")), test.length))
+		if string(got) != test.want || errors.Is(err, ErrUnreachable) != test.isCut || !test.isCut && err != nil {
+			t.Errorf("%d bytes are %q, %v", test.length, got, err)
+		}
 	}
 }

@@ -15,15 +15,15 @@ const (
 	moveToName    = "MOVE"
 )
 
-func (s *sftpSession) MakeFolder(full string) error { return asProblem(s.Mkdir(full)) }
+func (s *sftpSession) MakeFolder(full string) error { return Problem(s.Mkdir(full)) }
 
-func (s *sftpSession) Rename(from, to string) error { return asProblem(s.Client.Rename(from, to)) }
+func (s *sftpSession) Rename(from, to string) error { return Problem(s.Client.Rename(from, to)) }
 
 func (s *sftpSession) Remove(full string, isFolder bool) error {
 	if isFolder {
-		return asProblem(s.RemoveDirectory(full))
+		return Problem(s.RemoveDirectory(full))
 	}
-	return asProblem(s.Client.Remove(full))
+	return Problem(s.Client.Remove(full))
 }
 
 func (s *smbSession) MakeFolder(full string) error {
@@ -128,10 +128,16 @@ func IsSpeakable(name string) bool {
 }
 
 func (f *ftpSession) Remove(full string, isFolder bool) error {
-	return f.change(func(control *ftp.ServerConn) error {
+	err := f.change(func(control *ftp.ServerConn) error {
 		if isFolder {
 			return control.RemoveDir(full)
 		}
 		return control.Delete(full)
 	})
+	if errors.Is(err, fs.ErrPermission) {
+		if _, unseen := f.details(full, true); errors.Is(unseen, fs.ErrNotExist) || errors.Is(unseen, ErrUnreachable) {
+			return unseen
+		}
+	}
+	return err
 }
