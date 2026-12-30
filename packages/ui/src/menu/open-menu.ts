@@ -10,8 +10,11 @@ export type MenuItem = {
   readonly blocked?: string | undefined;
   readonly chosen?: boolean;
   readonly part?: string | undefined;
+  readonly ways?: readonly (readonly string[])[];
   readonly run: () => void;
 };
+
+export type MenuPlace = { readonly atEnd?: boolean };
 
 export type OpenedMenu = {
   readonly title: string;
@@ -19,6 +22,7 @@ export type OpenedMenu = {
   readonly x: number;
   readonly y: number;
   readonly above?: boolean;
+  readonly endsAt?: boolean;
   readonly leave: () => void;
 };
 

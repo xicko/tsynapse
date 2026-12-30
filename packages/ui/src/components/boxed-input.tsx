@@ -3,7 +3,7 @@ import { Input, styled, XStack } from 'tamagui';
 
 import { focusRing } from '../theme/focus-ring';
 import { scale } from '../theme/scale';
-import { typedLook } from '../theme/typed-look';
+import { bareLook, typedLook } from '../theme/typed-look';
 
 const Box = styled(XStack, {
   minW: 0,
@@ -47,9 +47,7 @@ export function BoxedInput({
         flex={1}
         height="auto"
         minH="$true"
-        borderWidth={0}
-        bg="transparent"
-        focusVisibleStyle={{ outlineWidth: 0 }}
+        {...bareLook}
         {...input}
         onFocus={(event) => {
           setFocused(true);

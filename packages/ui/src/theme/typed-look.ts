@@ -11,6 +11,12 @@ export const typedLook = {
   focusVisibleStyle: focusRing,
 } as const;
 
+export const bareLook = {
+  borderWidth: 0,
+  bg: 'transparent',
+  focusVisibleStyle: { outlineWidth: 0 },
+} as const;
+
 export function fieldEdge(isWrong: boolean) {
   const borderColor = isWrong ? '$danger' : '$borderColor';
   return { borderWidth: '$line.hairline', borderColor, hoverStyle: { borderColor } } as const;

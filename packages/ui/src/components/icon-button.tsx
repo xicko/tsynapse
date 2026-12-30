@@ -10,7 +10,7 @@ type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'color' | '
   readonly label: string;
   readonly icon: typeof X;
   readonly iconSize?: '$icon.small' | '$icon.standard' | '$icon.large';
-  readonly iconColor?: '$textMuted' | '$dangerText';
+  readonly iconColor?: '$textMuted' | '$textFaint' | '$dangerText';
   readonly large?: boolean;
 };
 

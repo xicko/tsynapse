@@ -3,7 +3,7 @@ import { TextArea, View } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
 import { useTypedText } from '../components/typed-texts';
-import { fieldEdge, typedLook } from '../theme/typed-look';
+import { bareLook, fieldEdge, typedLook } from '../theme/typed-look';
 
 import { keysOfField } from './parts/keys-of-field';
 import { useGrowingField } from './parts/use-growing-field';
@@ -19,6 +19,7 @@ export type TextBoxProps = Omit<
     readonly room?: number;
     readonly labelShown?: boolean;
     readonly isDraft?: boolean;
+    readonly isBare?: boolean;
     readonly onSubmit?: () => void;
     readonly takesKey?: (key: string) => boolean;
     readonly corner?: ReactNode;
@@ -31,6 +32,7 @@ export function TextBox({
   error,
   disabled = false,
   isDraft = false,
+  isBare = false,
   onSubmit,
   takesKey,
   value,
@@ -48,7 +50,7 @@ export function TextBox({
       {...typedLook}
       height="auto"
       shrink={1}
-      {...fieldEdge(Boolean(error))}
+      {...(isBare ? bareLook : fieldEdge(Boolean(error)))}
       verticalAlign="top"
       placeholderTextColor="$textMuted"
       onKeyPress={keysOfField({ onSubmit, takesKey })}

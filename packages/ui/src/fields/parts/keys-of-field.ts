@@ -18,16 +18,18 @@ type KeysOfField = {
 
 const stillComposing = 229;
 
-function isPlain(event: KeyInBrowser): boolean {
-  const { metaKey, ctrlKey, altKey, shiftKey, isComposing, keyCode } = event;
-  return !(metaKey || ctrlKey || altKey || shiftKey || isComposing || keyCode === stillComposing);
+function nameOf(event: KeyInBrowser): string | undefined {
+  const { key, metaKey, ctrlKey, altKey, shiftKey, isComposing, keyCode } = event;
+  if (metaKey || ctrlKey || shiftKey || isComposing || keyCode === stillComposing) return undefined;
+  return altKey ? `Alt+${key}` : key;
 }
 
 export function keysOfField({ onSubmit, takesKey }: KeysOfField) {
   return (event: KeyEvent) => {
     const pressed: KeyInBrowser = event.nativeEvent;
     const { key, metaKey, ctrlKey } = pressed;
-    const isTaken = isPlain(pressed) && takesKey?.(key) === true;
+    const name = nameOf(pressed);
+    const isTaken = name !== undefined && takesKey?.(name) === true;
     const submits = key === 'Enter' && (metaKey === true || ctrlKey === true);
     if (isTaken || submits) event.preventDefault();
     if (submits) onSubmit?.();

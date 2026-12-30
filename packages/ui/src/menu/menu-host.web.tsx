@@ -46,7 +46,19 @@ const Entry = styled(XStack, {
 const oneOfSeveral = (chosen: boolean) =>
   ({ role: 'menuitemradio', 'aria-checked': chosen }) as object;
 
-function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen, run }: MenuItem) {
+const inWords = (keys: readonly string[]) =>
+  keys.join(keys.every((key) => key.length === 1) ? '' : '+');
+
+function MenuEntry({
+  label,
+  detail,
+  icon: Icon,
+  danger = false,
+  blocked,
+  chosen,
+  ways = [],
+  run,
+}: MenuItem) {
   const off = blocked !== undefined;
   const more = blocked ?? detail;
   const choose = () => {
@@ -79,6 +91,11 @@ function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen,
           </Text>
         ) : null}
       </YStack>
+      {ways.length > 0 ? (
+        <Text aria-hidden fontSize="$2" color="$textFaint">
+          {ways.map(inWords).join(', ')}
+        </Text>
+      ) : null}
       {chosen ? <Check size="$icon.standard" color="$accentText" /> : null}
     </Entry>
   );
@@ -137,7 +154,7 @@ function useClosesWithTheWindow(): void {
 
 type MenuProps = OpenedMenu & { readonly isOnTop: boolean };
 
-function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) {
+function Menu({ title, items, x, y, leave, above = false, endsAt = false, isOnTop }: MenuProps) {
   const box = useRef<TamaguiElement>(null);
   const [place, setPlace] = useState({ left: edge, top: y });
   useClosesWithTheWindow();
@@ -147,14 +164,14 @@ function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) 
     const { offsetWidth: width, offsetHeight: height } = box.current;
     const lowest = window.innerHeight - height - edge;
     setPlace({
-      left: Math.max(edge, Math.min(x, window.innerWidth - width - edge)),
+      left: Math.max(edge, Math.min(endsAt ? x - width : x, window.innerWidth - width - edge)),
       top: Math.max(edge, above || y > lowest ? Math.min(y - height, lowest) : y),
     });
     const chosen = chosenIn(box.current);
     if (chosen) {
       box.current.scrollTop = chosen.offsetTop - (height - chosen.offsetHeight) / 2;
     }
-  }, [x, y, above]);
+  }, [x, y, above, endsAt]);
 
   useEffect(() => {
     if (!isOnTop || !(box.current instanceof HTMLElement)) return undefined;
