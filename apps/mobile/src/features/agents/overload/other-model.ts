@@ -30,7 +30,7 @@ export function otherModel(
   }
   const known = others
     .filter(({ cost }) => cost !== undefined && cost !== own.cost)
-    .toSorted((one, two) => costOf(two) - costOf(one));
+    .sort((one, two) => costOf(two) - costOf(one));
   const cheaper = known.find((model) => costOf(model) < costOf(own));
   const dearer = known.findLast((model) => costOf(model) > costOf(own));
   if (cheaper) return { id: cheaper.id, costs: 'less' };

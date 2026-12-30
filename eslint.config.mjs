@@ -16,6 +16,7 @@ import {
   statesByHand,
 } from './scripts/lint/imports.mjs';
 import { linesWithAnEnd } from './scripts/lint/lines-with-an-end.mjs';
+import { missingOnAndroid } from './scripts/lint/missing-on-android.mjs';
 import {
   lessMotion,
   movement,
@@ -220,20 +221,6 @@ const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
 });
-
-const missingOnAndroid = [
-  'DisplayNames',
-  'DurationFormat',
-  'ListFormat',
-  'Locale',
-  'PluralRules',
-  'RelativeTimeFormat',
-  'Segmenter',
-].map((property) => ({
-  object: 'Intl',
-  property,
-  message: `Hermes on Android has no Intl.${property}, so the page ends the app there. Tests and browsers do not show it.`,
-}));
 
 export default defineConfig([
   globalIgnores(['**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**', '**/*.d.ts']),
