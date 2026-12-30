@@ -21,6 +21,7 @@ type Executor struct {
 	logger   *slog.Logger
 	computer computer
 	lists    *lists
+	shown    *shownArchives
 	sender   *sender
 	jobs     *jobs
 	book     *book
@@ -33,7 +34,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	return &Executor{settings: settings, logger: logger.With("capability", nodelink.CapabilityExplorer), lists: newLists()}
+	return &Executor{settings: settings, logger: logger.With("capability", nodelink.CapabilityExplorer), lists: newLists(), shown: newShownArchives()}
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -67,6 +68,10 @@ func (e *Executor) Available(context.Context) error {
 	return nil
 }
 
+func (e *Executor) archivist() archivist {
+	return archivist{computer: e.computer, book: e.book, shown: e.shown}
+}
+
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	e.hub.Store(&hub)
 	defer e.hub.CompareAndSwap(&hub, nil)
@@ -86,6 +91,7 @@ func (e *Executor) Watch(ctx context.Context) {
 
 func (e *Executor) TurnOff() {
 	e.isOn.Store(false)
+	e.shown.clear()
 	e.book.pool.DropAll()
 	e.jobs.stopAll()
 	e.doorway.close()
@@ -94,6 +100,7 @@ func (e *Executor) TurnOff() {
 
 func (e *Executor) Close() {
 	e.lists.clear()
+	e.shown.clear()
 	if e.sender != nil {
 		e.sender.close()
 	}
@@ -144,6 +151,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		},
 		nodelink.MethodExplorerList: answering(e.list),
 		nodelink.MethodExplorerOpen: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if at, isIn, err := e.archivist().enter(ctx, spot, false, listPatience); err != nil || isIn {
+				return insideOr(err, func() (nodelink.ExplorerOpened, error) { return at.describeFile(ctx) })
+			}
 			if isServer(spot.PlaceID) {
 				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerOpened, error) { return far.describeFile(spot) })
 			}
@@ -151,6 +161,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		}),
 		nodelink.MethodExplorerRead: answering(e.read),
 		nodelink.MethodExplorerThumbnail: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if at, isIn, err := e.archivist().enter(ctx, spot, false, listPatience); err != nil || isIn {
+				return insideOr(err, func() (nodelink.ExplorerThumbnail, error) { return at.draw(ctx) })
+			}
 			if isServer(spot.PlaceID) {
 				return nil, errNoDrawing
 			}
@@ -186,6 +199,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			return struct{}{}, e.jobs.stop(asked.ID)
 		}),
 		nodelink.MethodExplorerLook: answering(func(ctx context.Context, spot nodelink.ExplorerSpot) (any, error) {
+			if at, isIn, err := e.archivist().enter(ctx, spot, false, listPatience); err != nil || isIn {
+				return insideOr(err, func() (nodelink.ExplorerDetails, error) { return at.look(), nil })
+			}
 			if isServer(spot.PlaceID) {
 				return onServer(ctx, e.book, spot, func(far remote) (nodelink.ExplorerDetails, error) { return far.look(spot) })
 			}
@@ -208,6 +224,13 @@ func answering[Asked any](answer func(ctx context.Context, asked Asked) (any, er
 		}
 		return answer(ctx, asked)
 	}
+}
+
+func insideOr[Answer any](err error, ask func() (Answer, error)) (any, error) {
+	if err != nil {
+		return nil, err
+	}
+	return ask()
 }
 
 func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, error) {
@@ -235,6 +258,11 @@ func (e *Executor) list(ctx context.Context, asked nodelink.ExplorerList) (any, 
 }
 
 func (e *Executor) readFolder(ctx context.Context, asked nodelink.ExplorerList) (*list, error) {
+	if at, isIn, err := e.archivist().enter(ctx, asked.ExplorerSpot, true, listPatience); err != nil {
+		return nil, err
+	} else if isIn {
+		return at.list(asked)
+	}
 	if isServer(asked.PlaceID) {
 		return onServer(ctx, e.book, asked.ExplorerSpot, func(far remote) (*list, error) { return far.list(ctx, asked) })
 	}

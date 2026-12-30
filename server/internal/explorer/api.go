@@ -52,6 +52,7 @@ type ExplorerEntry struct {
 	IsHidden     bool       `json:"isHidden,omitempty"`
 	IsReadOnly   bool       `json:"isReadOnly,omitempty"`
 	HasThumbnail bool       `json:"hasThumbnail,omitempty"`
+	IsArchive    bool       `json:"isArchive,omitempty" doc:"A zip or a tar that opens like a folder: its path is the path of a folder, too"`
 }
 
 type ExplorerFolder struct {
@@ -60,6 +61,7 @@ type ExplorerFolder struct {
 	NextCursor string          `json:"nextCursor,omitempty" doc:"Good for 2 minutes"`
 	Mark       string          `json:"mark" doc:"Stands for exactly these entries, as they are now. A job for the whole folder names it"`
 	CanWrite   bool            `json:"canWrite"`
+	Archive    string          `json:"archive,omitempty" doc:"The path of the archive when the folder is inside of one. It can only be read"`
 }
 
 type ExplorerDetails struct {

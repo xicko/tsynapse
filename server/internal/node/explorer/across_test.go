@@ -314,7 +314,7 @@ func TestAnOldFileComesBackAfterARestart(t *testing.T) {
 				t.Fatal(err)
 			}
 			first := b.executor.jobs.next(t.Context())
-			first.begin(b.executor.computer, b.executor.book)
+			first.begin(b.executor.computer, b.executor.book, newShownArchives())
 			into, err := first.openTarget()
 			if err != nil {
 				t.Fatal(err)

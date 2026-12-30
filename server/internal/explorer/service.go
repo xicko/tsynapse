@@ -114,7 +114,7 @@ func (s *Service) entries(ctx context.Context, input *EntriesInput) (*core.Outpu
 	}, &answer); err != nil {
 		return nil, err
 	}
-	page := ExplorerFolder{Items: make([]ExplorerEntry, 0, len(answer.Items)), Total: answer.Total, NextCursor: answer.NextCursor, Mark: answer.Mark, CanWrite: answer.CanWrite}
+	page := ExplorerFolder{Items: make([]ExplorerEntry, 0, len(answer.Items)), Total: answer.Total, NextCursor: answer.NextCursor, Mark: answer.Mark, CanWrite: answer.CanWrite, Archive: answer.Archive}
 	for _, one := range answer.Items {
 		page.Items = append(page.Items, ExplorerEntry(one))
 	}

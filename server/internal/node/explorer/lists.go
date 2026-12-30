@@ -31,6 +31,7 @@ type list struct {
 	entries  []nodelink.ExplorerEntry
 	canWrite bool
 	mark     string
+	archive  string
 	forget   *time.Timer
 }
 
@@ -99,7 +100,7 @@ func (l *lists) next(spot nodelink.ExplorerSpot, cursor string) (id string, foun
 
 func (l *list) page(from, limit int) (page nodelink.ExplorerFolder, next int) {
 	next = min(from+limit, len(l.entries))
-	return nodelink.ExplorerFolder{Items: l.entries[from:next], Total: len(l.entries), Mark: l.mark, CanWrite: l.canWrite}, next
+	return nodelink.ExplorerFolder{Items: l.entries[from:next], Total: len(l.entries), Mark: l.mark, CanWrite: l.canWrite, Archive: l.archive}, next
 }
 
 func markOf(entries []nodelink.ExplorerEntry) string {

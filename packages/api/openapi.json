@@ -8727,6 +8727,10 @@
           "hasThumbnail": {
             "type": "boolean"
           },
+          "isArchive": {
+            "description": "A zip or a tar that opens like a folder: its path is the path of a folder, too",
+            "type": "boolean"
+          },
           "isHidden": {
             "type": "boolean"
           },
@@ -8785,6 +8789,10 @@
             "type": "string"
           },
           "hasThumbnail": {
+            "type": "boolean"
+          },
+          "isArchive": {
+            "description": "A zip or a tar that opens like a folder: its path is the path of a folder, too",
             "type": "boolean"
           },
           "isHidden": {
@@ -8855,6 +8863,10 @@
       "ExplorerFolder": {
         "additionalProperties": false,
         "properties": {
+          "archive": {
+            "description": "The path of the archive when the folder is inside of one. It can only be read",
+            "type": "string"
+          },
           "canWrite": {
             "type": "boolean"
           },

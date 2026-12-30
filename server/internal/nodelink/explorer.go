@@ -42,6 +42,9 @@ const (
 	CodeExplorerUnreachable Code = "explorer.unreachable"
 	CodeExplorerUnsupported Code = "explorer.unsupported"
 	CodeExplorerFailed      Code = "explorer.failed"
+	CodeExplorerReading     Code = "explorer.reading"
+	CodeExplorerLocked      Code = "explorer.locked"
+	CodeExplorerDamaged     Code = "explorer.damaged"
 )
 
 const (
@@ -128,6 +131,7 @@ type ExplorerEntry struct {
 	IsHidden     bool       `json:"isHidden,omitempty"`
 	IsReadOnly   bool       `json:"isReadOnly,omitempty"`
 	HasThumbnail bool       `json:"hasThumbnail,omitempty"`
+	IsArchive    bool       `json:"isArchive,omitempty"`
 }
 
 type ExplorerFolder struct {
@@ -136,6 +140,7 @@ type ExplorerFolder struct {
 	NextCursor string          `json:"nextCursor,omitempty"`
 	Mark       string          `json:"mark"`
 	CanWrite   bool            `json:"canWrite"`
+	Archive    string          `json:"archive,omitempty"`
 }
 
 type ExplorerDetails struct {

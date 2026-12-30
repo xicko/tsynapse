@@ -421,12 +421,12 @@ func TestAFileThatNobodyTakesIsClosed(t *testing.T) {
 	content := func() lent {
 		return lent{File: unread{}, done: func() { closed++ }}
 	}
-	var late handover
+	var late handover[lent]
 	late.leave()
 	if _, err := late.offer(content()); err == nil || closed != 1 {
 		t.Errorf("after the end the answer is %v, and %d are closed", err, closed)
 	}
-	var missed handover
+	var missed handover[lent]
 	if _, err := missed.offer(content()); err != nil || closed != 1 {
 		t.Errorf("the answer is %v, and %d are closed", err, closed)
 	}

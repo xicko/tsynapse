@@ -50,7 +50,11 @@ func (w *worker) carry() {
 		return
 	}
 	w.countFirst()
-	for _, item := range w.items {
+	if err := w.mayComeOut(into); err != nil {
+		w.fail(w.job.To.Path, err)
+		return
+	}
+	for _, item := range w.inOrder() {
 		if w.mustStop() || w.isFull {
 			return
 		}

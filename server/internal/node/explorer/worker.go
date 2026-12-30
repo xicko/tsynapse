@@ -19,6 +19,8 @@ type worker struct {
 
 	book     *book
 	wayTo    func(host nodelink.ExplorerHost) *way
+	shown    *shownArchives
+	sources  map[string]int64
 	ctx      context.Context
 	jobs     *jobs
 	job      *job
@@ -137,8 +139,8 @@ func (w *worker) fail(at string, err error) {
 	})
 }
 
-func (w *worker) begin(here computer, known *book) {
-	w.computer, w.book = here, known
+func (w *worker) begin(here computer, known *book, shown *shownArchives) {
+	w.computer, w.book, w.shown, w.sources = here, known, shown, map[string]int64{}
 	w.closed = here.guarded()
 	w.ours, _ = os.Stat(here.own)
 	w.items = w.withoutTwinItems()
@@ -161,6 +163,14 @@ func (w *worker) mustStop() bool {
 }
 
 func (w *worker) open(item chosen, goesAway bool) (at stop, isThere bool) {
+	if !goesAway {
+		if at, isIn, err := w.openPacked(item); err != nil {
+			w.fail(item.Path, err)
+			return stop{}, false
+		} else if isIn {
+			return at, true
+		}
+	}
 	if isServer(item.PlaceID) {
 		folder, name, err := w.openFar(item, goesAway)
 		if err != nil {

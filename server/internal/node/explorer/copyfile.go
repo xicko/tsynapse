@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/archives"
 )
 
 const (
@@ -35,6 +37,8 @@ func (w *worker) bringFile(one load, as string, replaces bool) (err error) {
 	switch mode := one.details.Mode(); {
 	case !mode.IsRegular() && mode.Type() != fs.ModeSymlink:
 		return errNoFile
+	case !mode.IsRegular() && isPacked(one.folder):
+		return archives.ErrLink
 	case !areDisks && !mode.IsRegular():
 		return errNoLink
 	case !areDisks:

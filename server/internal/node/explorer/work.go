@@ -64,11 +64,11 @@ func mayPack(asked nodelink.ExplorerNewJob) error {
 	if asked.Kind != jobZip && asked.Kind != jobUnzip {
 		return nil
 	}
-	if isServer(asked.To.PlaceID) || asked.Kind == jobUnzip && isAnyOnServer(asked) {
-		return errNoSuchWork
-	}
 	if asked.Kind == jobUnzip {
 		return nil
+	}
+	if isServer(asked.To.PlaceID) {
+		return errNoSuchWork
 	}
 	_, err := newName(asked.Name)
 	return err
@@ -125,7 +125,7 @@ func withoutInner(items []nodelink.ExplorerSpot) []nodelink.ExplorerSpot {
 }
 
 func (e *Executor) work(w *worker) {
-	w.begin(e.computer, e.book)
+	w.begin(e.computer, e.book, e.shown)
 	w.wayTo = e.wayTo
 	defer w.sayGoodbye()
 	switch {

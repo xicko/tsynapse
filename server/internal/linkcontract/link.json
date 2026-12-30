@@ -5974,6 +5974,9 @@
           "hasThumbnail": {
             "type": "boolean"
           },
+          "isArchive": {
+            "type": "boolean"
+          },
           "isHidden": {
             "type": "boolean"
           },
@@ -6037,6 +6040,9 @@
           "hasThumbnail": {
             "type": "boolean"
           },
+          "isArchive": {
+            "type": "boolean"
+          },
           "isHidden": {
             "type": "boolean"
           },
@@ -6092,6 +6098,9 @@
       "ExplorerFolder": {
         "additionalProperties": true,
         "properties": {
+          "archive": {
+            "type": "string"
+          },
           "canWrite": {
             "type": "boolean"
           },
@@ -15765,14 +15774,17 @@
                   "explorer.bad_name",
                   "explorer.busy",
                   "explorer.changed_key",
+                  "explorer.damaged",
                   "explorer.denied",
                   "explorer.exists",
                   "explorer.failed",
                   "explorer.full",
                   "explorer.gone",
+                  "explorer.locked",
                   "explorer.login",
                   "explorer.missing",
                   "explorer.not_empty",
+                  "explorer.reading",
                   "explorer.stale",
                   "explorer.too_large",
                   "explorer.unreachable",

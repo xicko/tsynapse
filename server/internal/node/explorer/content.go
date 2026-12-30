@@ -71,7 +71,11 @@ func (c computer) openFile(ctx context.Context, spot nodelink.ExplorerSpot) (*os
 }
 
 func versionOf(details fs.FileInfo) string {
-	sum := sha256.Sum256(fmt.Appendf(nil, "%d %d %d", details.Size(), details.ModTime().UnixNano(), numberOf(details)))
+	return shortSum("%d %d %d", details.Size(), details.ModTime().UnixNano(), numberOf(details))
+}
+
+func shortSum(format string, facts ...any) string {
+	sum := sha256.Sum256(fmt.Appendf(nil, format, facts...))
 	return base64.RawURLEncoding.EncodeToString(sum[:16])
 }
 
@@ -93,6 +97,15 @@ func (c computer) describeFile(ctx context.Context, spot nodelink.ExplorerSpot) 
 func (e *Executor) read(ctx context.Context, asked nodelink.ExplorerRead) (any, error) {
 	if asked.Offset < 0 || asked.Length < 1 || asked.Ticket == "" || strings.Contains(asked.Ticket, "/") {
 		return nil, errInvalid
+	}
+	if at, isIn, err := e.archivist().enter(ctx, asked.ExplorerSpot, false, listPatience); err != nil {
+		return nil, err
+	} else if isIn {
+		content, err := at.openPart(ctx, asked)
+		if err != nil {
+			return nil, err
+		}
+		return struct{}{}, e.sender.send(content, content, asked)
 	}
 	if isServer(asked.PlaceID) {
 		return struct{}{}, e.readServer(ctx, asked)
@@ -184,17 +197,22 @@ func (c computer) draw(ctx context.Context, spot nodelink.ExplorerSpot) (nodelin
 	if !isDrawable(spot.Path, details.Size()) {
 		return nodelink.ExplorerThumbnail{}, errNoDrawing
 	}
+	drawn, err := drawnFrom(ctx, opened)
+	return nodelink.ExplorerThumbnail{JPEG: drawn, IsPrivate: private.IsPrivate(opened.Name())}, err
+}
+
+func drawnFrom(ctx context.Context, opened io.Reader) ([]byte, error) {
 	content, err := io.ReadAll(io.LimitReader(opened, largestDrawn))
 	if err != nil {
-		return nodelink.ExplorerThumbnail{}, err
+		return nil, err
 	}
 	if err := drawing.Acquire(ctx, 1); err != nil {
-		return nodelink.ExplorerThumbnail{}, errSlow
+		return nil, errSlow
 	}
 	defer drawing.Release(1)
 	drawn, err := picture.Shrink(bytes.NewReader(content), int64(len(content)), http.DetectContentType(content))
 	if err != nil {
-		return nodelink.ExplorerThumbnail{}, errNoDrawing
+		return nil, errNoDrawing
 	}
-	return nodelink.ExplorerThumbnail{JPEG: drawn, IsPrivate: private.IsPrivate(opened.Name())}, nil
+	return drawn, nil
 }

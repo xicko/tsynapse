@@ -2,10 +2,7 @@ package explorer
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"path"
@@ -264,6 +261,9 @@ func (r remote) entries(folder string, found []fs.FileInfo) []nodelink.ExplorerE
 	for index, leadsTo := range r.lead(folder, found, links) {
 		entries[index].LeadsTo = leadsTo
 	}
+	for index, entry := range entries {
+		entries[index].IsArchive = isArchive(entry)
+	}
 	return entries
 }
 
@@ -353,6 +353,7 @@ func (r remote) look(spot nodelink.ExplorerSpot) (nodelink.ExplorerDetails, erro
 		}
 		told.LeadsTo = leadsTo(r.Follow(real))
 	}
+	told.IsArchive = isArchive(told.ExplorerEntry)
 	return told, nil
 }
 
@@ -388,8 +389,7 @@ func (r remote) openFile(spot nodelink.ExplorerSpot) (farFile, fs.FileInfo, erro
 }
 
 func remoteVersion(details fs.FileInfo) string {
-	sum := sha256.Sum256(fmt.Appendf(nil, "%d %d", details.Size(), details.ModTime().UnixNano()))
-	return base64.RawURLEncoding.EncodeToString(sum[:16])
+	return shortSum("%d %d", details.Size(), details.ModTime().UnixNano())
 }
 
 func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpened, error) {
@@ -414,8 +414,10 @@ func (r remote) describeFile(spot nodelink.ExplorerSpot) (nodelink.ExplorerOpene
 type lent struct {
 	servers.File
 
-	part io.ReadCloser
-	done func()
+	part    io.ReadCloser
+	details fs.FileInfo
+	real    string
+	done    func()
 }
 
 func (l lent) Close() error {
@@ -426,60 +428,75 @@ func (l lent) Close() error {
 	return errors.Join(l.part.Close(), l.File.Close())
 }
 
-type handover struct {
+type handover[Content io.Closer] struct {
 	mutex  sync.Mutex
 	isLeft bool
-	ready  *lent
+	ready  *Content
 }
 
-func (h *handover) offer(content lent) (lent, error) {
+func (h *handover[Content]) offer(content Content) (Content, error) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	if h.isLeft {
-		return lent{}, errors.Join(errSlow, content.Close())
+		var none Content
+		return none, errors.Join(errSlow, content.Close())
 	}
 	h.ready = &content
 	return content, nil
 }
 
-func (h *handover) leave() {
+func (h *handover[Content]) leave() {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	h.isLeft = true
 	if h.ready != nil {
-		_ = h.ready.Close()
+		_ = (*h.ready).Close()
 	}
 }
 
-func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) error {
-	server, err := e.book.find(asked.PlaceID)
+func handedOver[Content io.Closer](open func(hand *handover[Content]) (Content, error)) (Content, error) {
+	var hand handover[Content]
+	content, err := open(&hand)
 	if err != nil {
-		return err
+		hand.leave()
 	}
-	var given handover
-	content, err := onServer(ctx, e.book, asked.ExplorerSpot, func(remote) (lent, error) {
-		session, done, err := e.book.pool.Use(ctx, server)
-		if err != nil {
-			return lent{}, err
-		}
-		opened, details, err := remote{Session: session, ctx: ctx}.openFile(asked.ExplorerSpot)
-		if err != nil {
-			done()
-			return lent{}, err
-		}
+	return content, err
+}
+
+func (b *book) borrow(ctx context.Context, spot nodelink.ExplorerSpot, begin func(opened farFile, details fs.FileInfo) (io.ReadCloser, error)) (lent, error) {
+	server, err := b.find(spot.PlaceID)
+	if err != nil {
+		return lent{}, err
+	}
+	return handedOver(func(hand *handover[lent]) (lent, error) {
+		return onServer(ctx, b, spot, func(remote) (lent, error) {
+			session, done, err := b.pool.Use(ctx, server)
+			if err != nil {
+				return lent{}, err
+			}
+			opened, details, err := remote{Session: session, ctx: ctx}.openFile(spot)
+			if err != nil {
+				done()
+				return lent{}, err
+			}
+			part, err := begin(opened, details)
+			if err != nil {
+				done()
+				return lent{}, errors.Join(err, opened.Close())
+			}
+			return hand.offer(lent{File: opened, part: part, details: details, real: opened.real, done: done})
+		})
+	})
+}
+
+func (e *Executor) readServer(ctx context.Context, asked nodelink.ExplorerRead) error {
+	content, err := e.book.borrow(ctx, asked.ExplorerSpot, func(opened farFile, details fs.FileInfo) (io.ReadCloser, error) {
 		if remoteVersion(details) != asked.Version || details.Size()-asked.Offset < asked.Length {
-			done()
-			return lent{}, errors.Join(errChanged, opened.Close())
+			return nil, errChanged
 		}
-		part, err := opened.Part(asked.Offset, asked.Length)
-		if err != nil {
-			done()
-			return lent{}, errors.Join(err, opened.Close())
-		}
-		return lent{File: opened, part: part, done: done}, nil
+		return opened.Part(asked.Offset, asked.Length)
 	})
 	if err != nil {
-		given.leave()
 		return err
 	}
 	return e.sender.send(content, content.part, asked)

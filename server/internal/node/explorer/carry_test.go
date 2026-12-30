@@ -256,7 +256,7 @@ func TestACopyGoesOnAfterARestartAndLeavesNoHalfFile(t *testing.T) {
 	b.works()()
 	told := b.carry(jobCopy, "to", thereAsk, "one")
 	first := b.executor.jobs.next(t.Context())
-	first.begin(b.executor.computer, nil)
+	first.begin(b.executor.computer, nil, newShownArchives())
 	into, err := first.openDiskTarget()
 	if err != nil {
 		t.Fatal(err)
@@ -332,7 +332,7 @@ func TestAMoveThatDiedBeforeItTookTheSourceTakesItLater(t *testing.T) {
 	b.works()()
 	told := b.carry(jobMove, "to", thereAsk, "one")
 	first := b.executor.jobs.next(t.Context())
-	first.begin(b.executor.computer, nil)
+	first.begin(b.executor.computer, nil, newShownArchives())
 	first.remember(step{Kind: stepEntered, Key: stop{place: "home", path: "one"}.key(), Path: "one", To: filepath.Join(b.home, "to", "one"), IsFolder: true})
 	for _, name := range []string{"a.txt", "b.txt"} {
 		details, err := os.Lstat(filepath.Join(b.home, "one", name))

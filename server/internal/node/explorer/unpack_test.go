@@ -110,7 +110,7 @@ func TestNothingLeavesTheFolderOfAZip(t *testing.T) {
 		inZip{name: "good.txt", content: "good"},
 		inZip{name: "good.txt", content: "other"},
 		inZip{name: "good.txt/below", content: "x"},
-		inZip{name: "locked.txt", content: "x", change: func(header *zip.FileHeader) { header.Flags |= isLocked }},
+		inZip{name: "locked.txt", content: "x", change: func(header *zip.FileHeader) { header.Flags |= 1 }},
 		inZip{name: `sub\from windows.txt`, content: "x", change: func(header *zip.FileHeader) { header.CreatorVersion = 0 }},
 	)
 	told := b.work(unzipOf("out", "bad.zip"))
@@ -185,16 +185,22 @@ func TestUnpackingGoesOnAfterARestart(t *testing.T) {
 	b.wantTree("what came out", "out", "a/", "a/deep/", "a/deep/first.txt", "a/deep/large.txt", "a/last.txt")
 }
 
-func TestAServerUnpacksNothing(t *testing.T) {
+func TestAnArchiveOfAServerIsUnpackedThereAndHere(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	b.works()
-	b.write("far/", "a.zip")
+	b.write("far/", "here/")
+	b.zipped("far/a.zip", inZip{name: "deep/a.txt", content: "from far"})
 	place := b.keep(b.attic(serverstest.ServeSFTP(t, filepath.Join(b.home, "far"))))
-	there, here := unzipOf("", "a.zip"), unzipOf("", "a.zip")
-	there.To.PlaceID, here.Items[0].PlaceID = place.ID, place.ID
-	for _, asked := range []nodelink.ExplorerNewJob{there, here} {
-		_, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, asked)
-		b.wantRefused("a zip and a server", err, nodelink.CodeExplorerUnsupported)
+	here, there := unzipOf("here", "a.zip"), unzipOf("", "a.zip")
+	here.Items[0].PlaceID, there.Items[0].PlaceID, there.To.PlaceID = place.ID, place.ID, place.ID
+	for folder, asked := range map[string]nodelink.ExplorerNewJob{"here": here, "far": there} {
+		told := b.work(asked)
+		if told.State != jobDone || told.ProblemCount != 0 || told.DoneFiles != 1 || told.CanUndo != (folder == "here") {
+			t.Errorf("the job for %s ended as %+v", folder, told)
+		}
+		if got := b.content(folder + "/a/deep/a.txt"); got != "from far" {
+			t.Errorf("%s has %q", folder, got)
+		}
 	}
 }

@@ -233,6 +233,18 @@ func TestFilesTravelToAnotherComputer(t *testing.T) {
 	}
 }
 
+func TestFilesOfAnArchiveTravelToAnotherComputer(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.from.works()
+	p.from.zipped("Trip.zip", inZip{name: "deep/a.txt", content: "a"}, inZip{name: "../out.txt", content: "evil"}, inZip{name: "b.txt", content: "b"}, inZip{name: "c.txt", content: "c"})
+	p.from.gzipped("old.tar.gz", "x/1.txt", "x/2.txt")
+	p.into.write("Backup/")
+	p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "Trip.zip/deep", "Trip.zip/b.txt", "old.tar.gz/x").ID), 4)
+	p.into.wantTree("the copy", "Backup", "b.txt", "deep/", "deep/a.txt", "x/", "x/1.txt", "x/2.txt")
+	p.into.wantContent("the copy", map[string]string{"Backup/deep/a.txt": "a", "Backup/x/2.txt": "content of x/2.txt"})
+}
+
 func TestATakenNameOnAnotherComputerIsAsked(t *testing.T) {
 	t.Parallel()
 	p := newPair(t)

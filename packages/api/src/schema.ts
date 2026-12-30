@@ -8995,6 +8995,8 @@ export interface components {
       /** @description The whole path on the device of the folder that holds it */
       readonly folder?: string;
       readonly hasThumbnail?: boolean;
+      /** @description A zip or a tar that opens like a folder: its path is the path of a folder, too */
+      readonly isArchive?: boolean;
       readonly isHidden?: boolean;
       readonly isReadOnly?: boolean;
       /**
@@ -9026,6 +9028,8 @@ export interface components {
        */
       readonly changedAt?: string;
       readonly hasThumbnail?: boolean;
+      /** @description A zip or a tar that opens like a folder: its path is the path of a folder, too */
+      readonly isArchive?: boolean;
       readonly isHidden?: boolean;
       readonly isReadOnly?: boolean;
       /**
@@ -9053,6 +9057,8 @@ export interface components {
       readonly to: components['schemas']['ExplorerSpot'];
     };
     readonly ExplorerFolder: {
+      /** @description The path of the archive when the folder is inside of one. It can only be read */
+      readonly archive?: string;
       readonly canWrite: boolean;
       /** @description Folders first */
       readonly items: readonly components['schemas']['ExplorerEntry'][];

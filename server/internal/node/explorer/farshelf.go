@@ -256,3 +256,12 @@ func (f farShelf) take(from, as string, replaces bool) error {
 }
 
 func (farShelf) Close() error { return nil }
+
+func (w *worker) waits(patience time.Duration) bool {
+	select {
+	case <-w.ctx.Done():
+		return false
+	case <-time.After(patience):
+		return true
+	}
+}

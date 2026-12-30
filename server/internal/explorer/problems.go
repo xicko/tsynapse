@@ -34,6 +34,9 @@ var statuses = map[nodelink.Code]int{
 	nodelink.CodeExplorerUnreachable: http.StatusGatewayTimeout,
 	nodelink.CodeExplorerUnsupported: http.StatusUnprocessableEntity,
 	nodelink.CodeExplorerFailed:      http.StatusBadGateway,
+	nodelink.CodeExplorerReading:     http.StatusConflict,
+	nodelink.CodeExplorerLocked:      http.StatusUnprocessableEntity,
+	nodelink.CodeExplorerDamaged:     http.StatusUnprocessableEntity,
 }
 
 var errOlderNode = core.Problem(http.StatusConflict, kindPrefix+"older-node", core.TooOld(core.ThisComputer, "show its files this way"))

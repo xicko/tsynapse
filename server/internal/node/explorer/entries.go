@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/archives"
 	"github.com/xicko/tsynapse/server/internal/node/slowdisk"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -112,7 +113,12 @@ func (g glance) entry(folder string, details fs.FileInfo) nodelink.ExplorerEntry
 		entry.SizeBytes = &size
 		entry.HasThumbnail = isDrawable(details.Name(), size)
 	}
+	entry.IsArchive = isArchive(entry)
 	return entry
+}
+
+func isArchive(entry nodelink.ExplorerEntry) bool {
+	return (entry.Kind == kindFile || entry.LeadsTo == kindFile) && archives.KindOf(entry.Name) != archives.None
 }
 
 func (g glance) leadsTo(link string) string {

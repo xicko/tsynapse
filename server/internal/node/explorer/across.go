@@ -254,6 +254,9 @@ func (w *worker) compare(one load, part string, count int64) error {
 }
 
 func (w *worker) isInside(at stop, into shelf) (bool, error) {
+	if isPacked(at.folder) {
+		return false, nil
+	}
 	from, isFrom := at.folder.(onDisk)
 	to, isTo := into.(onDisk)
 	if isFrom && isTo {
