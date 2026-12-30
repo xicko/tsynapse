@@ -28,7 +28,9 @@ function PageShortcut({ name, letter }: PageKey) {
 
 function PageLetters({ enabled }: { readonly enabled: boolean }) {
   const pathname = usePathname();
-  const runs = pageLetters.map(({ name, letter }) => [letter, () => goTo(name, pathname)] as const);
+  const runs = pageLetters().map(
+    ({ name, letter }) => [letter, () => goTo(name, pathname)] as const,
+  );
   useKeyAfter('g', Object.fromEntries(runs), enabled);
   return null;
 }

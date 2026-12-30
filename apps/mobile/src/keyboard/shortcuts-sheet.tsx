@@ -74,7 +74,7 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
       : [
           {
             title: t`Open a page: one key, then the other`,
-            actions: pageLetters.map(({ title, letter }) => ({
+            actions: pageLetters().map(({ title, letter }) => ({
               action: title,
               ...orOff(alone('G', letter.toUpperCase())),
             })),

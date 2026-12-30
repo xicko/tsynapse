@@ -25,11 +25,8 @@ const letters: Readonly<Record<PlaceName, string>> = {
   settings: ',',
 };
 
-export const pageLetters = [...tabs, ...ownPages].map(({ name, title }) => ({
-  name,
-  title,
-  letter: letters[name],
-}));
+export const pageLetters = () =>
+  [...tabs, ...ownPages].map(({ name, title }) => ({ name, title, letter: letters[name] }));
 
 export const hasPageKeys = () => findShell() !== undefined;
 
