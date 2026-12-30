@@ -163,12 +163,15 @@ func (r run) claudeCrew() []string {
 		`","timeout":` + strconv.FormatInt(longestCrewTool.Milliseconds(), 10) + `,"headers":{"Authorization":"Bearer ${` + r.crew.Variable() + `}"}}}}`}
 }
 
-func (r run) codexCrew() []string {
+func (r run) codexCrew() map[string]any {
+	if r.crew == nil {
+		return nil
+	}
 	server := "mcp_servers." + crew.Name
-	return []string{
-		"--config", server + ".url=" + tomlText(r.crew.Address()),
-		"--config", server + ".bearer_token_env_var=" + tomlText(r.crew.Variable()),
-		"--config", fmt.Sprintf("%s.tool_timeout_sec=%d", server, int(longestCrewTool.Seconds())),
+	return map[string]any{
+		server + ".url":                  r.crew.Address(),
+		server + ".bearer_token_env_var": r.crew.Variable(),
+		server + ".tool_timeout_sec":     int(longestCrewTool.Seconds()),
 	}
 }
 

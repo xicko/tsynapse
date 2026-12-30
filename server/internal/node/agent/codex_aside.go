@@ -39,7 +39,7 @@ func (codex) answer(ctx context.Context, wanted aside) (answer string, err error
 		params := map[string]any{
 			"cwd": wanted.folder, "ephemeral": true, "approvalPolicy": "never", "sandbox": "read-only",
 			"isolatedDynamicTools": true, "environments": []string{}, "dynamicTools": []string{},
-			"baseInstructions": wanted.instructions, "developerInstructions": codexAnswerOnly,
+			"baseInstructions": wanted.instructions, "developerInstructions": codexAnswerOnly, "config": asked.distrust.settings(),
 		}
 		if model.Model != "" {
 			params["model"] = model.Model

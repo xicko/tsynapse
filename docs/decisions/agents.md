@@ -7,6 +7,7 @@ What would let an agent do more than the owner said, send something away, lose w
 | Decision | Why |
 | --- | --- |
 | The project settings of Claude Code and Codex are not loaded, and Codex gets every folder up to the root marked as untrusted | They can allow tools and run hooks, so a cloned repository could approve its own commands. Codex otherwise trusts a folder for good as soon as a session may write in it |
+| Codex gets that mark in the config of each thread and also with `--config`, as long as it takes that option. A session does not start when neither holds, or when only the thread has it and the owner's own settings trust the project | Codex calls `--config` deprecated since 0.175.0. But it forgets the mark of a thread when it loads its MCP servers again, for example after a change of plugins, and then starts those of a project that the owner trusts. Tried with 0.140.0 to 0.180.0 |
 | A `read_only` session of Claude Code has no shell | Plan mode still runs what the settings of the user allow |
 | A request is allowed only on its own page, not from a list, a notification or a bubble | One place can make sure that the whole request was read. A refusal runs nothing, so a bubble may refuse |
 | An approval for the session is kept by the node and compared with the exact command. The rules that Claude Code suggests and `acceptForSession` of Codex are not used | A suggested rule can cover more than the command on the screen, and Codex does not say what it compares |

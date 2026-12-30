@@ -115,12 +115,10 @@ func TestOnlyTheConversationItselfNamesItsModel(t *testing.T) {
 func TestCodexNamesTheModelOfItsThread(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work"})
-	b.want(`"method":"initialize"`)
-	b.receive(`{"id":1,"result":{}}`)
-	b.want(`"method":"initialized"`)
+	b.begin()
 	b.want(`"method":"thread/start"`)
 	b.receive(
-		`{"id":2,"result":{"thread":{"id":"thr"},"model":"gpt-5.5-codex","reasoningEffort":"medium"}}`,
+		`{"id":3,"result":{"thread":{"id":"thr"},"model":"gpt-5.5-codex","reasoningEffort":"medium"}}`,
 		`{"method":"thread/settings/updated","params":{"threadId":"other","threadSettings":{"model":"gpt-5.5-mini","effort":"low"}}}`,
 	)
 	wantNoted(t, b.report, "resume thr", "runs gpt-5.5-codex medium")
@@ -131,7 +129,7 @@ func TestCodexNamesTheModelOfItsThread(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.want(`"method":"turn/start"`, `"model":"gpt-6"`)
-	b.receive(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
+	b.receive(`{"id":4,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
 	wantNoted(t, b.report, "working", "runs gpt-6", "working")
 	b.receive(
 		`{"method":"thread/settings/updated","params":{"threadId":"thr","threadSettings":{"model":"gpt-6","effort":"high"}}}`,

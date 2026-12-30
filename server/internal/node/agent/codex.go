@@ -50,17 +50,19 @@ func (codex) launch(run run) (launch, error) {
 	if _, known := codexPolicies[run.policy]; !known {
 		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
 	}
-	distrust, err := codexDistrust(run.directory)
+	distrust, err := codexDistrustOf(run.directory)
 	if err != nil {
 		return launch{}, err
 	}
 	launched := launch{
-		arguments:   []string{"app-server", "--config", distrust},
+		arguments:   distrust.arguments(),
 		environment: environment(os.Environ(), run.program),
 		close:       func() {},
 	}
+	if run.lacksOption {
+		launched.arguments = []string{codexServes}
+	}
 	if run.crew != nil {
-		launched.arguments = append(launched.arguments, run.codexCrew()...)
 		launched.environment = append(launched.environment, run.crew.Environment())
 	}
 	return launched, nil
@@ -121,6 +123,7 @@ type codexConversation struct {
 	uses     nodelink.AgentRunning
 
 	instructions   string
+	distrust       codexDistrust
 	withoutServers map[string]any
 	namesMessages  bool
 
@@ -174,7 +177,7 @@ func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
 	}
-	c.learnSettings(func() { c.takeSkills(func() { c.settlesGoal(c.openThread) }) })
+	c.distrusts(func() { c.learnSettings(func() { c.takeSkills(func() { c.settlesGoal(c.openThread) }) }) })
 }
 
 func (c *codexConversation) openThread() {
@@ -189,14 +192,13 @@ func (c *codexConversation) openThread() {
 	if c.run.model != "" {
 		params["model"] = c.run.model
 	}
-	settings := map[string]any{}
+	settings := c.distrust.settings()
 	maps.Copy(settings, c.withoutServers)
+	maps.Copy(settings, c.run.codexCrew())
 	if c.run.asks {
 		settings[codexAsks] = true
 	}
-	if len(settings) > 0 {
-		params["config"] = settings
-	}
+	params["config"] = settings
 	if c.instructions != "" {
 		params["developerInstructions"] = c.instructions
 	}

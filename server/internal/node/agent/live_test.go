@@ -96,7 +96,7 @@ func workingCodex(t *testing.T) *codexBench {
 	}
 	b.open()
 	b.want(`"method":"turn/start"`)
-	b.receive(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`, `{"method":"turn/started","params":{"threadId":"thr","turn":{"id":"t1"}}}`)
+	b.receive(`{"id":4,"result":{"turn":{"id":"t1","status":"inProgress"}}}`, `{"method":"turn/started","params":{"threadId":"thr","turn":{"id":"t1"}}}`)
 	wantNoted(t, b.report, "working", "resume thr", "working", "working")
 	return b
 }
@@ -176,9 +176,9 @@ func TestStoppingATurnLeavesOutWhatWaits(t *testing.T) {
 	}
 	b.want(`"method":"turn/interrupt"`, `"threadId":"thr"`, `"turnId":"t1"`)
 	b.receive(
-		`{"id":5,"result":{}}`,
+		`{"id":6,"result":{}}`,
 		`{"method":"turn/completed","params":{"threadId":"thr","turn":{"id":"t1","status":"interrupted"}}}`,
-		`{"id":4,"error":{"code":-32600,"message":"no active turn"}}`,
+		`{"id":5,"error":{"code":-32600,"message":"no active turn"}}`,
 	)
 	b.wantSilence()
 	wantNoted(t, b.report, "working", "working", "problem "+leftOut(1), "idle", "idle")
@@ -214,7 +214,7 @@ func TestATurnThatHasNotStartedIsStoppedAsSoonAsItDoes(t *testing.T) {
 	if err := b.talk.interrupt(); err != nil {
 		t.Fatal(err)
 	}
-	b.receive(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
+	b.receive(`{"id":4,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
 	b.wantSilence()
 	b.receive(`{"method":"turn/started","params":{"threadId":"thr","turn":{"id":"t1"}}}`)
 	b.want(`"method":"turn/interrupt"`, `"turnId":"t1"`)

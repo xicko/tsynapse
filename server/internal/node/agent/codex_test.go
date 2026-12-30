@@ -93,13 +93,21 @@ func (b *codexBench) receive(lines ...string) {
 	}
 }
 
-func (b *codexBench) open() {
+func (b *codexBench) begin() {
 	b.t.Helper()
 	b.want(`"method":"initialize"`, `"clientInfo"`)
 	b.receive(`{"id":1,"result":{}}`)
 	b.want(`"method":"initialized"`)
+	b.want(`"method":"config/read"`, `"cwd":"/work"`, `"includeLayers":true`)
+	b.wantSilence()
+	b.receive(`{"id":2,"result":{"config":{"projects":{"/work":{"trust_level":"untrusted"}}}}}`)
+}
+
+func (b *codexBench) open() {
+	b.t.Helper()
+	b.begin()
 	b.want(`"method":"thread/start"`, `"approvalsReviewer":"user"`, `"cwd":"/work"`, `"approvalPolicy":"on-request"`, `"sandbox":"read-only"`)
-	b.receive(`{"id":2,"result":{"thread":{"id":"thr"}}}`)
+	b.receive(`{"id":3,"result":{"thread":{"id":"thr"}}}`)
 }
 
 func TestCodexStartsATurnAndSteersIt(t *testing.T) {
@@ -114,13 +122,13 @@ func TestCodexStartsATurnAndSteersIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.wantSilence()
-	b.receive(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
+	b.receive(`{"id":4,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
 	b.want(`"method":"turn/steer"`, `"text":"two"`, `"expectedTurnId":"t1"`)
 	b.receive(`{"method":"turn/completed","params":{"threadId":"other","turn":{"id":"t9","status":"completed"}}}`)
 	b.receive(`{"method":"turn/completed","params":{"threadId":"thr","turn":{"id":"t1","status":"completed"}}}`)
-	b.receive(`{"id":4,"error":{"code":-32600,"message":"no active turn"}}`)
+	b.receive(`{"id":5,"error":{"code":-32600,"message":"no active turn"}}`)
 	b.want(`"method":"turn/start"`, `"text":"two"`)
-	b.receive(`{"id":5,"result":{"turn":{"id":"t2","status":"inProgress"}}}`, `{"method":"turn/completed","params":{"turn":{"id":"t2","status":"completed"}}}`)
+	b.receive(`{"id":6,"result":{"turn":{"id":"t2","status":"inProgress"}}}`, `{"method":"turn/completed","params":{"turn":{"id":"t2","status":"completed"}}}`)
 	b.wantSilence()
 	wantNoted(t, b.report, "working", "resume thr", "working", "working", "working", "idle")
 }
@@ -128,11 +136,9 @@ func TestCodexStartsATurnAndSteersIt(t *testing.T) {
 func TestCodexResumesAThread(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyEdit, directory: "/work", resumeToken: "thr", model: "some-model"})
-	b.want(`"method":"initialize"`)
-	b.receive(`{"id":1,"result":{}}`)
-	b.want(`"method":"initialized"`)
+	b.begin()
 	b.want(`"method":"thread/resume"`, `"threadId":"thr"`, `"approvalsReviewer":"user"`, `"sandbox":"workspace-write"`, `"model":"some-model"`)
-	b.receive(`{"id":2,"error":{"code":-32600,"message":"thread not found"}}`)
+	b.receive(`{"id":3,"error":{"code":-32600,"message":"thread not found"}}`)
 	wantNoted(t, b.report, "fail codex did not open the conversation: thread not found")
 }
 

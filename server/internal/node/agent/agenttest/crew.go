@@ -44,27 +44,30 @@ func crewFromClaude(option string) (crewClient, bool) {
 	return crewClient{address: server.URL, token: os.Expand(server.Headers["Authorization"], os.Getenv)}, isGiven && server.Type == "http"
 }
 
-func crewFromCodex(options []string) (crewClient, bool) {
-	given := map[string]string{}
-	for _, option := range options {
-		if name, value, isEntry := strings.Cut(option, "="); isEntry {
-			given[name] = strings.Trim(value, `"`)
-		}
+func (c *fakeCodex) crew() (crewClient, bool) {
+	address, isGiven := c.given["mcp_servers.tsynapse.url"]
+	if !isGiven {
+		return crewClient{}, false
 	}
-	address, isGiven := given["mcp_servers.tsynapse.url"]
-	return crewClient{address: address, token: "Bearer " + os.Getenv(given["mcp_servers.tsynapse.bearer_token_env_var"])}, isGiven
+	var client crewClient
+	var variable string
+	must(json.Unmarshal(address, &client.address))
+	must(json.Unmarshal(c.given["mcp_servers.tsynapse.bearer_token_env_var"], &variable))
+	client.token = "Bearer " + os.Getenv(variable)
+	return client, true
 }
 
-func crewGiven() (crewClient, bool) {
+func (c *fakeClaude) crew() (crewClient, bool) {
 	arguments := os.Args[1:]
-	if index := slices.Index(arguments, "--mcp-config"); index >= 0 {
-		return crewFromClaude(arguments[index+1])
+	index := slices.Index(arguments, "--mcp-config")
+	if index < 0 {
+		return crewClient{}, false
 	}
-	return crewFromCodex(arguments)
+	return crewFromClaude(arguments[index+1])
 }
 
 func useCrew(actor actor, wanted string) {
-	client, isGiven := crewGiven()
+	client, isGiven := actor.crew()
 	if !isGiven {
 		actor.tell(noCrew)
 		return

@@ -221,11 +221,13 @@ Both update themselves. `node/agent/kinds.go` lists every message type that the 
 
 **To update the lists:** `codex app-server generate-ts --out <folder>` writes `ServerNotification`, `ServerRequest` and `ThreadItem`. For Claude Code they are `StdoutMessage` and the requests to the host in `sdk.d.ts` of `@anthropic-ai/claude-agent-sdk`, whose patch version matches the one of Claude Code.
 
+**The trust of a project:** before each session `config/read` tells whether Codex sees the folder as untrusted. If its settings say nothing about it, the node opens a thread with a trust level that does not exist. Codex must refuse that, which proves that it reads the trust from the config of a thread (`codex_trust.go`).
+
 **Skills:** Claude Code finds `~/.claude/skills` automatically, Codex uses another location. The node passes it one folder of symbolic links with `skills/extraRoots/set` and writes nothing into the folders of Codex.
 
 **MCP servers:** the node asks Claude Code with the control request `mcp_status` until none is pending any more, and Codex with `config/read` for the names and `mcpServerStatus/list` for each server alone. One question for all of them would wait for the slowest. After 12 seconds a server counts as too slow.
 
-The hub stores only the names that are off, for each computer and agent, and sends them with the start of a session. Claude Code gets them as `deniedMcpServers`. Codex gets `mcp_servers.<name>.enabled` in the config of the thread, only for names that `config/read` knows, because one that is gone keeps the thread from opening. The keys have dots because a nested object replaces the whole table, and with it the server that tsynapse adds. That server cannot be turned off.
+The hub stores only the names that are off, for each computer and agent, and sends them with the start of a session. Claude Code gets them as `deniedMcpServers`. Codex gets `mcp_servers.<name>.enabled` in the config of the thread, only for names that `config/read` knows, because one that is gone keeps the thread from opening. The keys have dots because a nested object replaces the whole table. The server that tsynapse adds is in the same config, and cannot be turned off.
 
 **The login to an MCP server** is begun by the agent itself, Claude Code with the control request `mcp_authenticate` and Codex with `mcpServer/oauth/login`. The browser of the phone arrives at a loopback address that only the computer can open, so the owner copies it into the app. The node checks it and gives it to Claude Code with `mcp_oauth_callback_url`, or opens it for Codex, which listens there. Both say whether the server gave them its keys. An MCP server of the account at the maker has no such login, so the app shows only the command.
 

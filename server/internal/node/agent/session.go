@@ -60,6 +60,7 @@ type session struct {
 	tracker       *tracker
 	withoutAuto   string
 	suggests      bool
+	lacksOption   bool
 	isQuiet       bool
 	skills        givenSkills
 	limit         *limitKeeper

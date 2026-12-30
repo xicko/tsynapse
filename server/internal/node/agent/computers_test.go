@@ -44,17 +44,15 @@ func TestCodexKeepsTheInstructionsOfItsOwner(t *testing.T) {
 		has     []string
 		without string
 	}{
-		"own instructions":     {`{"id":2,"result":{"config":{"developer_instructions":"Write in French."},"origins":{}}}`, []string{`"developerInstructions":"Write in French.\n\n`, linkToHere}, ""},
-		"no instructions":      {`{"id":2,"result":{"config":{"developer_instructions":null},"origins":{}}}`, []string{`"developerInstructions":"The owner reads`, linkToHere}, ""},
-		"an older codex":       {`{"id":2,"error":{"code":-32601,"message":"unknown method"}}`, nil, "developerInstructions"},
-		"an answer without it": {`{"id":2,"result":{}}`, nil, "developerInstructions"},
+		"own instructions":     {`{"id":3,"result":{"config":{"developer_instructions":"Write in French."},"origins":{}}}`, []string{`"developerInstructions":"Write in French.\n\n`, linkToHere}, ""},
+		"no instructions":      {`{"id":3,"result":{"config":{"developer_instructions":null},"origins":{}}}`, []string{`"developerInstructions":"The owner reads`, linkToHere}, ""},
+		"an older codex":       {`{"id":3,"error":{"code":-32601,"message":"unknown method"}}`, nil, "developerInstructions"},
+		"an answer without it": {`{"id":3,"result":{}}`, nil, "developerInstructions"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			b := converseWithCodex(t, run{policy: policyAsk, directory: "/work", deviceID: "nHere1CNTRL"})
-			b.want(`"method":"initialize"`)
-			b.receive(`{"id":1,"result":{}}`)
-			b.want(`"method":"initialized"`)
+			b.begin()
 			b.want(`"method":"config/read"`, `"params":{"includeLayers":false}`)
 			b.wantSilence()
 			b.receive(read.answer)
@@ -62,7 +60,7 @@ func TestCodexKeepsTheInstructionsOfItsOwner(t *testing.T) {
 			if started := b.written[b.read-1]; read.without != "" && strings.Contains(started, read.without) {
 				t.Errorf("codex received %s, want no %s", started, read.without)
 			}
-			b.receive(`{"id":3,"result":{"thread":{"id":"thr"}}}`)
+			b.receive(`{"id":4,"result":{"thread":{"id":"thr"}}}`)
 			wantNoted(t, b.report, "resume thr")
 		})
 	}

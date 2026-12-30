@@ -25,7 +25,7 @@ func converseWithTeam(t *testing.T) *codexBench {
 		t.Fatal(err)
 	}
 	b.open()
-	b.receive(`{"id":3,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
+	b.receive(`{"id":4,"result":{"turn":{"id":"t1","status":"inProgress"}}}`)
 	b.report.noted = nil
 	return b
 }

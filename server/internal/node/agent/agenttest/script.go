@@ -30,6 +30,7 @@ type actor interface {
 	fail(reason string)
 	isInterrupted() bool
 	hasFailed() bool
+	crew() (crewClient, bool)
 }
 
 type backgroundWorker interface {

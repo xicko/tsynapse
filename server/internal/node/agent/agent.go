@@ -77,6 +77,7 @@ type Executor struct {
 	versions       versions
 	logins         *answers[string]
 	models         *answers[offered]
+	codexOptions   *answers[bool]
 	offered        *answers[[]nodelink.AgentCommand]
 	listed         *fileLists
 	limits         *limitBoard
@@ -131,6 +132,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		versions:     newVersions(),
 		logins:       newLogins(),
 		models:       newModels(),
+		codexOptions: newCodexOptions(),
 		offered:      newCommands(),
 		limits:       newLimitBoard(),
 		accounts:     newAccountBoard(),

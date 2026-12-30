@@ -37,6 +37,7 @@ type codexParams struct {
 	BeforeTurn   string `json:"beforeTurnId"`
 	Client       string `json:"clientUserMessageId"`
 	Cursor       string `json:"cursor"`
+	Layers       bool   `json:"includeLayers"`
 
 	Input []codexInput `json:"input"`
 
@@ -57,6 +58,7 @@ type fakeCodex struct {
 	resets   int64
 	turning  turning
 	trust    map[string]string
+	given    map[string]json.RawMessage
 	planning codexPlanning
 	stiff    bool
 	shelves  []string
@@ -77,11 +79,17 @@ func runCodex(arguments []string) int {
 		}
 		fmt.Fprintln(os.Stderr, "Logged in using ChatGPT")
 		return 0
-	case len(arguments) < 3 || arguments[0] != "app-server" || !areSettings(arguments[1:]):
+	case slices.Equal(arguments, []string{"app-server", "--help"}):
+		fmt.Println("Usage: codex app-server [OPTIONS]")
+		if !hasMark(withoutOption) {
+			fmt.Println("  -c, --config <key=value>")
+		}
+		return 0
+	case len(arguments) == 0 || arguments[0] != "app-server" || !areSettings(arguments[1:]):
 		fmt.Fprintln(os.Stderr, "error: unexpected argument")
 		return 2
 	}
-	agent := &fakeCodex{trust: trustFrom(arguments[2]), steered: make(chan string, 100), answers: map[string]chan json.RawMessage{}}
+	agent := &fakeCodex{trust: trustGiven(arguments[1:]), steered: make(chan string, 100), answers: map[string]chan json.RawMessage{}}
 	reader := bufio.NewReader(os.Stdin)
 	for {
 		line, err := reader.ReadBytes('\n')
@@ -152,7 +160,7 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "skills/list":
 		c.emit(map[string]any{"id": frame.ID, "result": c.skills(params)})
 	case "config/read":
-		c.emit(map[string]any{"id": frame.ID, "result": codexMCPSettings()})
+		c.emit(map[string]any{"id": frame.ID, "result": c.settings(params)})
 	case "mcpServer/oauth/login":
 		c.login(frame, params.Name)
 	case "mcpServerStatus/list":
@@ -223,6 +231,10 @@ func (c *fakeCodex) beginTurn(script, client string) {
 }
 
 func (c *fakeCodex) open(frame codexFrame, params codexParams) {
+	if refusal := c.refusesTrust(params.Config); refusal != "" {
+		c.emit(codexRefusal(frame.ID, refusal))
+		return
+	}
 	folder, err := os.Getwd()
 	must(err)
 	if params.Reviewer == "" || params.Folder != folder {
@@ -240,7 +252,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	directory := homeOf(".codex")
 	must(os.MkdirAll(directory, 0o700))
 	c.trustProject(directory, params)
-	c.limits = params
+	c.limits, c.given = params, params.Config
 	c.planning.asks = string(params.Config["features.default_mode_request_user_input"]) == "true"
 	c.threadID = params.ThreadID
 	if frame.Method != "thread/start" && !c.recalls().exists() {
@@ -414,10 +426,8 @@ func (c *fakeCodex) request(method string, params map[string]any) json.RawMessag
 }
 
 func areSettings(arguments []string) bool {
-	for pair := range slices.Chunk(arguments, 2) {
-		if len(pair) != 2 || pair[0] != "--config" {
-			return false
-		}
+	if hasMark(withoutOption) {
+		return len(arguments) == 0
 	}
-	return true
+	return len(arguments) == 2 && arguments[0] == "--config"
 }

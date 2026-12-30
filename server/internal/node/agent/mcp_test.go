@@ -98,8 +98,8 @@ func TestAnMCPServerThatIsOffIsNotStarted(t *testing.T) {
 func TestCodexDoesNotStartWhenItCannotLeaveAnMCPServerOut(t *testing.T) {
 	t.Parallel()
 	b := converseWithCodex(t, run{policy: policyAsk, directory: "/work", serversOff: []string{"tickets"}})
-	b.receive(`{"id":1,"result":{}}`)
-	b.receive(`{"id":2,"error":{"code":-32601,"message":"unknown method"}}`)
+	b.begin()
+	b.receive(`{"id":3,"error":{"code":-32601,"message":"unknown method"}}`)
 	wantNoted(t, b.report, "fail codex cannot leave out the MCP servers that are turned off: unknown method")
 }
 

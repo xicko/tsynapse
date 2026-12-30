@@ -70,6 +70,7 @@ func (e *Executor) equip(ctx context.Context, opened *session, provider provider
 	e.limit.tell(opened)
 	opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 	opened.withoutAuto, opened.suggests = e.startsWith(ctx, provider, program, request)
+	opened.lacksOption = provider.name() == codexName && e.codexLacksOption(ctx, program)
 }
 
 func (e *Executor) providerFor(ctx context.Context, name string) (provider, string, error) {

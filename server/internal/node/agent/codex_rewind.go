@@ -54,7 +54,7 @@ func (codex) rewind(ctx context.Context, wanted rewindWish) (done rewound, err e
 		if err := goal.hold(asked, turn); err != nil {
 			return err
 		}
-		resumed := map[string]any{"threadId": wanted.conversation, "excludeTurns": true}
+		resumed := map[string]any{"threadId": wanted.conversation, "excludeTurns": true, "config": asked.distrust.settings()}
 		if err := asked.call(codexResumes, "thread/resume", resumed, &struct{}{}); err != nil {
 			return fmt.Errorf("open the conversation: %w", err)
 		}

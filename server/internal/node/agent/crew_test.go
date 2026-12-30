@@ -120,10 +120,16 @@ func TestTheTokenOfTheToolsIsInNoArgument(t *testing.T) {
 			return strings.Contains(event.Text, "AGENT_CREW_TOKEN ") || strings.HasSuffix(event.Text, "AGENT_CREW_TOKEN")
 		})
 		index := slices.IndexFunc(events, func(event nodelink.AgentEvent) bool { return strings.Contains(event.Text, "/crew") })
+		if provider == "codex" {
+			if index >= 0 {
+				t.Fatalf("the tools are among the arguments of codex: %s", events[index].Text)
+			}
+			continue
+		}
 		if index < 0 || !strings.Contains(events[index].Text, "AGENT_CREW_TOKEN") {
 			t.Fatalf("%s was not told about the tools: %v", provider, outline(events))
 		}
-		if provider == "claude" && !strings.Contains(events[index].Text, `"mcp__tsynapse__*"`) {
+		if !strings.Contains(events[index].Text, `"mcp__tsynapse__*"`) {
 			t.Fatal("Claude Code asks before it uses a tool of the project")
 		}
 	}

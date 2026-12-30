@@ -136,7 +136,7 @@ func codexMCPSettings() map[string]any {
 	for name, kind := range mcpServers() {
 		servers[name] = map[string]any{"enabled": kind != MCPOff, "env": map[string]string{"KEY": SecretKey}}
 	}
-	return map[string]any{"config": map[string]any{"mcp_servers": servers}}
+	return map[string]any{"mcp_servers": servers}
 }
 
 func (c *fakeCodex) listMCP(frame codexFrame, name string) {

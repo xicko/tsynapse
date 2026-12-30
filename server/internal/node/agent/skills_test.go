@@ -233,15 +233,13 @@ func TestTheOwnerCanCallTheSkillsOfCodexByName(t *testing.T) {
 func TestCodexLearnsItsSkillsBeforeItsThread(t *testing.T) {
 	t.Parallel()
 	for answer, wantRefused := range map[string]int{
-		`{"id":2,"result":{}}`: 0,
-		`{"id":2,"error":{"code":-32600,"message":"unknown variant"}}`: 1,
+		`{"id":3,"result":{}}`: 0,
+		`{"id":3,"error":{"code":-32600,"message":"unknown variant"}}`: 1,
 	} {
 		refused := 0
 		given := givenSkills{folders: []string{"/state/skills/a"}, giveBack: func() {}, refused: func() { refused++ }}
 		b := converseWithCodex(t, run{policy: policyEdit, directory: "/work", resumeToken: "thr", skills: given})
-		b.want(`"method":"initialize"`)
-		b.receive(`{"id":1,"result":{}}`)
-		b.want(`"method":"initialized"`)
+		b.begin()
 		b.want(`"method":"`+giveSkills+`"`, `"extraRoots":["/state/skills/a"]`)
 		b.wantSilence()
 		b.receive(answer)

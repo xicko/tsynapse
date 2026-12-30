@@ -26,17 +26,20 @@ const (
 	probeOutput  = 1 << 20
 
 	endingPatience = time.Second
+	exitOfWrongUse = 2
 )
 
 var (
 	errRefused  = errors.New("the agent refused to answer")
 	errTooOld   = errors.New("the agent does not know the question")
+	errWrongUse = errors.New("the agent does not know an option")
 	unknownAsks = []string{"unsupported control request", "unknown variant", "method not found", "unknown method"}
 )
 
 type probe struct {
-	write *json.Encoder
-	lines *bufio.Scanner
+	write    *json.Encoder
+	lines    *bufio.Scanner
+	distrust codexDistrust
 }
 
 func outputOf(ctx context.Context, program string, arguments ...string) ([]byte, error) {
@@ -70,7 +73,7 @@ func lookInto(ctx context.Context, program, folder string, arguments []string, w
 	return visit{program: program, folder: folder, arguments: arguments, patience: probeTimeout}.make(ctx, work)
 }
 
-func (v visit) make(ctx context.Context, work func(asked probe) error) error {
+func (v visit) make(ctx context.Context, work func(asked probe) error) (failure error) {
 	ctx, cancel := within(ctx, v.patience)
 	defer cancel()
 	command, err := commandFor(ctx, v.program, v.arguments)
@@ -102,6 +105,9 @@ func (v visit) make(ctx context.Context, work func(asked probe) error) error {
 		enough := time.AfterFunc(v.leaves, cancel)
 		defer enough.Stop()
 		_ = command.Wait()
+		if failure != nil && command.ProcessState.ExitCode() == exitOfWrongUse {
+			failure = errors.Join(errWrongUse, failure)
+		}
 	}()
 	lines := bufio.NewScanner(output)
 	lines.Buffer(nil, probeLine)
@@ -146,24 +152,37 @@ func consultCodex(ctx context.Context, program, folder string, work func(asked p
 }
 
 func visitCodex(ctx context.Context, wanted visit, capabilities map[string]bool, work func(asked probe) error) error {
-	distrust, err := codexDistrust(wanted.folder)
+	distrust, err := codexDistrustOf(wanted.folder)
 	if err != nil {
 		return err
 	}
-	wanted.arguments = []string{"app-server", "--config", distrust}
+	ctx, cancel := within(ctx, wanted.patience)
+	defer cancel()
 	hello := map[string]any{"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()}}
 	if capabilities != nil {
 		hello["capabilities"] = capabilities
 	}
-	return wanted.make(ctx, func(asked probe) error {
+	begin := func(asked probe) error {
 		if err := asked.call(1, "initialize", hello, &struct{}{}); err != nil {
 			return err
 		}
+		asked.distrust = distrust
 		if err := asked.write.Encode(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 			return fmt.Errorf("ask codex: %w", err)
 		}
+		if wanted.folder != os.TempDir() {
+			if err := asked.distrusts(); err != nil {
+				return err
+			}
+		}
 		return work(asked)
-	})
+	}
+	wanted.arguments = distrust.arguments()
+	if err := wanted.make(ctx, begin); !errors.Is(err, errWrongUse) {
+		return err
+	}
+	wanted.arguments = []string{codexServes}
+	return wanted.make(ctx, begin)
 }
 
 func (p probe) call(id int, method string, params, result any) error {

@@ -68,6 +68,8 @@ type run struct {
 	deviceID    string
 
 	queueProgram string
+	repository   string
+	lacksOption  bool
 
 	withoutAuto string
 	suggests    bool

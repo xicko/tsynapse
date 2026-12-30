@@ -36,6 +36,8 @@ func (s *session) runOf(program string, request nodelink.AgentStart, directory s
 		crew:        s.openCrew(request),
 
 		queueProgram: s.queueProgram,
+		repository:   s.copy.main,
+		lacksOption:  s.lacksOption,
 		fork:         request.Fork,
 	}
 	if s.guardsSteps() {
