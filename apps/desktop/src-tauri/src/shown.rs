@@ -10,18 +10,6 @@ pub struct Card {
     pub body: String,
 }
 
-impl Card {
-    fn looks_like(&self, other: &Self) -> bool {
-        self.title == other.title && self.body == other.body
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-pub struct Gone {
-    pub card: Card,
-    pub newer_alike: usize,
-}
-
 #[derive(Default)]
 struct State {
     last_number: i32,
@@ -32,7 +20,7 @@ struct State {
 pub struct Shown(Mutex<State>);
 
 impl Shown {
-    pub fn add(&self, name: Option<String>, title: String, body: String) -> (Card, Option<Gone>) {
+    pub fn add(&self, name: Option<String>, title: String, body: String) -> (Card, Option<Card>) {
         let mut state = self.lock();
         state.last_number = state.last_number.checked_add(1).unwrap_or(1);
         let number = state.last_number;
@@ -50,7 +38,7 @@ impl Shown {
         (card, replaced)
     }
 
-    pub fn take(&self, name: &str) -> Option<Gone> {
+    pub fn take(&self, name: &str) -> Option<Card> {
         self.lock().take(name)
     }
 
@@ -71,14 +59,9 @@ impl Shown {
 }
 
 impl State {
-    fn take(&mut self, name: &str) -> Option<Gone> {
+    fn take(&mut self, name: &str) -> Option<Card> {
         let place = self.cards.iter().position(|card| card.name == name)?;
-        let card = self.cards.remove(place);
-        let newer_alike = self.cards[place..]
-            .iter()
-            .filter(|newer| newer.looks_like(&card))
-            .count();
-        Some(Gone { card, newer_alike })
+        Some(self.cards.remove(place))
     }
 }
 
@@ -86,7 +69,7 @@ impl State {
 mod tests {
     use super::*;
 
-    fn add(shown: &Shown, name: &str, body: &str) -> (Card, Option<Gone>) {
+    fn add(shown: &Shown, name: &str, body: &str) -> (Card, Option<Card>) {
         shown.add(Some(name.into()), "phone".into(), body.into())
     }
 
@@ -96,7 +79,7 @@ mod tests {
         let (card, replaced) = add(&shown, "note:1", "Buy milk");
         assert_eq!(replaced, None);
         assert!(shown.has(&card));
-        assert_eq!(shown.take("note:1").unwrap().card, card);
+        assert_eq!(shown.take("note:1"), Some(card.clone()));
         assert!(!shown.has(&card) && !shown.end(&card));
         assert_eq!(shown.take("note:1"), None);
         assert_eq!(shown.take("note:2"), None);
@@ -107,22 +90,9 @@ mod tests {
         let shown = Shown::default();
         let (first, _) = add(&shown, "session:1", "Finished");
         let (second, replaced) = add(&shown, "session:1", "Finished");
-        assert_eq!(replaced.unwrap().card, first);
+        assert_eq!(replaced.as_ref(), Some(&first));
         assert!(!shown.end(&first));
         assert!(shown.end(&second));
-    }
-
-    #[test]
-    fn messages_that_look_alike_are_told_apart_by_their_order() {
-        let shown = Shown::default();
-        for (name, body) in [("a", "ok"), ("b", "no"), ("c", "ok"), ("d", "ok")] {
-            add(&shown, name, body);
-        }
-        let newer = |name| shown.take(name).unwrap().newer_alike;
-        assert_eq!(
-            [newer("c"), newer("a"), newer("b"), newer("d")],
-            [1, 1, 0, 0]
-        );
     }
 
     #[test]

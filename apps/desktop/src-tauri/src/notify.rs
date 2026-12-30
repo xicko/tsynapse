@@ -4,14 +4,13 @@ use tauri::{
     AppHandle, Manager,
     async_runtime::{spawn, spawn_blocking},
 };
-use tauri_plugin_notification::NotificationExt;
 use tokio::time::sleep;
 
 use crate::{
     click,
     error::Result,
     node::{About, Code, Message, Reading},
-    shown::{Card, Gone, Shown},
+    shown::{Card, Shown},
     text::shorten,
     window,
 };
@@ -72,7 +71,7 @@ fn end_after(app: AppHandle, card: Card, seconds: u64) {
     });
 }
 
-fn take_away(app: &AppHandle, name: &str, gone: Option<&Gone>) {
+fn take_away(app: &AppHandle, name: &str, gone: Option<&Card>) {
     if let Err(error) = click::take_away(app, name, gone) {
         log::debug!("a message was not taken away: {error}");
     }
@@ -144,12 +143,7 @@ fn pages_of_agent(about: &About) -> Vec<String> {
 
 pub fn show(app: &AppHandle, title: &str, body: &str) -> Result<()> {
     let (title, body) = texts(title, body);
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()?;
-    Ok(())
+    click::tell(app, &title, &body)
 }
 
 pub fn texts(title: &str, body: &str) -> (String, String) {

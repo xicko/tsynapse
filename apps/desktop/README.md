@@ -53,7 +53,7 @@ A message that was read, answered or deleted on another device is removed from t
 
 | System | Removing | What counts as closed |
 |---|---|---|
-| macOS | found by its text, because the library does not return an ID. One from before a restart of the app stays | no longer in the notification center, and only after a message once stayed there for 10 seconds. Otherwise the notification center may be turned off for the app, and every message would look closed |
+| macOS | by its ID. One from before a restart of the app stays | no longer in the notification center, and only after a message once stayed there for 10 seconds. Otherwise the notification center may be turned off for the app, and every message would look closed |
 | Windows | by a tag, also after a restart | the cross, while the message is on the screen |
 | Linux | by its ID. One from before a restart stays, and some desktops keep a separate list | only a click |
 

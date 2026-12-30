@@ -19,7 +19,7 @@ use crate::{
     click::{COPY, copy, open, say_read},
     error::Result,
     node::{About, Code, Reading},
-    shown::{Card, Gone, Shown},
+    shown::{Card, Shown},
     words::words,
 };
 
@@ -83,7 +83,7 @@ pub fn show(app: &AppHandle, card: &Card, about: Option<About>, code: Option<Cod
     Ok(())
 }
 
-pub fn take_away(app: &AppHandle, name: &str, _gone: Option<&Gone>) -> Result<()> {
+pub fn take_away(app: &AppHandle, name: &str, _gone: Option<&Card>) -> Result<()> {
     ToastNotificationManager::History()?.RemoveGroupedTagWithId(
         &tag_of(name),
         &HSTRING::from(GROUP),

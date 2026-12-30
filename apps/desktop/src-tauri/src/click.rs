@@ -13,13 +13,13 @@ use crate::{
 };
 
 const RECEIVED: &str = "received";
-const YES: &str = "yes";
+#[cfg(not(target_os = "macos"))]
 pub const COPY: &str = "copy";
 
 #[cfg(not(target_os = "macos"))]
-pub use elsewhere::{ask, listen, show, take_away};
+pub use elsewhere::{ask, listen, show, take_away, tell};
 #[cfg(target_os = "macos")]
-pub use on_a_mac::{ask, listen, show, take_away};
+pub use on_a_mac::{ask, listen, show, take_away, tell};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Answer {
@@ -74,22 +74,18 @@ fn is_a_received_file(about: &About) -> bool {
 
 #[cfg(target_os = "macos")]
 mod on_a_mac {
-    use std::time::Instant;
-
-    use notify_rust::{
-        CloseReason, Notification, NotificationResponse, NsNotificationExt, set_application,
-    };
+    use notify_rust::set_application;
     use tauri::{AppHandle, Manager};
     use tokio::sync::Semaphore;
 
-    use super::{Answer, COPY, YES, copy, open, say_read};
+    use super::{Answer, copy, open, say_read};
     use crate::{
-        center,
+        center::{self, End, Message},
         closing::Closing,
         error::Result,
         node::{About, Code, Reading},
         notify,
-        shown::{Card, Gone, Shown},
+        shown::{Card, Shown},
         words::words,
     };
 
@@ -109,6 +105,7 @@ mod on_a_mac {
         if let Err(error) = set_application(name) {
             log::warn!("messages do not carry the name of the app: {error}");
         }
+        center::listen();
     }
 
     pub fn show(
@@ -117,40 +114,36 @@ mod on_a_mac {
         about: Option<About>,
         code: Option<Code>,
     ) -> Result<()> {
-        let mut message = Notification::new();
-        message.summary(&card.title).body(&card.body);
+        let mut message = Message::of(card);
         let places = app.state::<Places>();
         let Ok(_place) = places.0.try_acquire() else {
-            message.show()?;
+            center::deliver(&message);
             return Ok(());
         };
-        if code.is_some() {
-            message.action(COPY, words().copy);
-        }
+        message.button = code.is_some().then_some(words().copy);
         let closing = app.state::<Closing>();
-        let since = Instant::now();
-        closing.begin(since);
-        let mut pressed = Answer::Nothing;
-        let ended = message.show().and_then(|shown| {
-            shown.wait_for_response(|response: &NotificationResponse| {
-                pressed = meaning_of(response);
-            })
-        });
-        let is_by_hand = closing.is_by_hand(since, Instant::now());
-        ended?;
+        let end = center::ask(&message, &closing);
         let was_still_there = app.state::<Shown>().end(card);
-        if let (Answer::Yes, Some(code)) = (pressed, &code) {
-            copy(app, &card.name, code);
-        } else if pressed == Answer::Open {
-            say_read(app, Reading::Opened(&card.name));
-            open(app, about);
-        } else if was_still_there && is_by_hand {
-            say_read(app, Reading::Closed(&card.name));
+        match (end, &code) {
+            (End::Button, Some(code)) => copy(app, &card.name, code),
+            (End::Opened, _) => {
+                say_read(app, Reading::Opened(&card.name));
+                open(app, about);
+            }
+            (End::Removed, _) if was_still_there && closing.is_by_hand() => {
+                say_read(app, Reading::Closed(&card.name));
+            }
+            _ => {}
         }
         Ok(())
     }
 
-    pub fn take_away(_app: &AppHandle, _name: &str, gone: Option<&Gone>) -> Result<()> {
+    pub fn tell(_app: &AppHandle, title: &str, body: &str) -> Result<()> {
+        center::deliver(&Message::new(title, body));
+        Ok(())
+    }
+
+    pub fn take_away(_app: &AppHandle, _name: &str, gone: Option<&Card>) -> Result<()> {
         if let Some(gone) = gone {
             center::remove(gone);
         }
@@ -164,23 +157,20 @@ mod on_a_mac {
             return Ok(Answer::Nothing);
         };
         let (title, body) = notify::texts(title, body);
-        let mut answer = Answer::Nothing;
-        Notification::new()
-            .summary(&title)
-            .body(&body)
-            .action(YES, yes)
-            .close_button(no)
-            .show()?
-            .wait_for_response(|response: &NotificationResponse| answer = meaning_of(response))?;
-        Ok(answer)
+        let message = Message {
+            button: Some(yes),
+            refusal: Some(no),
+            ..Message::new(&title, &body)
+        };
+        Ok(meaning_of(center::ask(&message, &app.state::<Closing>())))
     }
 
-    fn meaning_of(response: &NotificationResponse) -> Answer {
-        match response {
-            NotificationResponse::Action(_) => Answer::Yes,
-            NotificationResponse::Closed(CloseReason::Dismissed) => Answer::No,
-            NotificationResponse::Default => Answer::Open,
-            _ => Answer::Nothing,
+    fn meaning_of(end: End) -> Answer {
+        match end {
+            End::Button => Answer::Yes,
+            End::Refused => Answer::No,
+            End::Opened => Answer::Open,
+            End::Removed | End::Nothing => Answer::Nothing,
         }
     }
 
@@ -190,12 +180,10 @@ mod on_a_mac {
 
         #[test]
         fn only_a_press_on_the_button_is_a_no() {
-            let action = NotificationResponse::Action(YES.into());
-            assert_eq!(meaning_of(&action), Answer::Yes);
-            assert_eq!(meaning_of(&NotificationResponse::Default), Answer::Open);
-            let closed = |reason| meaning_of(&NotificationResponse::Closed(reason));
-            assert_eq!(closed(CloseReason::Dismissed), Answer::No);
-            assert_eq!(closed(CloseReason::Expired), Answer::Nothing);
+            assert_eq!(meaning_of(End::Button), Answer::Yes);
+            assert_eq!(meaning_of(End::Opened), Answer::Open);
+            assert_eq!(meaning_of(End::Refused), Answer::No);
+            assert_eq!(meaning_of(End::Removed), Answer::Nothing);
         }
     }
 }
@@ -210,7 +198,7 @@ mod elsewhere {
     #[cfg(not(windows))]
     use tauri_plugin_notification::{Action, ActionType};
 
-    use super::{Answer, YES, open};
+    use super::{Answer, open};
     #[cfg(not(windows))]
     use super::{COPY, copy, say_read};
     #[cfg(windows)]
@@ -221,7 +209,7 @@ mod elsewhere {
     #[cfg(not(windows))]
     use crate::{
         node::{About, Code, Reading},
-        shown::{Card, Gone, Shown},
+        shown::{Card, Shown},
         words::words,
     };
 
@@ -230,6 +218,7 @@ mod elsewhere {
     const ABOUT: &str = "about";
     #[cfg(not(windows))]
     const NAME: &str = "name";
+    const YES: &str = "yes";
     const NO: &str = "no";
 
     pub fn listen(app: &AppHandle) {
@@ -284,10 +273,19 @@ mod elsewhere {
         Ok(())
     }
 
+    pub fn tell(app: &AppHandle, title: &str, body: &str) -> Result<()> {
+        app.notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()?;
+        Ok(())
+    }
+
     #[cfg(not(windows))]
-    pub fn take_away(app: &AppHandle, _name: &str, gone: Option<&Gone>) -> Result<()> {
+    pub fn take_away(app: &AppHandle, _name: &str, gone: Option<&Card>) -> Result<()> {
         if let Some(gone) = gone {
-            app.notification().remove_active(vec![gone.card.number])?;
+            app.notification().remove_active(vec![gone.number])?;
         }
         Ok(())
     }
