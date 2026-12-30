@@ -15,7 +15,7 @@ func (b *bench) packedFar(serve func(b *bench, folder string) nodelink.ExplorerS
 	b.piece = testPiece
 	b.write("far/", "mine/")
 	b.zipped("far/a.zip", inZip{name: "long", content: string(content)}, inZip{name: "small.txt", content: "small"})
-	return b.behindAGate(serve, "far")
+	return b.behindAGate(serve)
 }
 
 func TestAnArchiveOnAServerThatComesBackGoesOn(t *testing.T) {

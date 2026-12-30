@@ -49,9 +49,9 @@ func (b *bench) wantSame(what, path string, wanted []byte) {
 	}
 }
 
-func (b *bench) behindAGate(serve func(b *bench, folder string) nodelink.ExplorerServer, folder string) (string, *serverstest.Gate) {
+func (b *bench) behindAGate(serve func(b *bench, folder string) nodelink.ExplorerServer) (string, *serverstest.Gate) {
 	b.Helper()
-	shown := serve(b, filepath.Join(b.home, folder))
+	shown := serve(b, filepath.Join(b.home, "far"))
 	gate := serverstest.InFrontOf(b.T, *shown.Host, *shown.Port)
 	shown.Port = &gate.Port
 	return b.keep(shown).ID, gate
@@ -111,7 +111,7 @@ func TestAServerThatComesBackCostsNothing(t *testing.T) {
 					from, into = into, from
 				}
 				b.put(from, content)
-				place, gate := b.behindAGate(serve, "far")
+				place, gate := b.behindAGate(serve)
 				b.works()
 				gate.CutAfter(one.cutAt)
 				item, target := home("mine/long"), to(place, "")
@@ -155,7 +155,7 @@ func TestAJobThatFailedGoesOnWhereItWas(t *testing.T) {
 				from := map[string]string{"to": "mine", "from": "far"}[direction]
 				b.write(from + "/box/a.txt")
 				b.put(from+"/box/long", content)
-				place, gate := b.behindAGate(everyServer()["sftp"], "far")
+				place, gate := b.behindAGate(everyServer()["sftp"])
 				end := b.works()
 				gate.CutAfter(longFile * 3 / 4)
 				item, target := home("mine/box"), to(place, "")
@@ -213,7 +213,7 @@ func TestAStopWhileTheServerIsAwayLeavesNothingHere(t *testing.T) {
 	b.piece, b.pauses = testPiece, forLong
 	b.write("mine/", "far/")
 	b.put("far/long", noise(3, longFile))
-	place, gate := b.behindAGate(everyServer()["sftp"], "far")
+	place, gate := b.behindAGate(everyServer()["sftp"])
 	b.works()
 	gate.CutAfter(longFile / 2)
 	id := b.begins(jobCopy, to("home", "mine"), far(place, "long")...)
@@ -349,7 +349,7 @@ func TestAHalfFileGoesWithItsJob(t *testing.T) {
 	b.piece = testPiece
 	b.write("mine/", "far/")
 	b.put("far/long", noise(7, longFile))
-	place, gate := b.behindAGate(everyServer()["sftp"], "far")
+	place, gate := b.behindAGate(everyServer()["sftp"])
 	end := b.works()
 	gate.CutAfter(longFile / 2)
 	told := b.ended(b.begins(jobCopy, to("home", "mine"), far(place, "long")...))

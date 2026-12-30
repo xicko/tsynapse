@@ -32,9 +32,12 @@ const routeOf = ({ path }) =>
     )
     .toSorted((one, other) => parametersIn(one) - parametersIn(other))[0] ?? notFound;
 
-const changedTwice = {
-  agentPolicies: 'the start of an agent offers to keep what was chosen there',
-  agentPolicyExceptions: 'a computer that is gone has no page, so the list forgets its choice',
+const changedElsewhere = {
+  agentPolicies: ['the start of an agent offers to keep what was chosen there'],
+  agentPolicyExceptions: [
+    'a computer that is gone has no page, so the list forgets its choice',
+    'a new computer takes the choice of another one over',
+  ],
 };
 
 const wayInAText = /(?<!System )\bSettings((?:, | > )[^`\n]+)/g;
@@ -125,11 +128,13 @@ test('a setting of the hub is changed on one page', () => {
   };
   const found = Object.fromEntries(settings.map((setting) => [setting, placesOf(setting)]));
   const wrong = Object.entries(found).filter(
-    ([setting, files]) => files.length !== 1 && !changedTwice[setting],
+    ([setting, files]) => files.length !== 1 && !changedElsewhere[setting],
   );
   assert.deepEqual(wrong, []);
   assert.deepEqual(
-    Object.keys(changedTwice).filter((setting) => found[setting]?.length !== 2),
+    Object.keys(changedElsewhere).filter(
+      (setting) => found[setting]?.length !== changedElsewhere[setting].length + 1,
+    ),
     [],
   );
 });

@@ -191,7 +191,7 @@ func TestAZipWaitsForItsServer(t *testing.T) {
 			content := noise(8, longFile)
 			b.write("far/a.txt", "out/", "z.txt")
 			b.put("far/big", content)
-			place, gate := b.behindAGate(everyServer()["sftp"], "far")
+			place, gate := b.behindAGate(everyServer()["sftp"])
 			b.works()
 			gate.CutAfter(longFile / 2)
 			started, err := ask[nodelink.ExplorerJob](b, nodelink.MethodExplorerStart, zipOf(append(far(place, "a.txt", "big"), home("z.txt")), "out", "all.zip"))
