@@ -49,7 +49,7 @@ async function walk(page, steps) {
 }
 
 const chooseLanguage = (language) => {
-  localStorage['tsynapse\\language'] ??= language;
+  if (window === window.top) localStorage['tsynapse\\language'] ??= language;
 };
 
 const tooWide = () => document.documentElement.scrollWidth - document.documentElement.clientWidth;
