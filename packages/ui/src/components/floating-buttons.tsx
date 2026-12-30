@@ -23,11 +23,13 @@ export function FloatingButtons({ children }: { readonly children: ReactNode }) 
   );
 }
 
+const floats = { height: '$8', px: '$4', rounded: '$round' } as const;
+
 export function FloatingButton({ named = false, ...props }: FloatingButtonProps) {
   if (named) {
     const { label, icon, onPress } = props;
     return (
-      <Button look="primary" height="$8" px="$4" rounded="$round" icon={icon} onPress={onPress}>
+      <Button look="primary" {...floats} icon={icon} onPress={onPress}>
         {label}
       </Button>
     );

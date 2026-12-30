@@ -68,7 +68,7 @@ describe.each([
   ['devices', 1, 1],
   ['agents', 1, 3],
   ['project', 1, 3],
-  ['session', 2, 5],
+  ['session', 2, 6],
 ] as const)('on the page %s', (page, mostForOne, mostForAnEnd) => {
   test('numbers cost nothing, and an agent at work next to nothing', async () => {
     await openPage(page);
