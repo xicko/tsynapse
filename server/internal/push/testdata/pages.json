@@ -19,6 +19,7 @@
   {"category": "devices", "data": {"shows": "security"}, "page": "/settings/security", "shownOn": ["/settings/security"]},
   {"category": "files", "data": {"fileId": "0192f0c0-0000-7000-8000-000000000004"}, "page": "/storage?open=0192f0c0-0000-7000-8000-000000000004", "shownOn": ["/storage"]},
   {"category": "files", "data": {"groupId": "0192f0c0-0000-7000-8000-000000000005"}, "page": "/storage?open=group-0192f0c0-0000-7000-8000-000000000005", "shownOn": ["/storage"]},
+  {"category": "files", "data": {"folder": "on=nWORKSHOP1CNTRL&place=home&path=Holiday%2F2026"}, "page": "/storage/browse?on=nWORKSHOP1CNTRL&place=home&path=Holiday%2F2026", "shownOn": ["/storage/browse"]},
   {"category": "files", "data": {}, "page": "/storage", "shownOn": ["/storage"]},
   {"category": "hub-back", "data": {}, "page": "/hub", "shownOn": []},
   {"category": "jobs", "data": {"jobId": "0192f0c0-0000-7000-8000-000000000006"}, "page": "/jobs/0192f0c0-0000-7000-8000-000000000006", "shownOn": ["/crons", "/jobs/0192f0c0-0000-7000-8000-000000000006"]},

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
-	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
 )
@@ -37,8 +36,6 @@ const (
 	keptJobs     = 24 * time.Hour
 	lookForOld   = time.Hour
 	saveEvery    = 2 * time.Second
-	tellEvery    = time.Second
-	tellPatience = 10 * time.Second
 	lastPatience = 5 * time.Second
 )
 
@@ -63,6 +60,7 @@ type jobs struct {
 	hurry  chan struct{}
 	news   chan struct{}
 	pauses pauses
+	long   time.Duration
 	piece  int64
 	tidy   func(ctx context.Context, left record)
 
@@ -81,7 +79,7 @@ func openJobs(folder string, logger *slog.Logger) (*jobs, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), pauses: usualPauses, piece: usualPiece, tidy: func(context.Context, record) {}, all: known, changed: map[string]struct{}{}}, nil
+	return &jobs{store: kept, logger: logger, hurry: make(chan struct{}, 1), news: make(chan struct{}, 1), pauses: usualPauses, long: longWork, piece: usualPiece, tidy: func(context.Context, record) {}, all: known, changed: map[string]struct{}{}}, nil
 }
 
 func (j *jobs) add(wanted nodelink.ExplorerNewJob, items []chosen, host *nodelink.ExplorerHost) (nodelink.ExplorerJob, error) {
@@ -214,6 +212,7 @@ func (j *jobs) end(one *job, state string) {
 	if one.cancel != nil {
 		one.cancel()
 	}
+	one.Untold = j.newsOf(one)
 	j.save(one)
 	j.note(one)
 }
@@ -303,33 +302,6 @@ func (j *jobs) forgetOld(ctx context.Context) {
 			if one.Half != nil || one.Host != nil {
 				j.running.Go(func() { j.tidy(ctx, one.record) })
 			}
-		}
-	}
-}
-
-func (j *jobs) tell(ctx context.Context, hub node.Caller) error {
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-j.news:
-		}
-		j.mutex.Lock()
-		changed := j.changed
-		j.changed = map[string]struct{}{}
-		j.mutex.Unlock()
-		for id := range changed {
-			calling, cancel := context.WithTimeout(ctx, tellPatience)
-			err := hub.Call(calling, nodelink.MethodExplorerJobChanged, nodelink.ExplorerJobID{ID: id}, nil)
-			cancel()
-			if err != nil {
-				j.logger.Debug("the hub did not hear of a job with files", "reason", err)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-time.After(tellEvery):
 		}
 	}
 }

@@ -3379,6 +3379,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/explorer/jobs/{jobId}/retry': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let a job that failed bring what is missing. It keeps its id */
+    readonly post: operations['retry-explorer-job'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/explorer/jobs/{jobId}/undo': {
     readonly parameters: {
       readonly query?: never;
@@ -9083,6 +9100,8 @@ export interface components {
        * @description Missing until they are counted
        */
       readonly bytes?: number;
+      /** @description Something is missing, and the same job can bring it */
+      readonly canRetry?: boolean;
       readonly canUndo: boolean;
       /** @description The name of the file that moves now */
       readonly current?: string;
@@ -9099,7 +9118,7 @@ export interface components {
        */
       readonly files?: number;
       readonly id: string;
-      /** @description The other device does not answer now. The job goes on when it does, and ends after a day */
+      /** @description A server or the other device does not answer now. The job goes on by itself when it does. It ends after some minutes for a server, and after a day for a device */
       readonly isAway?: boolean;
       /** Format: int64 */
       readonly itemCount: number;
@@ -20759,6 +20778,40 @@ export interface operations {
     readonly responses: {
       /** @description OK */
       readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ExplorerJob'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'retry-explorer-job': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer or the phone that has the place */
+        readonly deviceId: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
         headers: {
           readonly [name: string]: unknown;
         };

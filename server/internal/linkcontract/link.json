@@ -6174,6 +6174,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "canRetry": {
+            "type": "boolean"
+          },
           "canUndo": {
             "type": "boolean"
           },
@@ -6257,6 +6260,71 @@
           "problemCount",
           "canUndo",
           "startedAt"
+        ],
+        "type": "object"
+      },
+      "ExplorerJobChanged": {
+        "additionalProperties": true,
+        "properties": {
+          "ended": {
+            "$ref": "#/components/schemas/ExplorerJobEnded"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ExplorerJobEnded": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/ExplorerSpot"
+          },
+          "doneFiles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "hasFailed": {
+            "type": "boolean"
+          },
+          "itemCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "problem": {
+            "$ref": "#/components/schemas/ExplorerProblem"
+          },
+          "problemCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "names",
+          "itemCount",
+          "doneFiles",
+          "endedAt"
         ],
         "type": "object"
       },
@@ -13757,7 +13825,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ExplorerJobID"
+                "$ref": "#/components/schemas/ExplorerJobChanged"
               }
             }
           },
@@ -14055,6 +14123,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExplorerEntry"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/explorer.retry": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplorerJobID"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
                 }
               }
             },
@@ -15974,6 +16068,7 @@
                   "turn_over",
                   "type_text",
                   "unavailable",
+                  "undo",
                   "unfit",
                   "unknown",
                   "unknown_host",

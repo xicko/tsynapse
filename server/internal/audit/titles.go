@@ -122,6 +122,7 @@ var titles = map[string]wording.Text{
 	"explorer.keepServer":                wording.Say("Add or change a server among the files of a computer"),
 	"explorer.makeFolder":                wording.Say("Make a new folder"),
 	"explorer.rename":                    wording.Say("Rename a file or a folder"),
+	"explorer.retry":                     wording.Say("Try work on files again"),
 	"explorer.send.copy":                 wording.Say("Copy files to another computer"),
 	"explorer.send.move":                 wording.Say("Move files to another computer"),
 	"explorer.start.copy":                wording.Say("Copy files"),

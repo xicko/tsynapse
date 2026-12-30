@@ -38,6 +38,7 @@ func (j *jobs) retry(id string) (nodelink.ExplorerJob, error) {
 	}
 	again := known.record
 	again.State, again.StartedAt, again.EndedAt = jobWaiting, time.Now().UTC(), nil
+	again.Untold = nil
 	again.Files, again.Bytes, again.Problems, again.ProblemCount = nil, nil, nil, 0
 	if err := j.store.save(again); err != nil {
 		return nodelink.ExplorerJob{}, err

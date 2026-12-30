@@ -84,6 +84,7 @@ type JobData struct {
 type ExplorerJobData struct {
 	DeviceID string `json:"deviceId"`
 	JobID    string `json:"jobId"`
+	IsNews   bool   `json:"isNews,omitempty" doc:"It took long and ended, and nobody stopped it. The app in front says so, because a push message is left out there"`
 }
 
 type FileGroupData struct {

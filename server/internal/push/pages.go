@@ -88,6 +88,9 @@ func pageOf(about core.Message) string {
 		}
 		return cmp.Or(one("/devices/", "deviceId"), "/devices")
 	case core.CategoryFiles:
+		if folder := about.Data["folder"]; folder != "" {
+			return "/storage/browse?" + folder
+		}
 		return cmp.Or(one("/storage?open=group-", "groupId"), one("/storage?open=", "fileId"), "/storage")
 	case core.CategoryHubBack, core.CategoryProblems:
 		return "/hub"

@@ -55,6 +55,7 @@ type record struct {
 	Undoes       string                     `json:"undoes,omitempty"`
 	IsFinal      bool                       `json:"isFinal,omitempty"`
 	CanUndo      bool                       `json:"canUndo,omitempty"`
+	Untold       *nodelink.ExplorerJobEnded `json:"untold,omitempty"`
 }
 
 func (j *job) told() nodelink.ExplorerJob {

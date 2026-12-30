@@ -22,7 +22,7 @@ func newGuarded(t *testing.T) (b *bench, computer humatest.TestAPI) {
 	t.Helper()
 	b = newBench(t, map[string]any{
 		nodelink.MethodExplorerMakeFolder: nodelink.ExplorerEntry{}, nodelink.MethodExplorerRename: nodelink.ExplorerEntry{},
-		nodelink.MethodExplorerStart: nodelink.ExplorerJob{}, nodelink.MethodExplorerJobs: nodelink.ExplorerJobs{}, nodelink.MethodExplorerAnswer: nodelink.ExplorerJob{}, nodelink.MethodExplorerUndo: nodelink.ExplorerJob{},
+		nodelink.MethodExplorerStart: nodelink.ExplorerJob{}, nodelink.MethodExplorerJobs: nodelink.ExplorerJobs{}, nodelink.MethodExplorerAnswer: nodelink.ExplorerJob{}, nodelink.MethodExplorerUndo: nodelink.ExplorerJob{}, nodelink.MethodExplorerRetry: nodelink.ExplorerJob{},
 		nodelink.MethodExplorerExpect: struct{}{}, nodelink.MethodExplorerStop: struct{}{}, nodelink.MethodExplorerForgetServer: struct{}{},
 		nodelink.MethodExplorerKeepServer: nodelink.ExplorerPlace{}, nodelink.MethodExplorerCheckServer: nodelink.ExplorerServerCheck{State: "ready"},
 		nodelink.MethodExplorerOpen:      nodelink.ExplorerOpened{Name: "id_ed25519", Version: "v1", IsPrivate: true},
@@ -51,6 +51,7 @@ func TestFilesOfAnotherComputerNeedThePhone(t *testing.T) {
 		`POST /explorer/jobs {"deviceId":"HOST","kind":"trash","items":[{"placeId":"home","path":"a"}]}`,
 		`POST /explorer/jobs/j1/answers?deviceId=HOST {"whenThere":"replace"}`,
 		`POST /explorer/jobs/j1/undo?deviceId=HOST`,
+		`POST /explorer/jobs/j1/retry?deviceId=HOST`,
 	}
 	b, computer := newGuarded(t)
 	for _, change := range changes {

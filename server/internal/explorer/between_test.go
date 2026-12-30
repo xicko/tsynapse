@@ -117,7 +117,7 @@ func TestFilesBetweenTwoComputersNeedThePhone(t *testing.T) {
 	own := coretest.Caller.DeviceID
 	for _, step := range []struct {
 		line, subject string
-	}{{across, desk}, {atHost(own, fromOwn), desk}, {atHost(own, toOwn), attic}, {`POST /explorer/jobs/j1/answers?deviceId=` + own + ` {"whenThere":"replace"}`, desk}} {
+	}{{across, desk}, {atHost(own, fromOwn), desk}, {atHost(own, toOwn), attic}, {`POST /explorer/jobs/j1/answers?deviceId=` + own + ` {"whenThere":"replace"}`, desk}, {`POST /explorer/jobs/j1/retry?deviceId=` + own, desk}} {
 		b.asked = nil
 		before := len(b.fixture.Consents.Asked())
 		coretest.WantStatus(t, send(computer, step.line).Code, http.StatusForbidden)

@@ -257,7 +257,7 @@ func TestAJobNamesAFolderOnlyWhenItNeedsOne(t *testing.T) {
 
 func TestEachChangeHasATitleInTheAuditLog(t *testing.T) {
 	t.Parallel()
-	actions := []string{nodelink.MethodExplorerMakeFolder, nodelink.MethodExplorerRename, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerUndo, nodelink.MethodExplorerStop}
+	actions := []string{nodelink.MethodExplorerMakeFolder, nodelink.MethodExplorerRename, nodelink.MethodExplorerAnswer, nodelink.MethodExplorerUndo, nodelink.MethodExplorerRetry, nodelink.MethodExplorerStop}
 	kinds, _ := reflect.TypeFor[ExplorerJob]().FieldByName("Kind")
 	for kind := range strings.SplitSeq(kinds.Tag.Get("enum"), ",") {
 		actions = append(actions, nodelink.MethodExplorerStart+"."+kind)

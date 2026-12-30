@@ -8928,6 +8928,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "canRetry": {
+            "description": "Something is missing, and the same job can bring it",
+            "type": "boolean"
+          },
           "canUndo": {
             "type": "boolean"
           },
@@ -8959,7 +8963,7 @@
             "type": "string"
           },
           "isAway": {
-            "description": "The other device does not answer now. The job goes on when it does, and ends after a day",
+            "description": "A server or the other device does not answer now. The job goes on by itself when it does. It ends after some minutes for a server, and after a day for a device",
             "type": "boolean"
           },
           "itemCount": {
@@ -29520,6 +29524,62 @@
           }
         },
         "summary": "Say what happens with a name that is taken",
+        "tags": [
+          "explorer"
+        ]
+      }
+    },
+    "/explorer/jobs/{jobId}/retry": {
+      "post": {
+        "operationId": "retry-explorer-job",
+        "parameters": [
+          {
+            "description": "The computer or the phone that has the place",
+            "explode": false,
+            "in": "query",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "description": "The computer or the phone that has the place",
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerJob"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let a job that failed bring what is missing. It keeps its id",
         "tags": [
           "explorer"
         ]

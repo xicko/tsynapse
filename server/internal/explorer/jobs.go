@@ -76,7 +76,7 @@ type ExplorerJob struct {
 	DeviceID     string            `json:"deviceId"`
 	Kind         string            `json:"kind" enum:"copy,move,trash,delete,measure,zip,unzip"`
 	ToDeviceID   string            `json:"toDeviceId,omitempty" doc:"The device that gets the files, when it is another one"`
-	IsAway       bool              `json:"isAway,omitempty" doc:"The other device does not answer now. The job goes on when it does, and ends after a day"`
+	IsAway       bool              `json:"isAway,omitempty" doc:"A server or the other device does not answer now. The job goes on by itself when it does. It ends after some minutes for a server, and after a day for a device"`
 	State        string            `json:"state" enum:"waiting,running,asks,done,failed,stopped" doc:"done: at least one file came through, see problems for the others. failed: none did, or the disk was full and the job stopped there"`
 	Names        []string          `json:"names" nullable:"false" doc:"The first three things that it is about"`
 	ItemCount    int               `json:"itemCount"`
@@ -89,6 +89,7 @@ type ExplorerJob struct {
 	Problems     []ExplorerProblem `json:"problems" nullable:"false" doc:"The first 20"`
 	ProblemCount int               `json:"problemCount"`
 	CanUndo      bool              `json:"canUndo"`
+	CanRetry     bool              `json:"canRetry,omitempty" doc:"Something is missing, and the same job can bring it"`
 	StartedAt    time.Time         `json:"startedAt"`
 	EndedAt      *time.Time        `json:"endedAt,omitempty"`
 }
@@ -102,18 +103,26 @@ func (s *Service) registerJobs(api huma.API) {
 	huma.Register(api, core.Operation("list-explorer-jobs", http.MethodGet, "/explorer/jobs", tag, "List what a device does with its files", http.StatusOK), s.jobs)
 	huma.Register(api, core.Operation("answer-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/answers", tag, "Say what happens with a name that is taken", http.StatusOK), s.answer)
 	huma.Register(api, core.Operation("undo-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/undo", tag, "Bring back what a job changed, as a new job", http.StatusAccepted), s.undo)
+	huma.Register(api, core.Operation("retry-explorer-job", http.MethodPost, "/explorer/jobs/{jobId}/retry", tag, "Let a job that failed bring what is missing. It keeps its id", http.StatusAccepted), s.retry)
 	huma.Register(api, core.Operation("stop-explorer-job", http.MethodDelete, "/explorer/jobs/{jobId}", tag, "Stop a job. What is whole stays, a half file goes away", http.StatusNoContent), s.stop)
 }
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
-		nodelink.MethodExplorerJobChanged: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			var changed nodelink.ExplorerJobID
+		nodelink.MethodExplorerJobChanged: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			var changed nodelink.ExplorerJobChanged
 			if json.Unmarshal(body, &changed) != nil || changed.ID == "" || len(changed.ID) > longestJobID {
 				return nil, nodelink.Errorf(nodelink.CodeInvalid, "the job is not valid")
 			}
-			s.dependencies.Events.Publish(events.ExplorerJobUpdated, events.ExplorerJobData{DeviceID: nodeID, JobID: changed.ID})
-			return struct{}{}, nil
+			isNews := changed.Ended != nil
+			if isNews && !isMessage(*changed.Ended) {
+				return nil, nodelink.Errorf(nodelink.CodeInvalid, "the end of the job is not valid")
+			}
+			s.dependencies.Events.Publish(events.ExplorerJobUpdated, events.ExplorerJobData{DeviceID: nodeID, JobID: changed.ID, IsNews: isNews})
+			if !isNews {
+				return struct{}{}, nil
+			}
+			return struct{}{}, s.tellEnded(ctx, nodeID, changed.ID, *changed.Ended)
 		},
 		nodelink.MethodExplorerThere: s.visitFor(nodeID),
 		nodelink.MethodExplorerMeet:  s.introduce(nodeID),
@@ -207,6 +216,16 @@ func (s *Service) undo(ctx context.Context, input *JobInput) (*core.Output[Explo
 	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerUndo, nodelink.MethodExplorerUndo, nodelink.ExplorerJobID{ID: input.JobID})
 }
 
+func (s *Service) retry(ctx context.Context, input *JobInput) (*core.Output[ExplorerJob], error) {
+	if err := s.needPhoneToChange(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	if err := s.needPhoneWhereItGoes(ctx, input.DeviceID, input.JobID); err != nil {
+		return nil, err
+	}
+	return s.work(ctx, input.DeviceID, nodelink.MethodExplorerRetry, nodelink.MethodExplorerRetry, nodelink.ExplorerJobID{ID: input.JobID})
+}
+
 func (s *Service) stop(ctx context.Context, input *JobInput) (*core.Empty, error) {
 	return nil, s.change(ctx, input.DeviceID, nodelink.MethodExplorerStop, nodelink.MethodExplorerStop, nodelink.ExplorerJobID{ID: input.JobID}, nil)
 }
@@ -215,7 +234,7 @@ func jobFrom(deviceID string, told nodelink.ExplorerJob) ExplorerJob {
 	job := ExplorerJob{
 		ID: told.ID, DeviceID: deviceID, ToDeviceID: told.ToDeviceID, IsAway: told.IsAway, Kind: told.Kind, State: told.State, Names: told.Names, ItemCount: told.ItemCount,
 		DoneFiles: told.DoneFiles, DoneBytes: told.DoneBytes, Files: told.Files, Bytes: told.Bytes, Current: told.Current,
-		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo,
+		Problems: make([]ExplorerProblem, 0, len(told.Problems)), ProblemCount: told.ProblemCount, CanUndo: told.CanUndo, CanRetry: told.CanRetry,
 		StartedAt: told.StartedAt, EndedAt: told.EndedAt,
 	}
 	if job.Names == nil {

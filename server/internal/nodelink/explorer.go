@@ -249,6 +249,26 @@ type ExplorerJobID struct {
 	ID string `json:"id"`
 }
 
+type ExplorerJobChanged struct {
+	ExplorerJobID
+
+	Ended *ExplorerJobEnded `json:"ended,omitempty"`
+}
+
+const ExplorerUndo = "undo"
+
+type ExplorerJobEnded struct {
+	Kind         string           `json:"kind"`
+	HasFailed    bool             `json:"hasFailed,omitempty"`
+	Names        []string         `json:"names"`
+	ItemCount    int              `json:"itemCount"`
+	DoneFiles    int64            `json:"doneFiles"`
+	ProblemCount int              `json:"problemCount,omitempty"`
+	Problem      *ExplorerProblem `json:"problem,omitempty"`
+	At           *ExplorerSpot    `json:"at,omitempty"`
+	EndedAt      time.Time        `json:"endedAt"`
+}
+
 type ExplorerAnswer struct {
 	ID        string `json:"id"`
 	WhenThere string `json:"whenThere"`
