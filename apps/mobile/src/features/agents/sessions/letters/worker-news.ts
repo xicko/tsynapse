@@ -32,6 +32,7 @@ const states: Readonly<Record<Told['kind'], string>> = {
   allowance: t`Stopped, its allowance is used up`,
   undelivered: t`Did not get a message of the manager`,
   begun: t`Started, because you allow workers there`,
+  unstarted: t`Did not start`,
 };
 
 function asSentence(text: string): string {
@@ -59,14 +60,15 @@ export function workersIn({
   if (!all.every(({ kind }) => Object.hasOwn(states, kind))) return [];
   for (const told of all) {
     const { handle, worker: name, computer, kind, said } = told;
-    const worker = workers.get(handle) ?? { handle, name, computer, news: [] };
+    const key = handle || `${name} ${computer}`;
+    const worker = workers.get(key) ?? { handle, name, computer, news: [] };
     worker.news.push({
       state: states[kind],
       failed: kind === 'failed',
       note: noteOf(told),
       ...(said ? { said } : {}),
     });
-    workers.set(handle, worker);
+    workers.set(key, worker);
   }
   return [...workers.values()];
 }

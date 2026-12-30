@@ -7,7 +7,7 @@ const declared = /^(?=(?:export )?(?:async )?(?:const|function) )/m;
 const declaredName = /^(?:export )?(?:async )?(?:const|function) (\w+)/;
 const address = /['`](\/[a-z][^'`\s]*)['`]/g;
 const askedOfHub = /\bapi\.[A-Z]+\(\s*'[^']+'/g;
-const said = /\bt`([^`]+)`/g;
+const said = /\bt(?:`([^`]+)`|\(\{\s*message: '([^']+)')/g;
 const rowWithPage = /\btitle=\{t`([^`]+)`\}[^<]*?['`](\/[a-z][^'`\s]*)['`]/g;
 const pageWithTitle = /<Stack\.Screen\s+name="([^"]+)"(?:(?!<Stack\.Screen)[^])*/g;
 const layout = 'app/(hub)/_layout.tsx';
@@ -80,7 +80,9 @@ export function linksOf(sources, routeOf) {
 }
 
 const textsIn = (parts) =>
-  parts.flatMap((part) => Array.from(part.matchAll(said), ([, text]) => text));
+  parts.flatMap((part) =>
+    Array.from(part.matchAll(said), ([, text, withContext]) => text ?? withContext),
+  );
 
 export function namesOnPages(sources, routeOf) {
   const { partsBehind, reachedFrom } = readerOf(sources);

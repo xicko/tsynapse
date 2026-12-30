@@ -123,12 +123,12 @@ export function AllowedCommandsScreen() {
     <View flex={1} bg="$background">
       <GroupedList
         query={query}
-        loading={t`Loading the allowed commands…`}
+        loading={t`Loading what is always allowed…`}
         shape={<SkeletonGroup rows={3} end={20} />}
-        failed={t`Could not load the allowed commands`}
+        failed={t`Could not load what is always allowed`}
         empty={{
-          title: t`Every command asks`,
-          message: t`On your phone, choose “Always…” when an agent asks for one, and it appears here.`,
+          title: t`Agents always ask`,
+          message: t`On your phone, choose “Always…” for a command, or allow workers on another computer.`,
           isPlain: true,
         }}
         groupsOf={groupsOf}

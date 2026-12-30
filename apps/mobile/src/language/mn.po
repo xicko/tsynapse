@@ -3221,6 +3221,10 @@ msgstr "агентууд"
 msgid "Agents"
 msgstr "Агент"
 
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Agents always ask"
+msgstr "Агентууд үргэлж асууна"
+
 #: apps/mobile/src/features/agents/load/limit-words.ts
 msgid "Agents are paused, but not on {inOneLine}"
 msgstr "{inOneLine} дээрхээс бусад агент түр зогссон"
@@ -3531,10 +3535,6 @@ msgstr "{device} зөвшөөрсөн, {ago}"
 msgid "Allowed by another device"
 msgstr "Өөр төхөөрөмж зөвшөөрсөн"
 
-#: apps/mobile/src/features/agents/always/always-words.ts
-msgid "Allowed commands"
-msgstr "Зөвшөөрсөн command-ууд"
-
 #: apps/mobile/src/features/agents/approvals/decided.ts
 msgid "Allowed for this session"
 msgstr "Энэ session-д зөвшөөрсөн"
@@ -3614,6 +3614,11 @@ msgstr "Үргэлж зөвшөөрөх үү?"
 #: apps/mobile/src/features/agents/approvals/decided.ts
 msgid "Always allowed"
 msgstr "Үргэлж зөвшөөрдөг"
+
+#: apps/mobile/src/features/agents/always/always-words.ts
+msgctxt "the page with what agents may always do"
+msgid "Always allowed"
+msgstr "Үргэлж зөвшөөрсөн"
 
 #: apps/mobile/src/navigation/tab-order-sheet.tsx
 msgid "Always first"
@@ -6504,10 +6509,6 @@ msgstr "Үргэлжлүүлэн ачаалж чадсангүй."
 msgid "Could not load notifications"
 msgstr "Мэдэгдлүүдийг ачаалж чадсангүй"
 
-#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Could not load the allowed commands"
-msgstr "Зөвшөөрсөн command-уудыг ачаалж чадсангүй"
-
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Could not load the apps"
 msgstr "Аппуудыг ачаалж чадсангүй"
@@ -6669,6 +6670,10 @@ msgstr "Өмнө болсныг ачаалж чадсангүй."
 #: apps/mobile/src/features/panel/now-part.tsx
 msgid "Could not load what happens now"
 msgstr "Одоогийн үйл ажиллагааны мэдээллийг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Could not load what is always allowed"
+msgstr "Үргэлж зөвшөөрсөн зүйлсийг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 msgid "Could not load what is noted"
@@ -7419,6 +7424,10 @@ msgstr "Ажиллаагүй"
 msgid "Did not run: {message}"
 msgstr "Ажиллаагүй: {message}"
 
+#: apps/mobile/src/features/agents/sessions/letters/worker-news.ts
+msgid "Did not start"
+msgstr "Эхлээгүй"
+
 #: apps/mobile/src/features/devices/not-back/not-back-section.tsx
 msgid "Did not start again"
 msgstr "Дахин эхлээгүй"
@@ -7987,10 +7996,6 @@ msgstr "Дотор нь ажиллаж буй бүх агент шууд зог�
 msgid "Every app asks again."
 msgstr "Бүх апп дахин асууна."
 
-#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Every command asks"
-msgstr "Command бүрд зөвшөөрөл асууна"
-
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "every commit is pushed"
 msgstr "бүх commit push хийгдсэн"
@@ -8047,8 +8052,8 @@ msgid "Every terminal on this computer ends immediately, with what runs in it."
 msgstr "Энэ компьютер дээрх бүх терминал шууд хаагдаж, дотор нь ажиллаж буй бүх зүйл зогсоно."
 
 #: apps/mobile/src/features/agents/always/always-words.ts
-msgid "Every worker of {project} may then start on {computer} without a question. You can take this back in the settings of the agents, under Allowed commands."
-msgstr "Ингэснээр {project} төслийн бүх ажилтан {computer} дээр зөвшөөрөл асуулгүй эхэлж болно. Агентын тохиргооны “Зөвшөөрсөн command-ууд” хэсгээс буцааж болно."
+msgid "Every worker of {project} may then start on {computer} without a question. You can take this back in the settings of the agents, under “Always allowed”."
+msgstr "Ингэснээр {project} төслийн бүх ажилтан {computer} дээр зөвшөөрөл асуулгүй эхэлж болно. Агентын тохиргооны “Үргэлж зөвшөөрсөн” хэсгээс буцааж болно."
 
 #: apps/mobile/src/features/agents/pulls/pull-comment-sheet.tsx
 msgid "Everybody can read it there."
@@ -11087,10 +11092,6 @@ msgstr "Тохиргоог ачаалж байна…"
 msgid "Loading tags…"
 msgstr "Тагуудыг ачаалж байна…"
 
-#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "Loading the allowed commands…"
-msgstr "Зөвшөөрсөн command-уудыг ачаалж байна…"
-
 #: apps/mobile/src/features/agents/organize/archived-sessions.tsx
 msgid "Loading the archive…"
 msgstr "Архивыг ачаалж байна…"
@@ -11213,6 +11214,10 @@ msgstr "Өмнө болсныг ачаалж байна"
 #: apps/mobile/src/features/security/security-screen.tsx
 msgid "Loading what happened…"
 msgstr "Үйл явдлын бүртгэлийг ачаалж байна…"
+
+#: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
+msgid "Loading what is always allowed…"
+msgstr "Үргэлж зөвшөөрсөн зүйлсийг ачаалж байна…"
 
 #: apps/mobile/src/features/security/noted-screen.tsx
 msgid "Loading what is noted…"
@@ -13924,8 +13929,8 @@ msgid "On your computers"
 msgstr "Таны компьютерууд дээр"
 
 #: apps/mobile/src/features/agents/always/allowed-commands-screen.tsx
-msgid "On your phone, choose “Always…” when an agent asks for one, and it appears here."
-msgstr "Агент зөвшөөрөл хүсэхэд утсан дээрээ “Үргэлж…” гэдгийг сонговол энд нэмэгдэнэ."
+msgid "On your phone, choose “Always…” for a command, or allow workers on another computer."
+msgstr "Утсан дээрээ command-д “Үргэлж…” гэснийг сонгох эсвэл өөр компьютер дээр ажилтан зөвшөөрнө үү."
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
 msgid "Once"

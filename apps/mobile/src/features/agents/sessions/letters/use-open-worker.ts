@@ -22,7 +22,7 @@ export function useOpenWorker({
   const projectId = manager?.projectId;
   const { data, isPending } = useProjectSessions(projectId ?? '', projectId !== undefined);
   const worker = data?.find(({ id }) => id.endsWith(handle));
-  if (!projectId || (!worker && !isPending)) return undefined;
+  if (!handle || !projectId || (!worker && !isPending)) return undefined;
   return {
     name: 'open',
     words: t`Open its session`,

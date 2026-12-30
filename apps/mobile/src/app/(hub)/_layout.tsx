@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { RestWatch } from '@/desktop/rest/rest-watch';
 import { ConnectionWatch } from '@/events/connection-watch';
-import { allowedCommands } from '@/features/agents/always/always-words';
+import { alwaysAllowed } from '@/features/agents/always/always-words';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { WaysToSend } from '@/features/clipboard/ways-to-send';
@@ -124,7 +124,7 @@ function HubPages() {
       <Stack.Screen name="settings/about" options={page(t`About`)} />
       <Stack.Screen name="settings/agents" options={page(t`Settings for agents`)} />
       <Stack.Screen name="settings/agent-apps" options={page(t`Apps for agents`)} />
-      <Stack.Screen name="settings/allowed-commands" options={page(allowedCommands)} />
+      <Stack.Screen name="settings/allowed-commands" options={page(alwaysAllowed)} />
       <Stack.Screen name="settings/audit-log" options={page(t`Audit log`)} />
       <Stack.Screen name="settings/components/index" options={page(t`Components`)} />
       <Stack.Screen

@@ -39,6 +39,23 @@ test('the news are sorted by worker, with what each of them wrote', () => {
   ]);
 });
 
+test('workers that did not start stand apart, each with its reason', () => {
+  const reason = 'you do not allow workers of this project there';
+  const news = [
+    { kind: 'unstarted', worker: 'fix', handle: '', computer: 'attic', reason },
+    { kind: 'unstarted', worker: 'test', handle: '', computer: 'attic', reason },
+  ] as const;
+  const told = {
+    state: 'Did not start',
+    failed: false,
+    note: 'You do not allow workers of this project there.',
+  };
+  expect(workersIn({ news: [...news] })).toEqual([
+    { handle: '', name: 'fix', computer: 'attic', news: [told] },
+    { handle: '', name: 'test', computer: 'attic', news: [told] },
+  ]);
+});
+
 test('without news from the hub the text is read', () => {
   const text = 'News.\n\nfix (4d5e6f) on attic failed: broken.';
   expect(workersIn({ text })).toMatchObject([{ name: 'fix', news: [{ note: 'Broken.' }] }]);

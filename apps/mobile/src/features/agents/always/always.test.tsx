@@ -205,7 +205,7 @@ describe('the list', () => {
       return undefined;
     });
     await agents.open('/settings/agents');
-    fireEvent.press(await screen.findByRole('button', { name: 'Allowed commands' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Always allowed' }));
     expect(await screen.findByText('shop · desk')).toBeOnTheScreen();
     expect(
       screen.getByText(/^Used 48 times, last 2 min ago · asks again in 2 months$/),
@@ -256,7 +256,7 @@ describe('the list', () => {
   test('says how a command gets into it', async () => {
     hub.answer('get', '/agent-approval-rules', () => ({ items: [] }));
     await agents.open('/settings/allowed-commands');
-    expect(await screen.findByText('Every command asks')).toBeOnTheScreen();
+    expect(await screen.findByText('Agents always ask')).toBeOnTheScreen();
   });
 
   test('an older hub says what it needs', async () => {

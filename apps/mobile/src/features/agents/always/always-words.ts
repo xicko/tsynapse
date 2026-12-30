@@ -5,7 +5,10 @@ import { timeAgo, timeUntil } from '@/time/format-time';
 
 export type AskedCommand = NonNullable<AgentApproval['command']>;
 
-export const allowedCommands = t`Allowed commands`;
+export const alwaysAllowed = t({
+  message: 'Always allowed',
+  context: 'the page with what agents may always do',
+});
 
 const whyNever: Readonly<Record<string, string>> = {
   not_fixed: t`“Always” is not possible: what it does can change.`,
@@ -71,5 +74,5 @@ export const workersOf = ({ project }: Pick<AgentWorkerRule, 'project'>) =>
   t`Workers of ${project}`;
 
 export function howLongWorkers(project: string, computer: string): string {
-  return t`Every worker of ${project} may then start on ${computer} without a question. You can take this back in the settings of the agents, under Allowed commands.`;
+  return t`Every worker of ${project} may then start on ${computer} without a question. You can take this back in the settings of the agents, under “Always allowed”.`;
 }

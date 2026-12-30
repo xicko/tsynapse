@@ -7,7 +7,7 @@ import { ScrollView } from 'tamagui';
 import { switchState } from '@/changes/switch-state';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { allowedCommands } from '@/features/agents/always/always-words';
+import { alwaysAllowed } from '@/features/agents/always/always-words';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { explains } from '@/explained/explained-sheet';
 import { QueryView } from '@/queries/query-view';
@@ -113,7 +113,7 @@ export function AgentSettingsScreen() {
             onPress={() => router.push('/settings/skills')}
           />
           <Row
-            title={allowedCommands}
+            title={alwaysAllowed}
             icon="allowed"
             onPress={() => router.push('/settings/allowed-commands')}
           />

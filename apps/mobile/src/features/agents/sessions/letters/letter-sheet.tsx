@@ -116,7 +116,7 @@ function LetterBody({ id, sessionId, letter }: Omit<LetterRequest, 'at'>) {
   }
   return workers.map((worker, index) => (
     <WorkerPart
-      key={worker.handle}
+      key={`${worker.handle} ${worker.name} ${worker.computer}`}
       id={id}
       sessionId={sessionId}
       worker={worker}
