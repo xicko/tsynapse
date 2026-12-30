@@ -72,6 +72,7 @@ type Device struct {
 	Connection       *Connection    `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
 	PhoneState       *PhoneState    `json:"phoneState,omitempty" doc:"The storage of a phone and since when it runs. Missing until its app told it. Only for a caller of its owner"`
 	InUseSince       *time.Time     `json:"inUseSince,omitempty" doc:"Somebody uses it now, and began then. Missing while nobody does and while the hub does not know. Only for a caller of its owner, and while it is online"`
+	ControlledBy     []Onlooker     `json:"controlledBy,omitempty" nullable:"false" doc:"Who watches or controls its screen now, the longest first. Missing while nobody does and while the hub does not know. Only for a caller of its owner"`
 	WakeHelp         *WakeHelp      `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer, and not for the one that the hub runs on"`
 	WakeReadiness    *WakeReadiness `json:"wakeReadiness,omitempty" doc:"What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on"`
 	CannotWakeOthers bool           `json:"cannotWakeOthers,omitempty" doc:"Its system does not let its node use the local network, so it can send no signal that wakes another computer. Only a Mac has this, and only after its node said it"`

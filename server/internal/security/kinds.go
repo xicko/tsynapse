@@ -51,6 +51,7 @@ var kinds = []kind{
 	{id: core.FailedLoginsNearby, label: wording.Say("More than 50 failed logins a day nearby"), atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, countsAll: true, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayAllFailedLogins(nearby)},
 	{id: core.FailedLoginsOutside, label: wording.Say("Failed logins from the internet"), atFirst: inList, leaves: nobody, say: sayFailedLoginsOutside},
 	{id: core.KnownLogin, label: wording.Say("A login from a device of the tailnet"), atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayKnownLogins},
+	{id: core.ScreenWatched, label: wording.Say("Somebody watches or controls a screen"), atFirst: withMessage, aDay: mostMessages, leaves: itsSource, say: sayScreenWatched, sayAll: sayScreensWatched},
 	{id: core.TerminalOpened, label: wording.Say("A terminal was opened or joined"), atFirst: inList, leaves: itsSource, say: sayTerminalOpened},
 	{id: core.PhoneControlled, label: wording.Say("A phone was controlled over ADB"), atFirst: inList, leaves: itsSource, say: sayPhoneControlled},
 	{id: core.AgentUsed, label: wording.Say("An agent was started or got a message"), atFirst: inList, leaves: itsSource, say: sayAgentUsed},
@@ -86,6 +87,18 @@ func sayTerminalOpened(event store.SecurityEvent) (title, detail wording.Text) {
 
 func sayPhoneControlled(event store.SecurityEvent) (title, detail wording.Text) {
 	return wording.Say("Control of %s", event.DeviceName), wording.Say("By a command, keys or its screen, from %s.", sourceOf(event))
+}
+
+func sayScreenWatched(event store.SecurityEvent) (title, detail wording.Text) {
+	title = wording.Say("Screen of %s", event.DeviceName)
+	if event.OtherDeviceID != "" {
+		return title, cameFrom(event, sourceOf(event))
+	}
+	return title, sentences(cameFrom(event, strangerIn(event)), ifNotYou)
+}
+
+func sayScreensWatched(events []store.SecurityEvent) (title, detail wording.Text) {
+	return wording.Say("Screen of %s, %d times", computerOf(events), countOf(events)), cameFromAll(events, deviceOrAddress)
 }
 
 func sayAgentUsed(event store.SecurityEvent) (title, detail wording.Text) {
@@ -242,8 +255,14 @@ func wayOf(event store.SecurityEvent) wording.Text {
 	switch event.Service {
 	case string(nodelink.LoginSSH):
 		return wording.Say("Over SSH")
-	case string(nodelink.LoginScreen):
+	case string(nodelink.LoginScreen), string(nodelink.WayScreenSharing):
 		return wording.Say("Over screen sharing")
+	case string(nodelink.WayVNC):
+		return wording.Say("Over VNC")
+	case string(nodelink.WayRemoteDesktop):
+		return wording.Say("Over Remote Desktop")
+	case string(nodelink.WayScrcpy):
+		return wording.Say("With scrcpy")
 	default:
 		return wording.Say("Over the network")
 	}

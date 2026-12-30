@@ -37,7 +37,7 @@ type SecurityEvent struct {
 	DeviceName    string    `json:"deviceName" doc:"Its name at that time"`
 	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that it came from, or that had the name before"`
 	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it had the name before and was no longer in the tailnet"`
-	Service       string    `json:"service,omitempty" enum:"ssh,remote,screen" doc:"How somebody logged in"`
+	Service       string    `json:"service,omitempty" enum:"ssh,remote,screen,screen-sharing,vnc,remote-desktop,scrcpy" doc:"How somebody logged in or reached the screen"`
 	Address       string    `json:"address,omitempty" doc:"Where a login came from, only when it is none of the devices and has a row of its own"`
 	Title         string    `json:"title" doc:"For a person to read"`
 	Detail        string    `json:"detail" doc:"What it means and what to do"`
@@ -60,6 +60,7 @@ type SecurityWatcher struct {
 	DeviceID     string `json:"deviceId"`
 	Logins       bool   `json:"logins" doc:"Whether it notices logins from other computers"`
 	FailedLogins bool   `json:"failedLogins" doc:"Whether it notices failed logins. On Linux its account needs to read the system journal, and a Mac keeps none"`
+	Screens      bool   `json:"screens" required:"false" doc:"Whether it notices who watches or controls its screen"`
 }
 
 type SecurityWatcherList struct {
@@ -166,7 +167,11 @@ func (s *Service) listWatchers(context.Context, *core.Empty) (*core.Output[Secur
 	listed := SecurityWatcherList{Items: make([]SecurityWatcher, 0, len(s.sights))}
 	for _, deviceID := range slices.Sorted(maps.Keys(s.sights)) {
 		sees := s.sights[deviceID]
-		listed.Items = append(listed.Items, SecurityWatcher{DeviceID: deviceID, Logins: sees.Logins, FailedLogins: sees.FailedLogins})
+		watcher := SecurityWatcher{DeviceID: deviceID, Logins: sees.Logins, FailedLogins: sees.FailedLogins}
+		if s.screens != nil {
+			watcher.Screens, _ = s.screens.Sees(deviceID)
+		}
+		listed.Items = append(listed.Items, watcher)
 	}
 	return &core.Output[SecurityWatcherList]{Body: listed}, nil
 }

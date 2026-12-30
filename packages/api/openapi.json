@@ -7918,6 +7918,13 @@
             "$ref": "#/components/schemas/Connection",
             "description": "How the hub reaches it. Only for a caller of its owner, and while it is online"
           },
+          "controlledBy": {
+            "description": "Who watches or controls its screen now, the longest first. Missing while nobody does and while the hub does not know. Only for a caller of its owner",
+            "items": {
+              "$ref": "#/components/schemas/Onlooker"
+            },
+            "type": "array"
+          },
           "current": {
             "description": "True for the device making the request",
             "type": "boolean"
@@ -12624,6 +12631,41 @@
         ],
         "type": "object"
       },
+      "Onlooker": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The device that it comes from. Missing when it is none of the devices. The device itself when it comes through a tunnel",
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of that device, or the address when it is none of the devices. Missing when both are unknown",
+            "type": "string"
+          },
+          "onlyWatches": {
+            "description": "True when it is known that it only watches",
+            "type": "boolean"
+          },
+          "since": {
+            "description": "Missing when it began before the computer looked for the first time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "screen-sharing",
+              "vnc",
+              "remote-desktop",
+              "scrcpy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ],
+        "type": "object"
+      },
       "OpenAgentPageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -15124,11 +15166,15 @@
             "type": "string"
           },
           "service": {
-            "description": "How somebody logged in",
+            "description": "How somebody logged in or reached the screen",
             "enum": [
               "ssh",
               "remote",
-              "screen"
+              "screen",
+              "screen-sharing",
+              "vnc",
+              "remote-desktop",
+              "scrcpy"
             ],
             "type": "string"
           },
@@ -15204,6 +15250,10 @@
           },
           "logins": {
             "description": "Whether it notices logins from other computers",
+            "type": "boolean"
+          },
+          "screens": {
+            "description": "Whether it notices who watches or controls its screen",
             "type": "boolean"
           }
         },

@@ -504,6 +504,10 @@ func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) bool 
 	return true
 }
 
+func (s *Security) NoteOnce(ctx context.Context, happened core.SecurityEvent) bool {
+	return s.Note(ctx, happened)
+}
+
 func (s *Security) NoteUse(ctx context.Context, kind core.SecurityKind, deviceID string) {
 	s.Note(ctx, core.UseOf(ctx, kind, deviceID))
 }

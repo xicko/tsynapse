@@ -16,6 +16,7 @@ const (
 	TerminalOpened  SecurityKind = "terminal-opened"
 	PhoneControlled SecurityKind = "phone-controlled"
 	AgentUsed       SecurityKind = "agent-used"
+	ScreenWatched   SecurityKind = "screen-watched"
 
 	KnownLogin   SecurityKind = "known-login"
 	UnknownLogin SecurityKind = "unknown-login"
@@ -41,6 +42,7 @@ type SecurityEvent struct {
 	FirstAt       time.Time
 	At            time.Time
 	TurnedOff     SecurityKind
+	Quiet         bool
 }
 
 func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEvent {
@@ -50,5 +52,6 @@ func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEven
 
 type Security interface {
 	Note(ctx context.Context, happened ...SecurityEvent) (isStored bool)
+	NoteOnce(ctx context.Context, happened SecurityEvent) (isStored bool)
 	NoteUse(ctx context.Context, kind SecurityKind, deviceID string)
 }

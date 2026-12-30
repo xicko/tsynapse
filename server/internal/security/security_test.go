@@ -69,6 +69,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "failed-logins-nearby", Label: "More than 50 failed logins a day nearby", Choice: withMessage},
 		{Kind: "failed-logins-outside", Label: "Failed logins from the internet", Choice: inList},
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
+		{Kind: "screen-watched", Label: "Somebody watches or controls a screen", Choice: withMessage},
 		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
 		{Kind: "agent-used", Label: "An agent was started or got a message", Choice: inList},

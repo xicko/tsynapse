@@ -102,6 +102,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 		if device.Online {
 			device.InUseSince = s.uses.since(row.Device.ID, s.dependencies.Now())
 		}
+		device.ControlledBy = s.onlookersOf(row.Device.ID)
 		help.LastBeside = s.lastBeside(asleep, help.Chance, seen)
 	} else {
 		help.Helpers = []string{}

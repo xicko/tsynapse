@@ -30,6 +30,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
 	"github.com/xicko/tsynapse/server/internal/notifications"
+	"github.com/xicko/tsynapse/server/internal/onlookers"
 	"github.com/xicko/tsynapse/server/internal/packages"
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
@@ -68,6 +69,7 @@ type modules struct {
 	nodes         *nodes.Service
 	notes         *notes.Service
 	notifications *notifications.Service
+	onlookers     *onlookers.Service
 	packages      *packages.Service
 	programs      *programs.Service
 	push          *push.Service
@@ -129,6 +131,7 @@ func (h *Hub) build() *modules {
 	m.jobs = jobs.New(dependencies, m.devices)
 	m.vitals = vitals.New(dependencies)
 	m.explorer = explorer.New(dependencies)
+	m.onlookers = onlookers.New(dependencies)
 	m.nodes = nodes.New(dependencies, registry, m.heardByNodes())
 	m.actions = actions.New(dependencies, actions.Hands{Waker: m.devices, Jobs: m.jobs, Ringer: m.push, Pauser: m.load, Pages: m.push, Agents: m.agents})
 	m.rules = rules.New(dependencies, m.devices, m.actions)
@@ -140,6 +143,7 @@ func (h *Hub) build() *modules {
 	m.fileSearch = filesearch.New(dependencies)
 	m.packages = packages.New(dependencies)
 	m.screens = screens.New(dependencies)
+	m.screens.UseOnlookers(m.onlookers)
 	m.appTrials = apptrials.New(dependencies, m.programs, m.testPhones, m.devices)
 	m.status = status.New(dependencies, status.Sources{Computers: m.nodes, Notifications: m.notifications, Push: m.push, Backups: m.backups})
 	h.introduce(m)
@@ -170,6 +174,8 @@ func (h *Hub) introduce(m *modules) {
 	m.settings.UseClipboard(m.clipboard)
 	m.settings.UseSuggestions(m.agents)
 	m.devices.UseHabits(m.vitals)
+	m.devices.UseOnlookers(m.onlookers)
+	m.security.UseScreenSight(m.onlookers)
 
 	m.agents.UseTrust(m.nodes)
 	m.backups.UseTrust(m.nodes)
@@ -198,7 +204,7 @@ func (h *Hub) introduce(m *modules) {
 func (m *modules) heardByNodes() []core.LinkModule {
 	return []core.LinkModule{
 		m.devices, m.adb, m.security, m.agents, m.accounts, m.load, m.files, m.notifications, m.terminals,
-		m.backups, m.fileRequests, m.folders, m.jobs, m.vitals, m.lookout, m.explorer,
+		m.backups, m.fileRequests, m.folders, m.jobs, m.vitals, m.lookout, m.explorer, m.onlookers,
 	}
 }
 
@@ -233,6 +239,7 @@ func (m *modules) all() []core.Module {
 		m.folders,
 		m.terminals,
 		m.screens,
+		m.onlookers,
 		m.agents,
 		m.accounts,
 		m.load,

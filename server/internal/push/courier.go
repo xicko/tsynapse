@@ -66,6 +66,7 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 		core.NudgeAnswers:   newNudges(core.NudgeAnswers, pace.answers, now, toPhone),
 		core.NudgeOffers:    newNudges(core.NudgeOffers, pace.offers, now, toPhone),
 		core.NudgeLock:      newNudges(core.NudgeLock, pace.nudges, now, toPhone),
+		core.NudgeOnlookers: newNudges(core.NudgeOnlookers, pace.answers, now, toPhone),
 	}
 	made.beforeUnlock = newBeforeUnlock(pace, now, toPhone)
 	return made

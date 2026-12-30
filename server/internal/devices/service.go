@@ -52,6 +52,7 @@ type Service struct {
 	cannotWake     marked
 	phones         askedPhones
 	habits         Habits
+	onlookers      core.Onlookers
 	tell           core.TellMoment
 }
 

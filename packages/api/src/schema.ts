@@ -8649,6 +8649,8 @@ export interface components {
       readonly config: components['schemas']['DeviceConfig'];
       /** @description How the hub reaches it. Only for a caller of its owner, and while it is online */
       readonly connection?: components['schemas']['Connection'];
+      /** @description Who watches or controls its screen now, the longest first. Missing while nobody does and while the hub does not know. Only for a caller of its owner */
+      readonly controlledBy?: readonly components['schemas']['Onlooker'][];
       /** @description True for the device making the request */
       readonly current: boolean;
       /** @description The name in the config, or the first label of the MagicDNS name */
@@ -10577,6 +10579,21 @@ export interface components {
        */
       readonly reason: 'large' | 'secret' | 'filter' | 'repository';
     };
+    readonly Onlooker: {
+      /** @description The device that it comes from. Missing when it is none of the devices. The device itself when it comes through a tunnel */
+      readonly deviceId?: string;
+      /** @description The name of that device, or the address when it is none of the devices. Missing when both are unknown */
+      readonly name?: string;
+      /** @description True when it is known that it only watches */
+      readonly onlyWatches?: boolean;
+      /**
+       * Format: date-time
+       * @description Missing when it began before the computer looked for the first time
+       */
+      readonly since?: string;
+      /** @enum {string} */
+      readonly way: 'screen-sharing' | 'vnc' | 'remote-desktop' | 'scrcpy';
+    };
     readonly OpenAgentPageInputBody: {
       /** @description The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session */
       readonly address: string;
@@ -11526,10 +11543,11 @@ export interface components {
       /** @description The name of that device at that time. Absent when it had the name before and was no longer in the tailnet */
       readonly otherName?: string;
       /**
-       * @description How somebody logged in
+       * @description How somebody logged in or reached the screen
        * @enum {string}
        */
-      readonly service?: 'ssh' | 'remote' | 'screen';
+      readonly service?:
+        'ssh' | 'remote' | 'screen' | 'screen-sharing' | 'vnc' | 'remote-desktop' | 'scrcpy';
       /** @description For a person to read */
       readonly title: string;
     };
@@ -11552,6 +11570,8 @@ export interface components {
       readonly failedLogins: boolean;
       /** @description Whether it notices logins from other computers */
       readonly logins: boolean;
+      /** @description Whether it notices who watches or controls its screen */
+      readonly screens?: boolean;
     };
     readonly SecurityWatcherList: {
       readonly items: readonly components['schemas']['SecurityWatcher'][];
@@ -12860,6 +12880,7 @@ export type OfferInputBody = components['schemas']['OfferInputBody'];
 export type OfferSource = components['schemas']['OfferSource'];
 export type OfferedFile = components['schemas']['OfferedFile'];
 export type OmittedFromPush = components['schemas']['OmittedFromPush'];
+export type Onlooker = components['schemas']['Onlooker'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
 export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];

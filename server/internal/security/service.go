@@ -34,9 +34,10 @@ type Service struct {
 	changing     *semaphore.Weighted
 	reporting    sync.Map
 
-	seeing sync.Mutex
-	sights map[string]nodelink.LoginSight
-	keys   map[string]heardKeys
+	seeing  sync.Mutex
+	sights  map[string]nodelink.LoginSight
+	keys    map[string]heardKeys
+	screens screenSight
 
 	mutex    sync.Mutex
 	noting   sync.WaitGroup
@@ -56,6 +57,12 @@ func New(dependencies core.Dependencies) *Service {
 func (s *Service) UseDevices(devices core.Devices, places core.Places) {
 	s.dependencies.Devices, s.dependencies.Places = devices, places
 }
+
+type screenSight interface {
+	Sees(nodeID string) (sees, isKnown bool)
+}
+
+func (s *Service) UseScreenSight(screens screenSight) { s.screens = screens }
 
 func (s *Service) Run(ctx context.Context) error {
 	defer s.finishNoting()
@@ -116,7 +123,7 @@ func (s *Service) waitForTurn(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remember func(*store.Queries) error) (isOwed bool, err error) {
+func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remember func(*store.Queries) error) (hasOwed bool, err error) {
 	if err := s.waitForTurn(ctx); err != nil {
 		return false, err
 	}
@@ -125,6 +132,7 @@ func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remem
 	if err != nil {
 		return false, err
 	}
+	isOwed := func(one core.SecurityEvent) bool { return choices[one.Kind] == withMessage && !one.Quiet }
 	happened = slices.DeleteFunc(slices.Clone(happened), func(one core.SecurityEvent) bool { return choices[one.Kind] == off })
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
@@ -134,7 +142,7 @@ func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remem
 			}
 		}
 		for _, one := range happened {
-			if err := s.store(ctx, queries, one, choices[one.Kind] == withMessage); err != nil {
+			if err := s.store(ctx, queries, one, isOwed(one)); err != nil {
 				return err
 			}
 		}
@@ -146,7 +154,7 @@ func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remem
 	if len(happened) > 0 {
 		s.publish()
 	}
-	return slices.ContainsFunc(happened, func(one core.SecurityEvent) bool { return choices[one.Kind] == withMessage }), nil
+	return slices.ContainsFunc(happened, isOwed), nil
 }
 
 func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) error {

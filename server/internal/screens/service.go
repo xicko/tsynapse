@@ -46,9 +46,14 @@ var defaultLimits = limits{
 	silence: 10 * time.Second,
 }
 
+type onlookers interface {
+	Shown(ctx context.Context, screenID, deviceID string) (ended func())
+}
+
 type Service struct {
 	dependencies core.Dependencies
 	limits       limits
+	onlookers    onlookers
 
 	mutex    sync.Mutex
 	stopping bool
@@ -60,6 +65,8 @@ type Service struct {
 func New(dependencies core.Dependencies) *Service {
 	return &Service{dependencies: dependencies, limits: defaultLimits, sessions: map[string]*session{}, held: map[string]int{}}
 }
+
+func (s *Service) UseOnlookers(onlookers onlookers) { s.onlookers = onlookers }
 
 func (s *Service) Run(ctx context.Context) error {
 	<-ctx.Done()
@@ -176,8 +183,10 @@ func (s *Service) add(opened *session) bool {
 
 func (s *Service) follow(opened *session) {
 	letGo := s.dependencies.Devices.Control(opened.screen.DeviceID)
+	ended := s.shownTo(opened.context, opened)
 	err := opened.run()
 	letGo()
+	ended()
 	<-opened.announced
 	outcome := core.Succeeded
 	if !errors.Is(err, errClosed) && !errors.Is(err, errLeft) && !errors.Is(err, errStopping) {
@@ -213,7 +222,17 @@ func (s *Service) noteGuest(ctx context.Context, joined *session) {
 		return
 	}
 	s.record(ctx, joinAction, joined.screen.DeviceID, core.Succeeded)
+	if ended := s.shownTo(ctx, joined); joined.living.Err() != nil {
+		ended()
+	}
 	s.noteUse(ctx, joined.screen.DeviceID)
+}
+
+func (s *Service) shownTo(ctx context.Context, shown *session) (ended func()) {
+	if s.onlookers == nil {
+		return func() {}
+	}
+	return s.onlookers.Shown(ctx, shown.screen.ID, shown.screen.DeviceID)
 }
 
 func (s *Service) record(ctx context.Context, action, deviceID string, outcome core.Outcome) {

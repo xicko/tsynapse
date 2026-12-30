@@ -226,6 +226,7 @@ const (
 	NudgeAnswers   NudgeAbout = "answers"
 	NudgeOffers    NudgeAbout = "offers"
 	NudgeLock      NudgeAbout = "lock"
+	NudgeOnlookers NudgeAbout = "onlookers"
 )
 
 type Delivery struct {
