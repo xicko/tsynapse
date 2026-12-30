@@ -76,22 +76,23 @@ func isAway(err error) bool {
 	return said.Code == nodelink.CodeExplorerUnreachable || said.Code == nodelink.CodeUnavailable || said.Code == nodelink.CodeForbidden
 }
 
-func (w *way) ask(ctx context.Context, visit nodelink.ExplorerVisit, content []byte) (nodelink.ExplorerSeen, error) {
+func (w *way) ask(ctx context.Context, visit nodelink.ExplorerVisit, content []byte) (seen nodelink.ExplorerSeen, hasTried bool, err error) {
 	visit.Guest, visit.Length = w.host.Guest.ID, int64(len(content))
 	if w.near == nil && clock.AwakeSince(w.triedAt) >= w.tryAfter {
 		w.meet(ctx)
 	}
-	for isAgain := false; w.near != nil; isAgain = true {
-		seen, err := w.near.ask(ctx, w.numbered(visit), content)
+	for ; w.near != nil; hasTried = true {
+		seen, err = w.near.ask(ctx, w.numbered(visit), content)
 		if !isAway(err) || ctx.Err() != nil {
-			return seen, err
+			return seen, hasTried, err
 		}
 		w.near, w.triedAt = nil, time.Now()
-		if !isAgain {
+		if !hasTried {
 			w.meet(ctx)
 		}
 	}
-	return w.throughHub(ctx, w.numbered(visit), content)
+	seen, err = w.throughHub(ctx, w.numbered(visit), content)
+	return seen, hasTried, err
 }
 
 func (w *way) numbered(visit nodelink.ExplorerVisit) nodelink.ExplorerVisit {

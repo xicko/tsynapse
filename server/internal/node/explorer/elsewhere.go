@@ -71,10 +71,10 @@ func (w *worker) openElsewhere(host nodelink.ExplorerHost) (elsewhere, error) {
 func (e elsewhere) ask(next func() (nodelink.ExplorerVisit, []byte)) (seen nodelink.ExplorerSeen, hasTried bool, err error) {
 	for isAgain := false; ; isAgain = true {
 		visit, content := next()
-		seen, err = e.way.ask(e.ctx, visit, content)
+		seen, hasTried, err = e.way.ask(e.ctx, visit, content)
 		if !isAway(err) {
 			e.worker.isBack()
-			return seen, isAgain, knownHere(err)
+			return seen, isAgain || hasTried, knownHere(err)
 		}
 		if e.isLast || !e.worker.waits(e.worker.jobs.pauses.computer) {
 			return seen, true, errors.Join(errSilentThere, e.ctx.Err())

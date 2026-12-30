@@ -10,10 +10,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -99,27 +102,92 @@ func TestNamesThatDifferOnlyInCaseAreAskedInANewFolder(t *testing.T) {
 	}
 }
 
-func TestAFileWhoseAnswerIsLostArrivesOnce(t *testing.T) {
+func TestWhatLostItsAnswerArrivesOnce(t *testing.T) {
 	t.Parallel()
-	for name, size := range map[string]int{"in one question": 100, "in pieces": nodelink.LargestExplorerPiece + 7} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			p := newPair(t)
-			p.from.works()
-			content := p.fill("a.bin", size)
-			p.into.write("Backup/")
-			var isLost atomic.Bool
-			p.loses = func(visit nodelink.ExplorerVisit) bool {
-				return visit.Name == "a.bin" && visit.Do != nodelink.VisitLook && isLost.CompareAndSwap(false, true)
+	for way, isNear := range map[string]bool{"through the hub": false, "straight": true} {
+		for name, size := range map[string]int{"in one question": 100, "in pieces": nodelink.LargestExplorerPiece + 7} {
+			for _, kind := range []string{jobCopy, jobMove} {
+				t.Run(kind+" "+name+" "+way, func(t *testing.T) {
+					t.Parallel()
+					p := newPair(t)
+					p.isNear.Store(isNear)
+					p.from.works()
+					p.from.write("Photos/")
+					sent, replacing := p.fill("Photos/a.bin", size), p.fill("b.bin", size)
+					p.into.write("Backup/b.bin")
+					var mutex sync.Mutex
+					lost := map[string]bool{}
+					p.loses = func(visit nodelink.ExplorerVisit) bool {
+						mutex.Lock()
+						defer mutex.Unlock()
+						asked := visit.Do + " " + visit.Name
+						if visit.Name == "" || visit.Do == nodelink.VisitLook || lost[asked] {
+							return false
+						}
+						lost[asked] = true
+						return true
+					}
+					made := p.sends(kind, "Photos", "b.bin")
+					p.from.asks(made.ID)
+					p.from.reply(made.ID, thereReplace, false)
+					p.from.wantDone("the job", p.from.ended(made.ID), 2)
+					if len(lost) < 3 || isNear != (p.straight.Load() > 0) {
+						t.Errorf("lost the answers of %v, %d of them asked straight", lost, p.straight.Load())
+					}
+					p.into.wantTree("the target", "Backup", "Photos/", "Photos/a.bin", "b.bin")
+					p.into.wantContent("the target", map[string]string{"Backup/Photos/a.bin": string(sent), "Backup/b.bin": string(replacing)})
+					if left := p.from.left(""); kind == jobMove && len(left) > 0 {
+						t.Errorf("%v is on both computers", left)
+					}
+				})
 			}
-			p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "a.bin").ID), 1)
-			if !isLost.Load() {
-				t.Error("no answer was lost")
-			}
-			p.into.wantTree("the copy", "Backup", "a.bin")
-			p.into.wantContent("the copy", map[string]string{"Backup/a.bin": string(content)})
-		})
+		}
 	}
+}
+
+func TestANameThatSomebodyTookMeanwhileIsNotOurs(t *testing.T) {
+	t.Parallel()
+	p := newPair(t)
+	p.from.works()
+	p.from.write("a.txt")
+	p.into.write("Backup/")
+	var hasLost atomic.Bool
+	p.refuses = func(visit nodelink.ExplorerVisit) error {
+		if visit.Name == "a.txt" && visit.Do != nodelink.VisitLook && hasLost.CompareAndSwap(false, true) {
+			p.into.write("Backup/a.txt")
+			return errSilentThere
+		}
+		return nil
+	}
+	told := p.from.ended(p.sends(jobMove, "a.txt").ID)
+	if told.State != jobFailed || told.ProblemCount != 1 || told.Problems[0].Code != nodelink.CodeExplorerExists {
+		t.Errorf("the job is %+v", told)
+	}
+	p.from.wantContent("the source", map[string]string{"a.txt": "a.txt"})
+	p.into.wantTree("the target", "Backup", "a.txt")
+	p.into.wantContent("the target", map[string]string{"Backup/a.txt": "Backup/a.txt"})
+}
+
+func TestAJobWaitsOneDayForAnotherComputer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := newBench(t)
+		known, err := openJobs(b.state, b.executor.logger)
+		if err != nil {
+			t.Fatal(err)
+		}
+		known.pauses = usualPauses
+		at := &worker{ctx: t.Context(), jobs: known, job: &job{record: record{ID: "job"}}}
+		there := elsewhere{ctx: t.Context(), worker: at, way: &way{hub: func() node.Caller { return nil }}, base: "/home", seen: &lastSeen{fresh: map[string]map[string]bool{}}}
+		began := time.Now()
+		for range 3 {
+			if err := there.Remove(at.partName(), false); !errors.Is(err, errSilentThere) {
+				t.Errorf("a computer that is away answers %v", err)
+			}
+		}
+		if took := time.Since(began); took < usualPauses.computer || took > usualPauses.computer+2*usualPauses.longest {
+			t.Errorf("the job waited %v, want %v", took, usualPauses.computer)
+		}
+	})
 }
 
 func TestATakenNameOnAnotherComputerIsAsked(t *testing.T) {

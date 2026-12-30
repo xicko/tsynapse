@@ -100,13 +100,26 @@ func (p *pair) reach(address, _ string) (post, error) {
 		if p.isAway.Load() {
 			return nil, errors.New("connection refused")
 		}
-		request, err := http.NewRequestWithContext(ctx, call.Method, address+"/api/v1"+call.Path, call.Body)
+		body, err := io.ReadAll(call.Body)
+		if err != nil {
+			return nil, err
+		}
+		request, err := http.NewRequestWithContext(ctx, call.Method, address+"/api/v1"+call.Path, bytes.NewReader(body))
 		if err != nil {
 			return nil, err
 		}
 		request.Header, request.ContentLength = call.Header, call.Length
 		p.straight.Add(1)
-		return (&http.Client{Timeout: time.Minute}).Do(request)
+		answer, err := (&http.Client{Timeout: time.Minute}).Do(request)
+		if err != nil {
+			return nil, err
+		}
+		line, _, _ := bytes.Cut(body, []byte("\n"))
+		var visit nodelink.ExplorerVisit
+		if err := json.Unmarshal(line, &visit); err != nil || p.loses(visit) {
+			return nil, errors.Join(errors.New("connection reset"), err, answer.Body.Close())
+		}
+		return answer, nil
 	}, nil
 }
 
