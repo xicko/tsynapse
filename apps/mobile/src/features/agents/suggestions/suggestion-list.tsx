@@ -148,7 +148,7 @@ export function SuggestionsBelow({ suggestions, fieldAt }: SuggestionsBelowProps
       t={fieldAt + suggestions.fieldHeight + gap}
       l={0}
       r={0}
-      z="$raised"
+      z="$lifted"
       pointerEvents="box-none"
     >
       <SuggestionList suggestions={suggestions} mostRows={mostRowsBelow} />

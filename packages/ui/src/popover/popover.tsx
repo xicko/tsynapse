@@ -76,7 +76,7 @@ function Opened({ title, from, onClose, children }: OpenedProps) {
           animateOnly={['opacity']}
           opacity={place ? 1 : 0}
           position="absolute"
-          z="$raised"
+          z="$lifted"
           l={place?.left ?? 0}
           t={place?.top ?? 0}
           maxW={Math.min(scale.width.narrow, within.width)}

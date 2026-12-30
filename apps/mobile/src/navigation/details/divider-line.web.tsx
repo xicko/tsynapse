@@ -103,7 +103,7 @@ export function DividerLine({
   ];
 
   return (
-    <View z="$raised">
+    <View z="$lifted">
       <View
         {...menuTrigger(label, sizes)}
         ref={ref}

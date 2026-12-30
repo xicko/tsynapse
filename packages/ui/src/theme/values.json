@@ -118,7 +118,7 @@
     },
     "zIndex": {
       "0": 0,
-      "raised": 1,
+      "lifted": 1,
       "over": 10,
       "menu": 200000,
       "hint": 200001,

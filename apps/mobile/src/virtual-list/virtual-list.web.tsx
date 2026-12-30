@@ -34,7 +34,7 @@ const headingStyle = {
   ...rowStyle,
   position: 'sticky',
   top: 0,
-  zIndex: scale.zIndex.raised,
+  zIndex: scale.zIndex.lifted,
 } as const;
 const anchoredHere = { flex: 1, overflowAnchor: 'none' } as object;
 const noHeadings: readonly number[] = [];
