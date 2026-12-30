@@ -19,6 +19,9 @@
           "cable": {
             "type": "string"
           },
+          "fingerprint": {
+            "type": "string"
+          },
           "model": {
             "type": "string"
           },

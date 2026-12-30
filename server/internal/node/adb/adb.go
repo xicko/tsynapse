@@ -39,6 +39,7 @@ type Executor struct {
 	connections openConnections
 	helpers     helpers
 	live        []LiveViews
+	fingerprint func() (string, error)
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -47,6 +48,8 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		logger:   logger,
 		commands: make(slots, commandLimit),
 		controls: make(slots, controlLimit),
+
+		fingerprint: ownFingerprint,
 	}
 	executor.phones = ownserver.NewLingering(settings.StateDir, "phones", executor.Program)
 	executor.cables = cables.New(settings.StateDir, usual.Find(), executor.Program)

@@ -65,7 +65,7 @@ func (e *Executor) plugged(ctx context.Context, looks bool) ([]nodelink.ADBDevic
 	if err != nil {
 		return nil, err
 	}
-	devices := parseDevices(seen.Listed)
+	devices := e.withFingerprint(parseDevices(seen.Listed))
 	devices = slices.DeleteFunc(devices, func(device nodelink.ADBDevice) bool { return device.Cable == "" })
 	for index := range devices {
 		devices[index].Cable = nodelink.Cable{Server: seen.Server, Transport: devices[index].Cable}.String()
@@ -155,7 +155,7 @@ func (e *Executor) list(ctx context.Context) ([]nodelink.ADBDevice, error) {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not list its devices")
 	}
 	_, listed, _ := strings.Cut(result.Output, listHeader)
-	return parseDevices(listed), nil
+	return e.withFingerprint(parseDevices(listed)), nil
 }
 
 func parseDevices(listed string) []nodelink.ADBDevice {

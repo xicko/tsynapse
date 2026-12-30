@@ -95,11 +95,16 @@ describe('the connection', () => {
 
   test('waits for the prompt on the phone and goes on once it is accepted', async () => {
     hub.answer('get', connections, { items: [] });
-    hub.answer('post', connectPath, { ...connected, state: 'unauthorized' });
+    hub.answer('post', connectPath, {
+      ...connected,
+      state: 'unauthorized',
+      fingerprint: 'BB:74:7B',
+    });
     await openShellTab(hub, 'Actions');
     const always =
       /^Allow desk on the screen of phone\. Tick “Always allow from this computer”, .*7 days/;
     expect(await screen.findByText(always)).toBeOnTheScreen();
+    expect(screen.getByText('The fingerprint there has to be BB:74:7B.')).toBeOnTheScreen();
     expect(await tryAgain()).toBeEnabled();
     hub.answer('get', connections, { items: [connected] });
     await act(() => jest.advanceTimersByTimeAsync(6_000));

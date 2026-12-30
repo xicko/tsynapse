@@ -30,7 +30,7 @@ func TestListMatchesSerialsByAddressAndPort(t *testing.T) {
 		"laptop": listing(
 			nodelink.ADBDevice{Serial: "0123456789ABCDEF", State: "no permissions"},
 			nodelink.ADBDevice{Serial: "100.64.0.7:5556", State: "device"},
-			nodelink.ADBDevice{Serial: phoneSerial, State: "unauthorized"},
+			nodelink.ADBDevice{Serial: phoneSerial, State: "unauthorized", Fingerprint: "BB:74:7B"},
 		),
 	}, phone, tablet, watch)
 
@@ -38,7 +38,7 @@ func TestListMatchesSerialsByAddressAndPort(t *testing.T) {
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	want := []ADBConnection{
 		{NodeID: "laptop", Serial: "0123456789ABCDEF", State: "other"},
-		{NodeID: "laptop", Serial: phoneSerial, State: "unauthorized", DeviceID: "phone"},
+		{NodeID: "laptop", Serial: phoneSerial, State: "unauthorized", DeviceID: "phone", Fingerprint: "BB:74:7B"},
 		{NodeID: "laptop", Serial: "100.64.0.7:5556", State: "device"},
 		{NodeID: "server", Serial: phoneSerial, State: "device", Model: "Sample 7", DeviceID: "phone"},
 		{NodeID: "server", Serial: "100.64.0.8:5555", State: "device"},

@@ -5347,6 +5347,8 @@ export interface components {
       readonly cable?: boolean;
       /** @description Absent when the serial is not a tailnet device, and until a phone on a cable has proved which one it is */
       readonly deviceId?: string;
+      /** @description What the phone shows as the fingerprint of this computer while it asks whether to allow it */
+      readonly fingerprint?: string;
       readonly model?: string;
       /** @description The node that holds the connection */
       readonly nodeId: string;

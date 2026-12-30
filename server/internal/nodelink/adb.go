@@ -49,6 +49,8 @@ type ADBDevice struct {
 	State  string `json:"state"`
 	Model  string `json:"model,omitempty"`
 	Cable  string `json:"cable,omitempty"`
+
+	Fingerprint string `json:"fingerprint,omitempty"`
 }
 
 type ADBDevices struct {

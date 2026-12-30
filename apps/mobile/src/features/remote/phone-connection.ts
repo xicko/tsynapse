@@ -19,6 +19,7 @@ export type PhoneConnection =
   | {
       readonly kind: 'missing' | 'unknown';
       readonly text: string;
+      readonly note?: string | undefined;
       readonly wayOut: WayOut | undefined;
     };
 
@@ -82,7 +83,9 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   if (!online) return { kind: 'missing', text: offlineSince(device, now), wayOut: retry };
   if (asking) {
     const text = t`Allow ${{ computer: nameOf(asking.nodeId) }} on the screen of ${displayName}. Tick “Always allow from this computer”, or it asks every time, not only after 7 days without use.`;
-    return { kind: 'missing', text, wayOut: retry };
+    const { fingerprint } = asking;
+    const note = fingerprint && t`The fingerprint there has to be ${fingerprint}.`;
+    return { kind: 'missing', text, note, wayOut: retry };
   }
   if (unread && !connections) {
     return { kind: 'unknown', text: explain(unread, device, now), wayOut: retry };

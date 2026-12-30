@@ -19361,6 +19361,10 @@ msgstr "Файлууд байрандаа үлдэнэ. Жагсаалт бүх 
 msgid "The fingerprint reader is locked. Unlock the phone with its PIN, then try again."
 msgstr "Хурууны хээ уншигч түгжигдсэн байна. Утсаа PIN кодоор нээгээд дахин оролдоно уу."
 
+#: apps/mobile/src/features/remote/phone-connection.ts
+msgid "The fingerprint there has to be {fingerprint}."
+msgstr "Тэнд харагдах хурууны хээ нь {fingerprint} байх ёстой."
+
 #: apps/mobile/src/features/agents/owner-key/with-owner-key.tsx
 msgid "The fingerprints of this phone were changed, so its key no longer counts."
 msgstr "Энэ утасны хурууны хээ өөрчлөгдсөн тул түлхүүр нь хүчингүй болсон."

@@ -20,6 +20,8 @@ type ADBConnection struct {
 	State    string `json:"state" enum:"device,offline,unauthorized,other"`
 	Model    string `json:"model,omitempty"`
 	Cable    bool   `json:"cable,omitempty" doc:"The device is on the cable of this computer, so no port is needed"`
+
+	Fingerprint string `json:"fingerprint,omitempty" doc:"What the phone shows as the fingerprint of this computer while it asks whether to allow it"`
 }
 
 type ADBConnectionList struct {

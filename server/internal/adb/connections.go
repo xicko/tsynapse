@@ -316,7 +316,7 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 }
 
 func toConnection(deviceID, nodeID string, device nodelink.ADBDevice) ADBConnection {
-	connection := ADBConnection{DeviceID: deviceID, NodeID: nodeID, Serial: device.Serial, State: stateOther, Model: device.Model, Cable: device.Cable != ""}
+	connection := ADBConnection{DeviceID: deviceID, NodeID: nodeID, Serial: device.Serial, State: stateOther, Model: device.Model, Cable: device.Cable != "", Fingerprint: device.Fingerprint}
 	switch device.State {
 	case stateReady, stateOffline, stateUnauthorized:
 		connection.State = device.State

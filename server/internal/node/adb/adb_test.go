@@ -23,12 +23,16 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const phoneSerial = "100.64.0.7:5555"
+const (
+	phoneSerial = "100.64.0.7:5555"
+	ownPrint    = "BB:74:7B"
+)
 
 func newExecutor(t *testing.T, path string) *Executor {
 	t.Helper()
 	executor := New(config.Node{ADBPath: path}, slog.New(slog.DiscardHandler))
 	executor.cables = cables.New("", usual.At("127.0.0.1:1"), executor.Program)
+	executor.fingerprint = func() (string, error) { return ownPrint, nil }
 	t.Cleanup(executor.Close)
 	return executor
 }
@@ -231,7 +235,7 @@ func TestDevicesAreParsed(t *testing.T) {
 	want := []nodelink.ADBDevice{
 		{Serial: "100.64.0.7:5555", State: "device", Model: "Sample 7"},
 		{Serial: "[fd7a::7]:5555", State: "offline"},
-		{Serial: "0123456789ABCDEF", State: "unauthorized", Cable: "3"},
+		{Serial: "0123456789ABCDEF", State: "unauthorized", Cable: "3", Fingerprint: ownPrint},
 		{Serial: "FEDCBA", State: "no permissions", Cable: "4"},
 		{Serial: "adb-SAMPLE-abc (2)._adb-tls-connect._tcp", State: "device", Model: "Sample 6"},
 		{Serial: "0123456789ABCDEF", State: "device", Model: "Sample 6", Cable: "6"},
