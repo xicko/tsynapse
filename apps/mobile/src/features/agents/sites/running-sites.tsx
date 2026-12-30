@@ -1,12 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession, AgentSite } from '@tsynapse/api';
+import { Globe } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 
 import { FoldedList } from '../folded-list';
-import { useFoldingPart } from '../room/room-to-read';
+import type { Glance } from '../glances/glance';
 
 import { useCloseSite, useOpenSite, useSites } from './site-queries';
 
@@ -71,24 +72,32 @@ function SiteLine({ sessionId, site, computer }: SiteLineProps) {
 
 type RunningSitesProps = { readonly session: AgentSession; readonly computer: string };
 
-export function RunningSites({ session, computer }: RunningSitesProps) {
+function RunningSites({ session, computer }: RunningSitesProps) {
   const sites = useSites(session);
   const count = sites.length;
-  const { isShown, onLayout } = useFoldingPart('sites', count > 0);
+  if (count === 0) return null;
   return (
-    <Reveal open={isShown} appears follows inGap="$2">
-      {count > 0 ? (
-        <View onLayout={onLayout}>
-          <FoldedList
-            title={count > 1 ? t`${count} local addresses on ${computer}` : undefined}
-            count={count}
-          >
-            {sites.map((site) => (
-              <SiteLine key={site.port} sessionId={session.id} site={site} computer={computer} />
-            ))}
-          </FoldedList>
-        </View>
-      ) : null}
-    </Reveal>
+    <FoldedList
+      title={count > 1 ? t`${count} local addresses on ${computer}` : undefined}
+      count={count}
+      mayFold={false}
+    >
+      {sites.map((site) => (
+        <SiteLine key={site.port} sessionId={session.id} site={site} computer={computer} />
+      ))}
+    </FoldedList>
   );
+}
+
+export function useSitesGlance({ session, computer }: RunningSitesProps): Glance | undefined {
+  const [first, ...others] = useSites(session);
+  if (!first) return undefined;
+  const count = others.length + 1;
+  return {
+    name: 'sites',
+    icon: Globe,
+    count,
+    words: count > 1 ? t`${count} addresses` : `localhost:${first.port.toString()}`,
+    opened: <RunningSites session={session} computer={computer} />,
+  };
 }

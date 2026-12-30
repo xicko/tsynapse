@@ -8,8 +8,6 @@ import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
 import { revealHidden } from '@/components/plain-text';
 import { WakeOffer } from '@/features/files/wake-offer';
-import { PlannedPrompts } from '@/features/later/planned-prompts';
-import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { useAddressHere } from '@/navigation/details/side';
@@ -27,15 +25,15 @@ import { AttachArea } from '../attachments/attach-area';
 import { AboveBar, FieldBar, PageWithBar } from '../bottom-bar';
 import { NextMessageArea } from '../next-message/next-message-area';
 import { EverythingAllowed } from '../everything/everything-allowed';
+import { useGlances } from '../glances/use-glances';
 import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
 import { SessionGoal } from '../goal/session-goal';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
 import { hasEnded } from '../overview/arrange-sessions';
-import { QueuedMessages } from '../queue/queued-messages';
+import { HeldMessages } from '../queue/queued-messages';
 import { addressWith } from '../sides/shown-sides';
-import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionLoops } from '../loops/session-loops';
 import { RoomToRead, roomToRead, useTellHeight } from '../room/room-to-read';
@@ -47,14 +45,12 @@ import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { AskAgain } from './ask-again';
 import { Composer } from './composer';
-import { LaterMessages } from './later-messages';
 import { RestsUnseen } from './rests-unseen';
 import { sessionDraft } from './session-draft';
 import { useIsHeadRoomy } from './session-head';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
-import { WaitingMessages } from './waiting-messages';
 import { useWaitingMessages } from './waiting-queries';
 
 function Conversation({ children }: { readonly children: ReactNode }) {
@@ -83,6 +79,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const isOff = computer?.connected === false;
   const away = isOff && !hasEnded(session);
   const hasWaiting = Boolean(useWaitingMessages(session.id).data?.items.length);
+  const glances = useGlances({ session, computer: name, away });
   const now = useNow();
   const { standstillOf, isPaused } = useStandstill();
   const standstill = standstillOf(session, now);
@@ -130,12 +127,11 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         </QuoteInto>
                       </Conversation>
                       <AboveBar
+                        onPage
                         urgent={<WaitingCard approval={approval} />}
                         above={
                           <>
                             <EverythingAllowed session={session} />
-                            <PhoneOfSession session={session} />
-                            <RunningSites session={session} computer={name} />
                             {away ? (
                               <Notice
                                 title={t`${name} is not connected`}
@@ -154,15 +150,13 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                             ) : null}
                             <SharedTask session={session} />
                             <AskAgain session={session} />
-                            <LaterMessages sessionId={session.id} />
-                            <WaitingMessages session={session} computer={name} />
-                            <QueuedMessages session={session} computer={name} away={away} />
-                            <PlannedPrompts session={session} />
+                            <HeldMessages session={session} computer={name} away={away} />
                           </>
                         }
+                        opened={glances.opened}
                       />
                     </View>
-                    <FieldBar>
+                    <FieldBar onPage line={glances.line}>
                       {session.worktree?.removed ? (
                         <WorktreeGone session={session} />
                       ) : (

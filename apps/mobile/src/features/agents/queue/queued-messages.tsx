@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
-import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
+import { ArrowUp, ListEnd, Pencil, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, IconButton, Reveal, showToast, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
@@ -11,6 +11,7 @@ import { showFailure } from '@/hub/show-failure';
 
 import { attachedFrom, describeAttachments } from '../attachments/attachment';
 import { FoldedList } from '../folded-list';
+import type { Glance } from '../glances/glance';
 import { useTakeBack, useWaitingMessages } from '../sessions/waiting-queries';
 
 import { describeHeld } from './held';
@@ -93,9 +94,18 @@ type QueuedMessagesProps = {
   readonly away: boolean;
 };
 
-export function QueuedMessages({ session, computer, away }: QueuedMessagesProps) {
+function useQueue(session: AgentSession) {
   const { data } = useWaitingMessages(session.id);
-  const queued = data?.items.filter(({ afterTurn }) => afterTurn) ?? [];
+  return { held: data?.held, queued: data?.items.filter(({ afterTurn }) => afterTurn) ?? [] };
+}
+
+export function QueuedMessages({
+  session,
+  computer,
+  away,
+  mayFold = true,
+}: QueuedMessagesProps & { readonly mayFold?: boolean }) {
+  const { held, queued } = useQueue(session);
   const sendNow = useSendNow(session.id);
   const takeBack = useTakeBack(session.id);
   const toComposer = useComposerDraft(session.id);
@@ -119,12 +129,17 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
     other: '# messages, one after each turn',
   });
   const expected = away && session.state === 'idle' ? t`Waits until ${computer} is back` : next;
-  const note = data?.held ? describeHeld(data.held, computer) : expected;
+  const note = held ? describeHeld(held, computer) : expected;
 
   return (
     <>
       <Reveal open={queued.length > 0} appears follows inGap="$2">
-        <FoldedList title={note} count={queued.length} urgent={data?.held !== undefined}>
+        <FoldedList
+          title={note}
+          count={queued.length}
+          urgent={held !== undefined}
+          mayFold={mayFold}
+        >
           {queued.map((message) => (
             <FadeIn key={message.id}>
               <QueuedRow
@@ -142,4 +157,20 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
       <Failure what={t`Sending now`} error={sendNow.error} />
     </>
   );
+}
+
+export function HeldMessages(queue: QueuedMessagesProps) {
+  return useQueue(queue.session).held ? <QueuedMessages {...queue} /> : null;
+}
+
+export function useQueuedGlance(queue: QueuedMessagesProps): Glance | undefined {
+  const { held, queued } = useQueue(queue.session);
+  if (held || queued.length === 0) return undefined;
+  return {
+    name: 'queued',
+    icon: ListEnd,
+    count: queued.length,
+    words: plural(queued.length, { one: '# queued', other: '# queued' }),
+    opened: <QueuedMessages {...queue} mayFold={false} />,
+  };
 }

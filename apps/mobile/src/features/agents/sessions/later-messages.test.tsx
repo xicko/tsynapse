@@ -8,11 +8,12 @@ import { createGate } from '@/testing/gate';
 import { holdThenFail } from '@/testing/hold-then-fail';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openGlance } from '../testing/message-field';
 
 const agents = installFakeAgents();
 const { hub } = agents;
 const messagesPath = '/agent-sessions/{sessionId}/messages';
-const waits = /^Waits for the hub, for at most 24 hours\./;
+const waits = /^\d waits? for the hub$/;
 const day = 24 * 60 * 60_000;
 
 type Sent = { readonly key: string | null; readonly body: unknown };
@@ -48,9 +49,11 @@ test('messages written offline wait, survive the end of the app and go out in or
   const { session, app } = await openSession();
   setOnline(false);
   await write('first');
-  expect(await screen.findByText(waits)).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: waits })).toBeOnTheScreen();
   await waitFor(async () => expect((await field()).props['value']).toBe(''));
   await write('second');
+  await openGlance(waits);
+  expect(await screen.findByText(/^Waits for the hub, for at most 24 hours\./)).toBeOnTheScreen();
   expect(await screen.findByText('second')).toBeOnTheScreen();
   expect(sent).toHaveLength(0);
   expect(kept()).toHaveLength(2);
@@ -119,6 +122,7 @@ test('a message that waits can be taken back into the field', async () => {
   setOnline(false);
   await write('wrong');
   await write('right');
+  await openGlance(waits);
   fireEvent.press(await screen.findByRole('button', { name: 'Take back: wrong' }));
   await waitFor(async () => expect((await field()).props['value']).toBe('wrong'));
   expect(kept()).toHaveLength(1);
@@ -136,12 +140,13 @@ test('a message that is taken back on its way arrives once when it is sent again
   });
   await write('only once');
   await waitFor(() => expect(sent).toHaveLength(2));
+  await openGlance(waits);
   fireEvent.press(await screen.findByRole('button', { name: 'Take back: only once' }));
   expect(await screen.findByText('The agent may have it already')).toBeOnTheScreen();
   await waitFor(async () => expect((await field()).props['value']).toBe('only once'));
   setOnline(false);
   fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
-  expect(await screen.findByText(waits)).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: waits })).toBeOnTheScreen();
   const before = sent.length;
   isLost = false;
   setOnline(true);

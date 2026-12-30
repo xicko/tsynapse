@@ -8,13 +8,13 @@ import { useKeyboardShown } from '@/keyboard/keyboard-frame';
 
 const linesAround = 168;
 const oneLine = scale.size.true;
-const focusRing = scale.space[1];
 const lowPage = 500;
 const roomToRead = 120;
 
 const PageHeight = createContext(Infinity);
 const IsLow = createContext(false);
 const FieldHeight = createContext(Infinity);
+const LineAbove = createContext(0);
 
 export const usePageHeight = () => use(PageHeight);
 export const useRoomForField = () => use(FieldHeight);
@@ -38,27 +38,31 @@ export function MeasuredPage({ children }: PartsProps) {
   );
 }
 
+type WithLineAboveProps = PartsProps & { readonly height: number };
+
+export function WithLineAbove({ height, children }: WithLineAboveProps) {
+  return <LineAbove value={height}>{children}</LineAbove>;
+}
+
 type FieldBelowProps = PartsProps & { readonly rows: ReactNode };
 
 export function FieldBelow({ rows, children }: FieldBelowProps) {
   const page = use(PageHeight);
   const { fontScale } = useWindowDimensions();
   const [taken, setTaken] = useState(0);
-  const room = page - linesAround * Math.max(fontScale, 1);
+  const room = page - use(LineAbove) - linesAround * Math.max(fontScale, 1);
   return (
     <>
-      <View mt="$-2" mx={-focusRing}>
-        <GivingWay tallest={Math.max(room - oneLine, 0)}>
-          <YStack
-            gap="$2"
-            px={focusRing}
-            onLayout={({ nativeEvent }) => setTaken(nativeEvent.layout.height)}
-          >
-            <View />
-            {rows}
-          </YStack>
-        </GivingWay>
-      </View>
+      <GivingWay tallest={Math.max(room - oneLine, 0)}>
+        <YStack
+          gap="$2"
+          px="$2"
+          onLayout={({ nativeEvent }) => setTaken(nativeEvent.layout.height)}
+        >
+          <View />
+          {rows}
+        </YStack>
+      </GivingWay>
       <FieldHeight value={Math.max(room - taken, oneLine)}>{children}</FieldHeight>
     </>
   );

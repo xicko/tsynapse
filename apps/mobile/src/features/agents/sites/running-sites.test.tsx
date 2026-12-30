@@ -4,6 +4,7 @@ import { confirm } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
+import { openGlance } from '../testing/message-field';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -45,6 +46,7 @@ beforeEach(() => {
 
 test('a page the agent runs opens in the browser and can be closed', async () => {
   const session = await openSession();
+  await openGlance(/^localhost:5173$/);
   fireEvent.press(await screen.findByRole('button', button('Open localhost:5173')));
   await waitFor(() => expect(openUrl).toHaveBeenCalledWith(invitation));
   expect(asked()?.path).toContain(`/${session.id}/sites/5173/`);
@@ -84,6 +86,7 @@ test('a page that no longer runs says so and opens nothing', async () => {
   const detail = 'the agent no longer runs a page on this port';
   hub.fail('post', viewPath, 404, { detail });
   await openSession();
+  await openGlance(/^localhost:5173$/);
   fireEvent.press(await screen.findByRole('button', button('Open localhost:5173')));
   expect(await screen.findByText(/no longer runs a page/)).toBeOnTheScreen();
   expect(openUrl).not.toHaveBeenCalled();

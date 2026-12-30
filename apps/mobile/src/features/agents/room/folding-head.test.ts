@@ -13,7 +13,7 @@ function busySession() {
   };
   head.part('project', 45);
   head.part('tasks', 45);
-  head.part('sites', 100);
+  head.part('loops', 100);
   head.page(false, least);
   layOut(200);
   return { head, seen, layOut };
@@ -50,15 +50,15 @@ test('unfolds a while after everything has room again, and not for a moment betw
   expect(seen).toEqual([true, false]);
 });
 
-test('a site that starts while the head is folded does not unfold it for a moment', () => {
+test('a loop that starts while the head is folded does not unfold it for a moment', () => {
   const { head, seen } = busySession();
-  head.part('sites', 0);
+  head.part('loops', 0);
   head.conversation(100);
   pass(foldsAfter);
   expect(seen).toEqual([true]);
-  head.conversation(290);
+  head.conversation(250);
   pass(unfoldsAfter / 2);
-  head.expect('sites');
+  head.expect('loops');
   pass(10 * unfoldsAfter);
   expect(seen).toEqual([true]);
 });
@@ -125,7 +125,7 @@ test('a hold that begins just before the change stops it', () => {
 
 test('stays as it is with nothing to fold', () => {
   const { head, seen, layOut } = busySession();
-  for (const part of ['project', 'tasks', 'sites'] as const) head.part(part, 0);
+  for (const part of ['project', 'tasks', 'loops'] as const) head.part(part, 0);
   layOut(500);
   pass(unfoldsAfter);
   expect(seen).toEqual([]);

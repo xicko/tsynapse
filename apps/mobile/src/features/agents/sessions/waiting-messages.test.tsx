@@ -2,11 +2,13 @@ import type { WaitingMessage } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
+import { openGlance } from '../testing/message-field';
 
 const agents = installFakeAgents();
 const { hub } = agents;
 const messagesPath = '/agent-sessions/{sessionId}/messages';
 const messagePath = '/agent-sessions/{sessionId}/messages/{messageId}';
+const glance = '1 waits for desk';
 const heading = 'Waits until desk is back, for at most 24 hours';
 let waiting: WaitingMessage[] = [];
 
@@ -35,6 +37,7 @@ test('a message for a computer that is away waits until it is back', async () =>
   expect(screen.queryByText(heading)).toBeNull();
   fireEvent.changeText(field, 'Continue');
   fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
+  await openGlance(/^1 waits for desk$/);
   expect(await screen.findByText(heading)).toBeOnTheScreen();
   expect(screen.getByText('Continue')).toBeOnTheScreen();
   await waitFor(() => expect(field.props['value']).toBe(''));
@@ -42,6 +45,7 @@ test('a message for a computer that is away waits until it is back', async () =>
   waiting = [];
   act(() => hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } }));
   await waitFor(() => expect(screen.queryByText(heading)).not.toBeOnTheScreen());
+  expect(screen.queryByRole('button', { name: glance })).not.toBeOnTheScreen();
 });
 
 test('a waiting message can be taken back, and its text stays as a draft', async () => {
@@ -52,6 +56,7 @@ test('a waiting message can be taken back, and its text stays as a draft', async
     return undefined;
   });
   await agents.open(`/agents/${session.id}`);
+  await openGlance(/^2 wait for desk$/);
   fireEvent.press(await screen.findByRole('button', { name: 'Take back: first' }));
   await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
   expect(screen.getByText('second')).toBeOnTheScreen();
@@ -65,11 +70,12 @@ test('a message that was delivered in the meantime says so', async () => {
   waiting = [waits(901, 'first')];
   hub.fail('delete', messagePath, 404, { detail: 'no such message waits' });
   await agents.open(`/agents/${session.id}`);
+  await openGlance(/^1 waits for desk$/);
   const takeBack = await screen.findByRole('button', { name: 'Take back: first' });
   waiting = [];
   fireEvent.press(takeBack);
-  expect(await screen.findByText('Taking back: failed')).toBeOnTheScreen();
-  expect(screen.getByText('no such message waits')).toBeOnTheScreen();
+  expect(await screen.findByText('The message was not taken back')).toBeOnTheScreen();
+  expect(screen.getByText(/^no such message waits/i)).toBeOnTheScreen();
   await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
 });
 
@@ -78,6 +84,6 @@ test('a hub that knows no waiting messages still shows the session', async () =>
   hub.fail('get', messagesPath, 405, { detail: 'method not allowed' });
   await agents.open(`/agents/${session.id}`);
   expect(await screen.findByLabelText('Message to the agent')).toBeOnTheScreen();
-  expect(screen.queryByText(heading)).toBeNull();
+  expect(screen.queryByRole('button', { name: glance })).toBeNull();
   expect(screen.queryByText('method not allowed')).toBeNull();
 });

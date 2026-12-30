@@ -7,12 +7,19 @@ type FoldedListProps = {
   readonly title: string | undefined;
   readonly count: number;
   readonly urgent?: boolean;
+  readonly mayFold?: boolean;
   readonly children: ReactNode;
 };
 
-export function FoldedList({ title, count, urgent = false, children }: FoldedListProps) {
+export function FoldedList({
+  title,
+  count,
+  urgent = false,
+  mayFold = true,
+  children,
+}: FoldedListProps) {
   const [wanted, setWanted] = useState<boolean>();
-  const folds = count > 1 && title !== undefined;
+  const folds = mayFold && count > 1 && title !== undefined;
   const open = !folds || (wanted ?? urgent);
   const words = title ? (
     <Swap at={title}>

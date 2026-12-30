@@ -1,7 +1,7 @@
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, Job } from '@tsynapse/api';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
-import { Button, confirm, FadeIn, IconButton, Reveal, Text } from '@tsynapse/ui';
+import { Button, confirm, FadeIn, IconButton, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
@@ -10,6 +10,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { FoldedList } from '../agents/folded-list';
+import type { Glance } from '../agents/glances/glance';
 import { useDeleteJob, useJobs } from '../jobs/jobs-queries';
 
 import { momentWords, whenWords } from './moments';
@@ -68,30 +69,45 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
   );
 }
 
-export function PlannedPrompts({ session }: { readonly session: AgentSession }) {
+function usePlanned(session: AgentSession): readonly Job[] {
   const query = useJobs();
   useTellMissing(query, t`planned messages`);
-  const now = useNow();
-  const planned = (query.data ?? [])
+  return (query.data ?? [])
     .filter(
       ({ enabled, nextRunAt, parameters }) =>
         enabled && nextRunAt && parameters.agent?.sessionId === session.id,
     )
     .sort((a, b) => Date.parse(a.nextRunAt ?? '') - Date.parse(b.nextRunAt ?? ''));
+}
+
+function PlannedPrompts({ session }: { readonly session: AgentSession }) {
+  const now = useNow();
+  const planned = usePlanned(session);
   const [next] = planned;
+  if (!next) return null;
   const title =
-    next?.nextRunAt && planned.length > 1
+    next.nextRunAt && planned.length > 1
       ? t`${{ count: planned.length }} planned, next: ${{ moment: momentWords(next.nextRunAt, now) }}`
       : undefined;
   return (
-    <Reveal open={planned.length > 0} appears follows inGap="$2">
-      <FoldedList title={title} count={planned.length}>
-        {planned.map((job) => (
-          <FadeIn key={job.id}>
-            <PlannedRow job={job} now={now} />
-          </FadeIn>
-        ))}
-      </FoldedList>
-    </Reveal>
+    <FoldedList title={title} count={planned.length} mayFold={false}>
+      {planned.map((job) => (
+        <FadeIn key={job.id}>
+          <PlannedRow job={job} now={now} />
+        </FadeIn>
+      ))}
+    </FoldedList>
   );
+}
+
+export function usePlannedGlance(session: AgentSession): Glance | undefined {
+  const { length } = usePlanned(session);
+  if (length === 0) return undefined;
+  return {
+    name: 'planned',
+    icon: CalendarClock,
+    count: length,
+    words: plural(length, { one: '# planned', other: '# planned' }),
+    opened: <PlannedPrompts session={session} />,
+  };
 }

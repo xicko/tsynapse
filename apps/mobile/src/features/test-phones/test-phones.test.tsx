@@ -7,6 +7,7 @@ import { openApp } from '@/testing/open-app';
 import { answerAsConnected, openShellTab, phone } from '@/testing/open-shell-tab';
 
 import { installFakeAgents } from '../agents/testing/fake-agents';
+import { openGlance } from '../agents/testing/message-field';
 
 const mockAuthenticate = jest.fn(() => Promise.resolve({ success: true }));
 
@@ -150,6 +151,7 @@ describe('an agent on a phone', () => {
     known = { items: [usedBy(session.id)] };
     hub.answer('delete', usePath, takeBack);
     await agents.open(`/agents/${session.id}`);
+    await openGlance(/^phone in use$/);
     fireEvent.press(await screen.findByRole('button', stopButton));
     await waitFor(() => expect(screen.queryByText('Uses phone')).not.toBeOnTheScreen());
     expect(hub.countOf('delete', usePath)).toBe(1);
@@ -163,6 +165,7 @@ describe('an agent on a phone', () => {
       return undefined;
     });
     await agents.open(`/agents/${session.id}`);
+    await openGlance(/^Simulated phone in use$/);
     fireEvent.press(await screen.findByRole('button', { name: 'Stop the simulated phone' }));
     await waitFor(() => expect(screen.queryByText('Uses a simulated phone')).not.toBeOnTheScreen());
     expect(hub.countOf('delete', '/simulated-phones/{sessionId}')).toBe(1);
@@ -174,13 +177,14 @@ describe('an agent on a phone', () => {
     known = { items: [usedBy(other)], simulated: [usageOf(other)] };
     await agents.open(`/agents/${session.id}`);
     await waitFor(() => expect(hub.countOf('get', '/test-phones')).toBeGreaterThan(0));
-    expect(screen.queryByText(/^Uses /)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/ in use$/)).not.toBeOnTheScreen();
   });
 
   test('can be watched from its session', async () => {
     const session = agents.session();
     known = { items: [usedBy(session.id)] };
     await agents.open(`/agents/${session.id}`);
+    await openGlance(/^phone in use$/);
     fireEvent.press(await screen.findByRole('button', { name: 'See the screen of phone' }));
     await waitFor(() =>
       expect(useRemoteStore.getState().screenRequest).toEqual({ deviceId: phone.id }),

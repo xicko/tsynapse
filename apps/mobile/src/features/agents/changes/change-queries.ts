@@ -31,7 +31,13 @@ export function useTurns(session: AgentSession) {
   });
 }
 
-export function useFolderChanges(session: AgentSession, range: Range = everything) {
+type Watching = { readonly lookAgainAfter: number };
+
+export function useFolderChanges(
+  session: AgentSession,
+  range: Range = everything,
+  watching: Watching = { lookAgainAfter },
+) {
   const { api } = useHub();
   const { id: sessionId, state } = session;
   const key = agentKeys.changesWhile(sessionId, state, keyOf(range));
@@ -46,8 +52,8 @@ export function useFolderChanges(session: AgentSession, range: Range = everythin
       ),
     placeholderData: (before, query) =>
       query?.queryKey.at(-2) === key.at(-2) ? before : undefined,
-    enabled: use(PageIsShown),
-    refetchInterval: isRunning(session) ? lookAgainAfter : false,
+    enabled: use(PageIsShown) && !session.question,
+    refetchInterval: isRunning(session) ? watching.lookAgainAfter : false,
     staleTime: 0,
     retry: false,
   });

@@ -479,7 +479,7 @@ describe('talking to a session', () => {
     fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Continue');
     hub.reachable = false;
     fireEvent.press(sendButton());
-    expect(await screen.findByText(/^Waits for the hub/)).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: '1 waits for the hub' })).toBeOnTheScreen();
     expect(screen.queryByText('Message: not confirmed')).toBeNull();
   });
 

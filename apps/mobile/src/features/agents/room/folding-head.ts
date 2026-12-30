@@ -1,7 +1,7 @@
 export const foldsAfter = 50;
 export const unfoldsAfter = 2_000;
 
-export type Part = 'project' | 'goal' | 'loops' | 'tasks' | 'sites';
+export type Part = 'project' | 'goal' | 'loops' | 'tasks';
 export type Hold =
   'typing' | 'finger' | 'reading further up' | 'details' | 'goal' | 'loops' | 'list of tasks';
 
@@ -10,7 +10,6 @@ const usualHeights: Readonly<Record<Part, number>> = {
   goal: 45,
   loops: 45,
   tasks: 45,
-  sites: 105,
 };
 
 const staysUntilLow: ReadonlySet<Hold> = new Set(['details', 'goal', 'loops', 'list of tasks']);

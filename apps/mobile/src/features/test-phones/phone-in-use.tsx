@@ -1,11 +1,13 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
+import { Smartphone } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 import { columnWidths } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
+import type { Glance } from '@/features/agents/glances/glance';
 import { openSession } from '@/features/agents/open-agent';
 import { useDevices } from '@/features/devices/devices-queries';
 import { openScreen } from '@/features/remote/open-shell';
@@ -87,8 +89,12 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
   );
 }
 
+function useNameOfPhone(deviceId: string | undefined): string | undefined {
+  return useDevices().data?.find(({ id }) => id === deviceId)?.displayName;
+}
+
 function RealPhone({ phone }: { readonly phone: TestPhone }) {
-  const name = useDevices().data?.find(({ id }) => id === phone.deviceId)?.displayName;
+  const name = useNameOfPhone(phone.deviceId);
   return (
     <ActionLine title={name ? t`Uses ${name}` : t`Uses a phone`}>
       <Button
@@ -133,23 +139,28 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
   );
 }
 
-export function PhoneOfSession({ session }: { readonly session: AgentSession }) {
+function PhoneOfSession({ session }: { readonly session: AgentSession }) {
   const phone = usePhoneOf(session);
   const simulated = useSimulatedPhoneOf(session);
+  if (!phone && !simulated) return null;
   return (
-    <Reveal open={phone !== undefined || simulated !== undefined} appears follows inGap="$2">
-      {phone || simulated ? (
-        <View
-          py="$1.5"
-          px="$3"
-          rounded="$4"
-          borderWidth="$line.hairline"
-          borderColor="$borderColor"
-        >
-          {phone ? <RealPhone phone={phone} /> : null}
-          {simulated && !phone ? <SimulatedPhone use={simulated} /> : null}
-        </View>
-      ) : null}
-    </Reveal>
+    <View py="$1.5" px="$3" rounded="$4" borderWidth="$line.hairline" borderColor="$borderColor">
+      {phone ? <RealPhone phone={phone} /> : null}
+      {simulated && !phone ? <SimulatedPhone use={simulated} /> : null}
+    </View>
   );
+}
+
+export function usePhoneGlance(session: AgentSession): Glance | undefined {
+  const phone = usePhoneOf(session);
+  const simulated = useSimulatedPhoneOf(session);
+  const name = useNameOfPhone(phone?.deviceId);
+  if (!phone && !simulated) return undefined;
+  const real = name ? t`${name} in use` : t`Phone in use`;
+  return {
+    name: 'phone',
+    icon: Smartphone,
+    words: phone ? real : t`Simulated phone in use`,
+    opened: <PhoneOfSession session={session} />,
+  };
 }

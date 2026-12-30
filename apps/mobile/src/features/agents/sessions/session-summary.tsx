@@ -29,7 +29,6 @@ import { InTheDetails, useHoldsHead, useIsHeadFolded } from '../room/room-to-rea
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { ShownChoice } from '../shown/shown-choice';
-import { RunningSites } from '../sites/running-sites';
 import { SessionLoops } from '../loops/session-loops';
 import { SessionTasks } from '../tasks/session-tasks';
 import { howFar } from '../tasks/task-words';
@@ -130,9 +129,7 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   );
 }
 
-type FoldedPartsProps = Pick<SessionSummaryProps, 'session' | 'computer'>;
-
-function FoldedParts({ session, computer }: FoldedPartsProps) {
+function FoldedParts({ session }: Pick<SessionSummaryProps, 'session'>) {
   return (
     <InTheDetails>
       <ProjectLine session={session} />
@@ -143,9 +140,6 @@ function FoldedParts({ session, computer }: FoldedPartsProps) {
         tasks={session.tasks}
         rests={session.state !== 'working' || session.continues !== undefined}
       />
-      <PageColumn kind="text" px="$4" py="$2">
-        <RunningSites session={session} computer={computer} />
-      </PageColumn>
     </InTheDetails>
   );
 }
@@ -181,7 +175,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
       <GivingWay when="late" least={scale.size.true}>
         <Reveal open={open}>
           <PageColumn kind="text" px={0}>
-            {isFolded ? <FoldedParts session={session} computer={computer} /> : null}
+            {isFolded ? <FoldedParts session={session} /> : null}
             <Details session={session} computer={computer} />
           </PageColumn>
         </Reveal>

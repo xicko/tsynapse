@@ -1,23 +1,23 @@
 import { t } from '@lingui/core/macro';
 import { Button } from '@tsynapse/ui';
-import { YStack } from 'tamagui';
+import { View } from 'tamagui';
 
-import { Notice } from '@/components/notice';
+import { ActionLine } from '@/components/action-line';
 import { openOnTab } from '@/navigation/places';
 
 import { partOfAgents } from '../agent-routes';
 
 export function PausedHere({ computer }: { readonly computer: string }) {
   return (
-    <YStack gap="$2">
-      <Notice
+    <View py="$1.5" px="$3" rounded="$4" borderWidth="$line.hairline" borderColor="$warningBorder">
+      <ActionLine
         title={t`Agents on ${computer} are paused`}
-        message={t`The limit is 0%. Raise it, and this one continues.`}
-      />
-      <Button
-        height="$true"
-        onPress={() => openOnTab(partOfAgents('load'))}
-      >{t`Change the limit`}</Button>
-    </YStack>
+        detail={t`The limit is 0%. Raise it, and this one continues.`}
+      >
+        <Button height="$true" px="$3" onPress={() => openOnTab(partOfAgents('load'))}>
+          {t`Change the limit`}
+        </Button>
+      </ActionLine>
+    </View>
   );
 }
