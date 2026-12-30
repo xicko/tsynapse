@@ -104,6 +104,15 @@ export const fileAnswers = {
         ],
       },
       {
+        id: idOf(252),
+        name: 'Notes',
+        createdAt: at(-7_000),
+        computers: [
+          { nodeId: 'server', path: '~/Notes', kept: true },
+          { nodeId: 'desktop', path: '~/Notes', kept: true },
+        ],
+      },
+      {
         id: idOf(251),
         name: 'Pictures',
         createdAt: at(-8_000),

@@ -83,6 +83,7 @@ type Service struct {
 	simulators    sync.Map
 	live          *liveViews
 	crew          *crewBoard
+	clones        *cloneBoard
 	contents      core.Contents
 	files         core.Files
 	mayUse        func(caller identity.Caller) bool
@@ -130,6 +131,7 @@ func New(dependencies core.Dependencies) *Service {
 		repairsMoved:  make(chan struct{}, 1),
 		live:          newLiveViews(),
 		crew:          newCrewBoard(),
+		clones:        newCloneBoard(),
 		mayUse:        dependencies.StillAllows,
 		tell:          func(core.Moment) {},
 		origins:       dependencies.Config.Origins(),
@@ -145,6 +147,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.watchMornings(ctx) })
 	group.Go(func() { s.showWork(ctx) })
 	group.Go(func() { s.keepPlaced(ctx) })
+	group.Go(func() { s.keepCloning(ctx) })
 	group.Go(func() { s.keepTokensCounted(ctx) })
 	group.Go(func() { s.keepAllowances(ctx) })
 	group.Go(func() { s.keepCleared(ctx) })

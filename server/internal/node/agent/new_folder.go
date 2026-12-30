@@ -27,12 +27,9 @@ func (e *Executor) makeFolder(ctx context.Context, body json.RawMessage, _ *node
 	if err := json.Unmarshal(body, &asked); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the folder is not valid")
 	}
-	if !filepath.IsAbs(asked.Folder) || filepath.Clean(asked.Folder) != asked.Folder {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "this is not an absolute path: %s", asked.Folder)
-	}
-	name := filepath.Base(asked.Folder)
-	if !isFolderName(name) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "a new folder cannot be called %s", name)
+	name, err := newFolderName(asked.Folder)
+	if err != nil {
+		return nil, err
 	}
 	ctx, cancel := within(ctx, newFolderPatience)
 	defer cancel()
@@ -63,6 +60,17 @@ func (e *Executor) makeFolder(ctx context.Context, body json.RawMessage, _ *node
 	}
 	e.repositories.forget()
 	return nodelink.AgentFolderMade{Folder: made}, nil
+}
+
+func newFolderName(folder string) (string, error) {
+	if !filepath.IsAbs(folder) || filepath.Clean(folder) != folder {
+		return "", nodelink.Errorf(nodelink.CodeInvalid, "this is not an absolute path: %s", folder)
+	}
+	name := filepath.Base(folder)
+	if !isFolderName(name) {
+		return "", nodelink.Errorf(nodelink.CodeInvalid, "a new folder cannot be called %s", name)
+	}
+	return name, nil
 }
 
 func isFolderName(name string) bool {

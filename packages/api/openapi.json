@@ -1243,6 +1243,64 @@
         ],
         "type": "object"
       },
+      "AgentClone": {
+        "additionalProperties": false,
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "directory": {
+            "description": "The folder that the computer clones into",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why it failed. The computer then removed what it had begun",
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "description": "waits: another clone on this computer has to end first",
+            "enum": [
+              "waits",
+              "goes",
+              "done",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "nodeId",
+          "directory",
+          "state",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "AgentCloneList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "In the order in which they were asked for. Kept for a day, and only while the hub runs",
+            "items": {
+              "$ref": "#/components/schemas/AgentClone"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentCommand": {
         "additionalProperties": false,
         "properties": {
@@ -3465,7 +3523,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, and new_folder to make a folder for a new project. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, new_folder to make a folder for a new project, and clone to clone a project from its Git address. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -7327,6 +7385,29 @@
           "sizeBytes",
           "width",
           "height"
+        ],
+        "type": "object"
+      },
+      "CloneProjectsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/WantedClone"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodeId",
+          "projects"
         ],
         "type": "object"
       },
@@ -17765,6 +17846,26 @@
         ],
         "type": "object"
       },
+      "WantedClone": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The full path of the new folder. It has to lie in a folder where agents may work",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "directory"
+        ],
+        "type": "object"
+      },
       "WithdrawnMessage": {
         "additionalProperties": false,
         "properties": {
@@ -18878,6 +18979,76 @@
           }
         },
         "summary": "List the branches that a worktree for an agent can begin from",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-clones": {
+      "get": {
+        "operationId": "list-agent-clones",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCloneList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the projects that computers clone now or did in the last day",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "operationId": "clone-agent-projects",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneProjectsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCloneList"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Clone projects on another computer from their Git address, with the login that Git has there",
         "tags": [
           "agents"
         ]

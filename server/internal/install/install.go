@@ -58,6 +58,9 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 	if err := c.prepareFolder(ctx); err != nil {
 		return err
 	}
+	if err := c.makeAgentFolders(options.AgentRoots); err != nil {
+		return err
+	}
 	if err := c.placeProgram(); err != nil {
 		return err
 	}

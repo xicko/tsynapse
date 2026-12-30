@@ -45,9 +45,10 @@ function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly l
 }
 
 function SetUpButton({ deviceId }: { readonly deviceId: string }) {
-  const node = useNodes().data?.find(({ id }) => id === deviceId);
+  const { data: nodes } = useNodes();
+  const node = nodes?.find(({ id }) => id === deviceId);
   const { data: remembered = [] } = useRememberedComputers();
-  if (!node || sourcesFor(node, remembered).length === 0) return null;
+  if (!node || sourcesFor(node, remembered, nodes).length === 0) return null;
   return (
     <Button
       look="outline"

@@ -44,6 +44,9 @@ What would hand a computer to somebody else, or end what runs on it, when somebo
 | --- | --- |
 | The command that sets a computer up is typed into a terminal by the hub, and not started | It installs programs of others and asks for a password. The refusal of control characters is in one place that no app can pass by |
 | The list has names in a separate form, not the text of a Brewfile or of `winget export` | A Brewfile is Ruby code, and both can hold an address with a login |
+| Projects are cloned by the node with Git, and not by a command in a terminal | One approval counts for a list of projects, each one has its own result, and Git without questions cannot wait for a password that nobody types |
+| MCP servers, `CLAUDE.md` and logins are not taken over from another computer | They can hold a key, and a program cannot tell in which line |
+| A folder for agents that `tsyn install` was told is made only in the home folder | A folder elsewhere can be on a disk that is not there at the moment |
 | Homebrew is read from its receipts, not with `brew bundle dump` or `brew list` | `brew` fetches lists from the internet, also with `HOMEBREW_NO_AUTO_UPDATE`, and on a Mac without the developer tools it can open their installer |
 | A program from another tap gets `trusted: true` in the Brewfile | Homebrew refuses it otherwise since 6.0 |
 | apt installs a list one program at a time | `apt-get install` with many names installs nothing when one of them is unknown (tried in Debian) |

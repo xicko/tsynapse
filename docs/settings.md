@@ -35,7 +35,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | `TSYN_HUB_URL` | `--hub` | The address of the hub | set by the command that the hub prints |
 | `TSYN_HUB_DEVICE` | `--hub-device` | The device ID of the hub. The node refuses another device at its address | detected during the installation |
 | `TSYN_NODE_CAPABILITIES` | `--capabilities` | The capabilities of the node: `battery`, `wake`, `adb`, `power`, `terminal`, `agent`, `notifications`, `files`, `folders`, `explorer`. The log of the node names a word that does not exist | `battery,wake,adb,power` for a new installation |
-| `TSYN_AGENT_ROOTS` | `--agent-roots` | The folders where coding agents may work | none, and no agents |
+| `TSYN_AGENT_ROOTS` | `--agent-roots` | The folders where coding agents may work. `tsyn install` makes a missing one that starts with `~/` | none, and no agents |
 | `TSYN_RECEIVE_DIR` | `--receive-dir` | The folder for files that are sent to this computer | none, and no files |
 | `TSYN_RECEIVE_PORT` | | A fixed port for direct file transfers to or from this computer, for firewall rules | a random free port, only while a transfer is active |
 | `TSYN_NODE_STAY_AWAKE` | `--stay-awake` | Keep the computer awake while something runs | `true` |

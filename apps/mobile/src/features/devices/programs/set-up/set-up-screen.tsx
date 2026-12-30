@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
-import type { Node, RememberedComputer } from '@tsynapse/api';
+import type { Node } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { Button, Card, EmptyState, Reveal, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -16,8 +16,11 @@ import { ProgramList } from '../program-list';
 import { usePrograms, useProgramsNow, useRememberedComputers } from '../programs-queries';
 import { obstacleAt } from '../programs-words';
 import { OfferList } from './offer-list';
-import { byHand, chosenFrom, offersFor, sourcesFor } from './set-up-plan';
+import { FolderOffers } from './folder-offers';
+import { ProjectOffers } from './project-offers';
+import { byHand, chosenFrom, offersFor, type Source, sourcesFor } from './set-up-plan';
 import { installLabel } from './set-up-words';
+import { SettingOffers } from './setting-offers';
 import { SourceChoice } from './source-choice';
 import { useInstall, type Lack } from './use-install';
 
@@ -48,7 +51,7 @@ function LackCard({ lack, onInstallHomebrew }: LackCardProps) {
   );
 }
 
-type SetUpProps = { readonly node: Node; readonly sources: readonly RememberedComputer[] };
+type SetUpProps = { readonly node: Node; readonly sources: readonly Source[] };
 
 function SetUp({ node, sources }: SetUpProps) {
   const [picked, setPicked] = useState<string>();
@@ -61,8 +64,9 @@ function SetUp({ node, sources }: SetUpProps) {
   if (!chosen) return null;
 
   const target = there.data ?? known.data;
-  const offers = source.data ? offersFor(source.data, target) : [];
-  const left = source.data ? byHand(source.data, target) : [];
+  const programs = chosen.remembered ? source.data : undefined;
+  const offers = programs ? offersFor(programs, target) : [];
+  const left = programs ? byHand(programs, target) : [];
   const lists = chosenFrom(offers, skipped);
   const count = lists.reduce((sum, { packages }) => sum + packages.length, 0);
   const skip = (keys: readonly string[], isSkipped: boolean) =>
@@ -80,9 +84,14 @@ function SetUp({ node, sources }: SetUpProps) {
       <ScrollView flex={1} contentContainerStyle={{ grow: 1 }}>
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
           <Text color="$textMuted">
-            {t`Choose what ${{ displayName: node.displayName }} gets from another computer. Settings and logins are not copied.`}
+            {t`Choose what ${{ displayName: node.displayName }} gets from another computer. Logins, passwords and keys are never copied.`}
           </Text>
           <SourceChoice sources={sources} chosen={chosen} onChoose={setPicked} />
+          <Fragment key={chosen.deviceId}>
+            <ProjectOffers node={node} source={chosen.deviceId} />
+            <SettingOffers node={node} source={chosen.deviceId} />
+            <FolderOffers node={node} source={chosen.deviceId} />
+          </Fragment>
           <QueryView
             query={source}
             fits="content"
@@ -111,25 +120,29 @@ function SetUp({ node, sources }: SetUpProps) {
           </QueryView>
         </PageColumn>
       </ScrollView>
-      <BottomBar>
-        <Reveal open={lack !== undefined}>
-          {lack ? <LackCard lack={lack} onInstallHomebrew={() => void installHomebrew()} /> : null}
-        </Reveal>
-        <Reveal open={there.isFetching}>
-          <Text fontSize="$2" color="$textMuted">
-            {t`Looking what ${{ displayName: node.displayName }} has already…`}
-          </Text>
-        </Reveal>
-        <Button
-          look="primary"
-          icon={SquareTerminal}
-          busy={busy}
-          disabled={count === 0}
-          onPress={() => void install(lists)}
-        >
-          {installLabel(count)}
-        </Button>
-      </BottomBar>
+      <Reveal open={chosen.remembered !== undefined}>
+        <BottomBar>
+          <Reveal open={lack !== undefined}>
+            {lack ? (
+              <LackCard lack={lack} onInstallHomebrew={() => void installHomebrew()} />
+            ) : null}
+          </Reveal>
+          <Reveal open={there.isFetching}>
+            <Text fontSize="$2" color="$textMuted">
+              {t`Looking what ${{ displayName: node.displayName }} has already…`}
+            </Text>
+          </Reveal>
+          <Button
+            look="primary"
+            icon={SquareTerminal}
+            busy={busy}
+            disabled={count === 0}
+            onPress={() => void install(lists)}
+          >
+            {installLabel(count)}
+          </Button>
+        </BottomBar>
+      </Reveal>
     </PageWithBar>
   );
 }
@@ -150,13 +163,13 @@ export function SetUpScreen() {
           if (!node || obstacle) {
             return <EmptyState title={obstacle?.title ?? ''} message={obstacle?.help ?? ''} />;
           }
-          const sources = sourcesFor(node, computers);
+          const sources = sourcesFor(node, computers, nodes);
           return sources.length > 0 ? (
             <SetUp node={node} sources={sources} />
           ) : (
             <EmptyState
-              title={t`No list to choose from`}
-              message={t`The hub remembers no other computer with the same system.`}
+              title={t`No other computer`}
+              message={t`The hub knows no other computer that this one could be like.`}
             />
           );
         }}

@@ -242,6 +242,8 @@
   "Check whether the hub reaches the ntfy server, and whether TSYN_NTFY_URL is right.": "Хаб ntfy серверт холбогдож байгаа, TSYN_NTFY_URL зөв эсэхийг шалгана уу.",
   "Choose another one under Settings > Messages, or turn it off there.": "“Тохиргоо > Хабын мэдэгдэл” хэсэгт өөр компьютер сонгох эсвэл унтраана уу.",
   "Choose what happens with a name that is taken": "Давхардсан нэрийг яахыг сонгох",
+  "Clone a project on a computer": "Компьютер дээр төсөл clone хийх",
+  "Clone these projects on %s": "Эдгээр төслийг %s дээр clone хийх",
   "Close a shell or a live view of a phone": "Утасны shell эсвэл шууд харагдацыг хаах",
   "Close a terminal": "Терминал хаах",
   "Close the screen of a phone": "Утасны дэлгэцийг хаах",

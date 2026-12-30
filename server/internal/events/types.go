@@ -34,6 +34,7 @@ const (
 	AgentAccountsUpdated  Type = "agent.accounts.updated"
 	AgentLimitsUpdated    Type = "agent.limits.updated"
 	AgentProjectUpdated   Type = "agent.project.updated"
+	AgentClonesUpdated    Type = "agent.clones.updated"
 	AgentTodosUpdated     Type = "agent.todos.updated"
 	AgentArtifactsUpdated Type = "agent.artifacts.updated"
 	TestPhonesUpdated     Type = "test-phones.updated"

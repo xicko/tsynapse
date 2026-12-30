@@ -835,6 +835,22 @@
         ],
         "type": "object"
       },
+      "AgentClone": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "folder"
+        ],
+        "type": "object"
+      },
       "AgentCommand": {
         "additionalProperties": true,
         "properties": {
@@ -10706,6 +10722,32 @@
         }
       }
     },
+    "/agent.clone": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentClone"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFolderMade"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.closeSite": {
       "post": {
         "requestBody": {
@@ -15863,6 +15905,7 @@
                   "cask",
                   "changed_later",
                   "changes_wanted",
+                  "clone",
                   "closed",
                   "commands",
                   "commented",

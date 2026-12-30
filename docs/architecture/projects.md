@@ -13,6 +13,15 @@ A project groups the sessions that work on the same thing, on any computer. The 
 - **Changes by the owner win.** A name, a move, a merge and the choice of a manager are kept, whatever a computer reports later.
 - **The `role` of a session** is `manager`, `worker` or empty. Only the hub sets it, never a text of an agent. A project never has two managers. If nobody chose one, the hub prefers a session that a person started over a scheduled one, and a running one over one that ended (`queries.sql`). After a hand-over the next agent is the manager. The hub never chooses a session by itself that was a worker (`was_worker`), unless a device that [may approve](../security-of-agents.md#what-a-computer-needs-the-phone-for) took it out of the project.
 
+## On another computer
+
+`POST /agent-clones` clones projects on a computer that does not have them (`agents/clones.go`, `node/agent/clone.go`). It starts from *Set up like another computer*.
+
+- **The Git address is enough.** The hub stores it without login and protocol, so the node asks with `git ls-remote` over HTTPS first and then over SSH, and clones from the first one that answers, with the Git login of that computer.
+- **Git never asks a question there.** Without a login the clone fails and says for which host. The owner logs in on that computer and presses the button again.
+- **Two clones run at once on a computer,** and the others wait. The hub keeps the list in memory for a day. A restart of the hub ends what runs, and the page offers those projects again.
+- **A clone that fails leaves nothing behind.** The node removes the folder that it made, never one that was there.
+
 ## The tools of a manager
 
 The node provides them as an MCP server on loopback (`node/agent/crew`), because Claude Code and Codex both support MCP. It only checks that the caller is its own agent and not a browser, and forwards the call to the hub. The hub knows from [the node link](node-link.md) which computer is calling, and authorizes the call.

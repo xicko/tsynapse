@@ -184,6 +184,7 @@ const providerOf = (name: string, nodeId: string): AgentProvider => ({
     'fork_earlier',
     'rewind',
     'new_folder',
+    'clone',
   ],
   plans: true,
   efforts: ['low', 'medium', 'high'],
@@ -307,7 +308,22 @@ export const agentAnswers = {
     problems: [],
   },
   '/agent-load-limits': {
-    items: [{ nodeId: 'laptop', percent: 60, changedAt: at(-900) }],
+    items: [
+      { nodeId: 'laptop', percent: 60, changedAt: at(-900) },
+      { nodeId: 'server', percent: 80, changedAt: at(-900) },
+    ],
+  },
+  '/agent-clones': {
+    items: [
+      {
+        projectId: idOf(401),
+        nodeId: 'laptop',
+        directory: '/projects/site',
+        state: 'failed',
+        problem: 'Git on this computer has no login for github.com',
+        changedAt: at(-3),
+      },
+    ],
   },
   '/agent-token-use': {
     items: projects.map(({ id }) => ({

@@ -1,5 +1,14 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Button, ChoiceGroup, codeStyle, Group, SwitchRow, Text } from '@tsynapse/ui';
+import {
+  BottomSheet,
+  Button,
+  ChoiceGroup,
+  codeStyle,
+  Group,
+  Reveal,
+  SwitchRow,
+  Text,
+} from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
@@ -14,9 +23,13 @@ import {
   commandFor,
   type ComputerSystem,
   type InstallCommands,
+  itsShell,
+  nothingMore,
   systemOfThisBrowser,
 } from './add-computer';
+import { LikeAnother } from './like-another';
 import { useInstallCommands } from './nodes-queries';
+import { useExamples } from './use-examples';
 
 type KnownComputer = { readonly system: ComputerSystem; readonly displayName: string };
 
@@ -45,7 +58,14 @@ function Command({ commands, known }: CommandProps) {
   const { hubUrl } = useHub();
   const [system, setSystem] = useState<ComputerSystem>(known ?? systemOfThisBrowser);
   const [allowsShell, setAllowsShell] = useState(false);
-  const command = commandFor(commands, system, allowsShell);
+  const [likeId, setLikeId] = useState('');
+  const examples = useExamples();
+  const like = examples.find(({ id }) => id === likeId);
+  const command = commandFor(
+    commands,
+    system,
+    like?.offered ?? (allowsShell ? itsShell : nothingMore),
+  );
   return (
     <>
       <ChoiceGroup label={t`System`} choices={systems} selected={system} onSelect={setSystem} />
@@ -60,15 +80,18 @@ function Command({ commands, known }: CommandProps) {
         icon={Copy}
         onPress={() => void copyText(command, t`Command`)}
       >{t`Copy the command`}</Button>
-      <Group>
-        <SwitchRow
-          label={t`Offer its shell`}
-          icon="shell"
-          hint={t`Then press Allow in its settings`}
-          value={allowsShell}
-          onChange={setAllowsShell}
-        />
-      </Group>
+      <LikeAnother examples={examples} chosen={like} onChoose={setLikeId} />
+      <Reveal open={!like} inGap="$4">
+        <Group>
+          <SwitchRow
+            label={t`Offer its shell`}
+            icon="shell"
+            hint={t`Then press Allow in its settings`}
+            value={allowsShell}
+            onChange={setAllowsShell}
+          />
+        </Group>
+      </Reveal>
       <Text color="$textMuted">
         {Platform.OS === 'web'
           ? t`Its page appears as soon as it runs.`

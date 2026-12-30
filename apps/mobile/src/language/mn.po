@@ -509,9 +509,21 @@ msgstr "Эхлээд {computer} дээр tsynapse-г шинэчлэх хэрэг
 msgid "{count, plural, =0 {} one {This one has #.} other {This one has #.}}"
 msgstr "{count, plural, =0 {} one {Энд # талбар байна.} other {Энд # талбар байна.}}"
 
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "{count, plural, =0 {Nothing is chosen} one {Clone # project} other {Clone # projects}}"
+msgstr "{count, plural, =0 {Юу ч сонгоогүй} one {# төсөл татах} other {# төсөл татах}}"
+
 #: apps/mobile/src/features/devices/programs/set-up/set-up-words.ts
 msgid "{count, plural, =0 {Nothing is chosen} one {Install # program} other {Install # programs}}"
 msgstr "{count, plural, =0 {Юу ч сонгоогүй} one {# програм суулгах} other {# програм суулгах}}"
+
+#: apps/mobile/src/features/devices/programs/set-up/folder-offers.tsx
+msgid "{count, plural, =0 {Nothing is chosen} one {Sync # folder} other {Sync # folders}}"
+msgstr "{count, plural, =0 {Юу ч сонгоогүй} one {# фолдер синк хийх} other {# фолдер синк хийх}}"
+
+#: apps/mobile/src/features/devices/programs/set-up/setting-offers.tsx
+msgid "{count, plural, =0 {Nothing is chosen} one {Take over # setting} other {Take over # settings}}"
+msgstr "{count, plural, =0 {Юу ч сонгоогүй} one {# тохиргоо авах} other {# тохиргоо авах}}"
 
 #: apps/mobile/src/features/files/send-files.ts
 msgid "{count, plural, =1 {Could not open this file} one {Could not open # file} other {Could not open # files}}"
@@ -3424,6 +3436,10 @@ msgstr "Хандалт зөвшөөрөх"
 msgid "Allow ADB again"
 msgstr "ADB-г дахин нэвтрүүлэх"
 
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "Allow agents on {computer} first. Then projects can be cloned there."
+msgstr "Эхлээд {computer} дээр агент зөвшөөрнө үү. Дараа нь тэнд төсөл татаж болно."
+
 #: apps/mobile/src/features/agents/everything/everything-sheet.tsx
 msgid "Allow everything"
 msgstr "Бүгдийг зөвшөөрөх"
@@ -5389,8 +5405,8 @@ msgid "Choose this tag in a rule, under Schedules, Rules."
 msgstr "Хуваарь, Дүрмүүд дотор дүрэмдээ энэ тагийг сонгоно уу."
 
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
-msgid "Choose what {displayName} gets from another computer. Settings and logins are not copied."
-msgstr "{displayName} өөр компьютерээс юу авахыг сонгоно уу. Тохиргоо болон нэвтрэх мэдээлэл шилжихгүй."
+msgid "Choose what {displayName} gets from another computer. Logins, passwords and keys are never copied."
+msgstr "{displayName} өөр компьютерээс юу авахыг сонгоно уу. Нэвтрэлт, нууц үг, түлхүүрийг хэзээ ч хуулахгүй."
 
 #: apps/mobile/src/features/rules/rule-draft.ts
 msgid "Choose what it does."
@@ -5495,6 +5511,10 @@ msgstr "Арилгах…"
 #: apps/mobile/src/features/share/share-sheet.tsx
 msgid "Clipboard"
 msgstr "Clipboard"
+
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "Cloning into {directory}"
+msgstr "{directory} руу татаж байна"
 
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
@@ -6335,6 +6355,10 @@ msgstr "Хүссэнийг нь хуулах"
 msgid "Corgi"
 msgstr "Корги"
 
+#: apps/mobile/src/features/devices/programs/set-up/folder-offers.tsx
+msgid "Could not add {name}"
+msgstr "{name}-г нэмж чадсангүй"
+
 #: apps/mobile/src/features/services/widgets-section.tsx
 msgid "Could not add the widget from here"
 msgstr "Виджетийг эндээс нэмж чадсангүй"
@@ -6384,6 +6408,10 @@ msgstr "Байрлалуудыг шалгаж чадсангүй. Ямар нэ�
 #: apps/mobile/src/features/devices/power/what-ends.ts
 msgid "Could not check what runs there."
 msgstr "Тэнд юу ажиллаж байгааг шалгаж чадсангүй."
+
+#: apps/mobile/src/features/devices/programs/set-up/clone-queries.ts
+msgid "Could not clone the projects"
+msgstr "Төслүүдийг татаж чадсангүй"
 
 #: apps/mobile/src/features/agents/sites/site-queries.ts
 msgid "Could not close the page"
@@ -10073,6 +10101,10 @@ msgstr "Хэзээ ч ажиллаагүй"
 msgid "It no longer knows this address. Paste the new one below."
 msgstr "Энэ хаягийг танихаа больсон. Шинийг нь доор буулгана уу."
 
+#: apps/mobile/src/features/nodes/like-another.tsx
+msgid "It offers: {names}. Then press Allow in its settings."
+msgstr "Ашиглуулах зүйлс: {names}. Дараа нь тохиргоонд нь “Зөвшөөрөх” товчийг дарна уу."
+
 #: apps/mobile/src/features/agents/rewind/rewind-words.ts
 msgid "It only knows a summary of this message. Choose a later one."
 msgstr "Агент энэ мессежийн зөвхөн товчийг мэднэ. Үүнээс хойшхыг сонгоно уу."
@@ -10936,6 +10968,7 @@ msgid "Limit ADB to your tailnet?"
 msgstr "ADB-г өөрийн tailnet-ээр хязгаарлах уу?"
 
 #: apps/mobile/src/features/agents/load/computer-limit.tsx
+#: apps/mobile/src/features/devices/programs/set-up/setting-offers.tsx
 msgid "Limit for agents"
 msgstr "Агентын хязгаар"
 
@@ -12220,6 +12253,7 @@ msgid "New agent sessions"
 msgstr "Агентын шинэ session-үүд"
 
 #: apps/mobile/src/features/devices/new-sessions-choice.tsx
+#: apps/mobile/src/features/devices/programs/set-up/setting-offers.tsx
 msgid "New agent sessions here"
 msgstr "Энд эхлэх шинэ session"
 
@@ -12662,10 +12696,6 @@ msgstr "Хязгааргүй"
 msgid "No list in this app"
 msgstr "Энэ аппад жагсаалт алга"
 
-#: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
-msgid "No list to choose from"
-msgstr "Сонгох жагсаалт алга"
-
 #: apps/mobile/src/features/devices/devices-screen.tsx
 msgid "No longer on the tailnet"
 msgstr "Tailnet-д байхгүй болсон"
@@ -12719,6 +12749,10 @@ msgstr "Нээлттэй pull request алга"
 msgid "No other computer can sync folders"
 msgstr "Фолдер синк хийж чадах өөр компьютер алга"
 
+#: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
+msgid "No other computer"
+msgstr "Өөр компьютер алга"
+
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "No other computer is on that can wake it"
 msgstr "Үүнийг асааж чадах өөр асаалттай компьютер алга"
@@ -12742,6 +12776,10 @@ msgstr "Таны tailnet-д өөр төхөөрөмж алга."
 #: apps/mobile/src/features/agents/start/folder-finder.tsx
 msgid "No other folder with a Git repository. Type the full path of one."
 msgstr "Git repository-той өөр фолдер алга. Ийм фолдерын бүтэн замыг бичнэ үү."
+
+#: apps/mobile/src/features/nodes/like-another.tsx
+msgid "No other one"
+msgstr "Өөр компьютергүй"
 
 #: apps/mobile/src/features/agents/projects/project-choices.tsx
 msgid "No other project yet"
@@ -13786,6 +13824,10 @@ msgstr "Төрөл нь тодорхой болтол унтраалттай"
 #: apps/mobile/src/features/nodes/add-computer-sheet.tsx
 msgid "Offer its shell"
 msgstr "Shell-ийг нь ашиглуулах"
+
+#: apps/mobile/src/features/nodes/like-another.tsx
+msgid "Offer the same as"
+msgstr "Аль компьютертэй ижлийг ашиглуулах"
 
 #: apps/mobile/src/features/devices/tailnet-section.tsx
 msgid "Offers networks"
@@ -15426,6 +15468,10 @@ msgstr "Төсөл үүслээ"
 #: apps/mobile/src/features/agents/search/filter-choices.ts
 msgid "projects"
 msgstr "төслүүд"
+
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "Projects"
+msgstr "Төслүүд"
 
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "Prompt for an agent"
@@ -17124,6 +17170,7 @@ msgstr "тохиргоо"
 #: apps/mobile/src/features/agents/bubbles/open-bubble.ts
 #: apps/mobile/src/features/agents/overview/list-head.tsx
 #: apps/mobile/src/features/devices/device-details.tsx
+#: apps/mobile/src/features/devices/programs/set-up/setting-offers.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #: apps/mobile/src/navigation/places.ts
@@ -18357,11 +18404,13 @@ msgstr "Фолдер синк хийх"
 msgid "Sync folders"
 msgstr "Фолдер синк хийх"
 
+#: apps/mobile/src/features/devices/programs/set-up/folder-offers.tsx
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "synced folders"
 msgstr "синк хийдэг фолдерууд"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/devices/programs/set-up/folder-offers.tsx
 #: apps/mobile/src/features/files/files-screen.tsx
 #: apps/mobile/src/features/problems/problem-topics.ts
 #: apps/mobile/src/palette/page-entries.ts
@@ -19326,6 +19375,10 @@ msgstr "Хаб хадгална, төхөөрөмж бүр татаж чадна
 msgid "The hub keeps only messages with a code."
 msgstr "Хаб зөвхөн кодтой мессежийг хадгална."
 
+#: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
+msgid "The hub knows no other computer that this one could be like."
+msgstr "Үүнтэй адил болгож болох өөр компьютер хабад алга."
+
 #: apps/mobile/src/features/devices/devices-screen.tsx
 msgid "The hub lists every device on your tailnet once it can reach Tailscale."
 msgstr "Хаб Tailscale-тэй холбогдмогц таны tailnet дэх бүх төхөөрөмжийг жагсаана."
@@ -19353,10 +19406,6 @@ msgstr "Хаб хүсэлтээс татгалзлаа: {message}."
 #: apps/mobile/src/hub/check-hub.ts
 msgid "The hub refused this device: {message}."
 msgstr "Хаб энэ төхөөрөмжийг зөвшөөрсөнгүй: {message}."
-
-#: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
-msgid "The hub remembers no other computer with the same system."
-msgstr "Хаб дээр ижил системтэй өөр компьютер бүртгэлгүй байна."
 
 #: apps/mobile/src/features/devices/device-details.tsx
 msgid "The hub runs here"
@@ -19605,6 +19654,10 @@ msgstr "Дугаар нь issue-д хамаарах эсвэл төсөл алг
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "The old files are missing"
 msgstr "Хуучин файлууд алга болсон"
+
+#: apps/mobile/src/features/nodes/use-examples.ts
+msgid "the other computers"
+msgstr "бусад компьютер"
 
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 msgid "the other device"
@@ -22047,6 +22100,10 @@ msgstr "Үүний тулд tsynapse болон {lacking}-г шинэчилнэ 
 msgid "Update tsynapse and {providerName} on this computer for this."
 msgstr "Үүний тулд энэ компьютер дээр tsynapse болон {providerName}-г шинэчилнэ үү."
 
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "Update tsynapse on {computer} first. Then projects can be cloned there."
+msgstr "Эхлээд {computer} дээр tsynapse-г шинэчилнэ үү. Дараа нь тэнд төсөл татаж болно."
+
 #: apps/mobile/src/features/agents/queue/when-choice.ts
 msgid "Update tsynapse on {computer} to queue messages."
 msgstr "Мессежийг дараалалд оруулахын тулд {computer} дээр tsynapse-г шинэчилнэ үү."
@@ -22504,6 +22561,10 @@ msgstr "Нэвтрэхийг хүлээж байна"
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "waits for a review"
 msgstr "хяналт хүлээж байна"
+
+#: apps/mobile/src/features/devices/programs/set-up/project-offers.tsx
+msgid "Waits for another clone"
+msgstr "Өөр төсөл татаж дуусахыг хүлээж байна"
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Waits for its turn"
@@ -23488,6 +23549,10 @@ msgstr "Та аль утсаа авч явдаг вэ?"
 msgid "Which problem"
 msgstr "Аль асуудал"
 
+#: apps/mobile/src/features/devices/programs/set-up/clone-queries.ts
+msgid "which projects are cloned"
+msgstr "ямар төсөл татаж байгаа"
+
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/settings/messages/morning-time.tsx
 msgid "While you were away"
@@ -23658,6 +23723,10 @@ msgstr "Нууц үггүй бол компьютерийн SSH түлхүүри
 msgid "Without a user name you are a guest."
 msgstr "Хэрэглэгчийн нэргүй бол зочноор нэвтэрнэ."
 
+#: apps/mobile/src/features/nodes/like-another.tsx
+msgid "Without agents, because their folders are not in the home folder there."
+msgstr "Агентын фолдерууд нь тэнд home фолдер дотор биш тул агент орохгүй."
+
 #: apps/mobile/src/features/settings/answer-time.tsx
 msgid "Without an answer, stop the agent after"
 msgstr "Хариу ирэхгүй бол агентыг зогсоох хугацаа"
@@ -23673,6 +23742,10 @@ msgstr "Git байхгүй тул юу өөрчлөгдсөнийг тодорх
 #: apps/mobile/src/features/agents/rewind/rewind-words.ts
 msgid "Without it the session cannot continue."
 msgstr "Түүнгүйгээр session үргэлжлэх боломжгүй."
+
+#: apps/mobile/src/features/devices/programs/set-up/source-choice.tsx
+msgid "Without its programs, because the hub knows none that fit this system."
+msgstr "Энэ системд тохирох програм хабад алга тул програмгүйгээр."
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 msgid "Without root"

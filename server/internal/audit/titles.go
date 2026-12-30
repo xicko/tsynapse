@@ -67,6 +67,7 @@ var titles = map[string]wording.Text{
 	"agent.page":                         wording.Say("Open a page of an agent"),
 	"agent.place":                        wording.Say("Move a session to another place"),
 	"agent.project.change":               wording.Say("Change a project"),
+	"agent.project.clone":                wording.Say("Clone a project on a computer"),
 	"agent.project.make":                 wording.Say("Make a project"),
 	"agent.project.merge":                wording.Say("Join two projects"),
 	"agent.pull.repair_by_hand":          wording.Say("Turn off \"Repair by itself\""),

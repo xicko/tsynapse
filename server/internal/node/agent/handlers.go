@@ -14,6 +14,7 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentFolders:          e.folders,
 		nodelink.MethodAgentPlaces:           e.places,
 		nodelink.MethodAgentMakeFolder:       e.makeFolder,
+		nodelink.MethodAgentClone:            e.clone,
 		nodelink.MethodAgentStart:            e.start,
 		nodelink.MethodAgentSend:             e.send,
 		nodelink.MethodAgentStop:             e.stop,

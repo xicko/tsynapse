@@ -131,6 +131,12 @@ The hub stores the list of installed programs of each computer that allows termi
 
 - **Only names are transferred,** and the node and the hub both validate their format. A Brewfile is Ruby code, and a list can contain a URL with credentials.
 - **tsynapse installs nothing.** *Set up like another computer* writes a file there and types one command into a terminal. The owner reads it, presses Enter and enters the password there.
+- **The same page takes over projects, settings and folders** from any computer with tsynapse, also from another system. It lists only what is missing. Each group has its own button. On a computer, a clone, a synced folder and a looser policy [need the phone](../security-of-agents.md#what-a-computer-needs-the-phone-for).
+  - Projects are [cloned from their Git address](projects.md#on-another-computer), below the first folder for agents.
+  - Settings are the limit for agents and the policy of new sessions on that computer.
+  - Synced folders get the new computer as one more place, at the same path in its home folder, or below `~/Synced`.
+- **Logins, passwords and keys are never copied.** Skills, MCP servers and `CLAUDE.md` are not in the list either, because they can hold a key.
+- **What a computer offers is chosen before it is there.** "Add a computer" can write the capabilities and the folders for agents of another one into the command. Only folders in the home folder come along, as `~/…`, and `tsyn install` makes them. The hub still uses nothing of it before the owner allows it.
 
 ## Device tools for agents
 

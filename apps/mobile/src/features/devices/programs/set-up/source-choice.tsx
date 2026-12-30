@@ -1,5 +1,4 @@
 import { t } from '@lingui/core/macro';
-import type { RememberedComputer } from '@tsynapse/api';
 import { Button, Card, confirm, Reveal, Section } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { XStack } from 'tamagui';
@@ -7,11 +6,12 @@ import { XStack } from 'tamagui';
 import { useNow } from '@/time/use-now';
 
 import { useForgetPrograms } from '../programs-queries';
+import type { Source } from './set-up-plan';
 import { sourceText } from './set-up-words';
 
 type SourceChoiceProps = {
-  readonly sources: readonly RememberedComputer[];
-  readonly chosen: RememberedComputer;
+  readonly sources: readonly Source[];
+  readonly chosen: Source;
   readonly onChoose: (deviceId: string) => void;
 };
 
@@ -36,13 +36,15 @@ export function SourceChoice({ sources, chosen, onChoose }: SourceChoiceProps) {
           choices={sources.map((source) => ({
             value: source.deviceId,
             label: source.name,
-            explanation: sourceText(source, now),
+            explanation: source.remembered
+              ? sourceText(source.remembered, now)
+              : t`Without its programs, because the hub knows none that fit this system.`,
           }))}
           selected={chosen.deviceId}
           onSelect={onChoose}
         />
       </Card>
-      <Reveal open={chosen.gone === true} inGap="$2">
+      <Reveal open={chosen.remembered?.gone === true} inGap="$2">
         <XStack>
           <Button look="outline" busy={forget.isPending} onPress={() => void askToForget()}>
             {t`Forget the list of ${{ name: chosen.name }}`}

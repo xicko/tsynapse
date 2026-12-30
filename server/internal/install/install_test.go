@@ -455,3 +455,14 @@ func TestAHubThatMovedKeepsWhatItMayDo(t *testing.T) {
 		t.Fatalf("a stranger may use %v", values)
 	}
 }
+
+func TestTheFoldersForAgentsAreMadeAtHome(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, Options{Hub: hubAddress, HubDevice: hubDevice, Capabilities: "agent", AgentRoots: "~/work/code,/srv/nowhere"})
+	if details, err := os.Stat(filepath.Join(laptop.home, "work", "code")); err != nil || !details.IsDir() {
+		t.Fatalf("the folder at home is %v, %v", details, err)
+	}
+	if _, err := os.Stat("/srv/nowhere"); err == nil {
+		t.Fatal("a folder outside of the home folder was made")
+	}
+}

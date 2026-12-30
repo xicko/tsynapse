@@ -26,6 +26,7 @@ export const agentKeys = {
     'files',
     head,
   ],
+  clones: ['agents', 'clones'],
   allowGitHub: (nodeId: string) => ['agents', 'allow-github', nodeId],
   mergePull: (projectId: string, number: number) => ['agents', 'merge-pull', projectId, number],
   repairByItself: (projectId: string, number: number) => [

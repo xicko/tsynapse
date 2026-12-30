@@ -21,7 +21,7 @@ type AgentProvider struct {
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, and new_folder to make a folder for a new project. Missing for an older one"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, new_folder to make a folder for a new project, and clone to clone a project from its Git address. Missing for an older one"`
 	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }

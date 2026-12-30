@@ -72,6 +72,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `agent.accounts.updated` | a computer reported the limits of its agent accounts |
 | `agent.limits.updated` | somebody changes how much CPU and memory agents may use |
 | `agent.project.updated` | a project gets another name, place in the list, manager or more sessions, or is joined with another one |
+| `agent.clones.updated` | a computer begins or ends a clone of a project |
 | `agent.todos.updated` | an agent leaves something for the owner or removes it, or it is answered, done, postponed or due again |
 | `agent.artifacts.updated` | an agent made a page, a picture or a document, one is reviewed or gets a star, or its session gets another name or is archived |
 | `test-phones.updated` | a phone is given to agents for tests or taken from them, or a session begins or ends its use |

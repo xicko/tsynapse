@@ -158,6 +158,8 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
       return [agentKeys.approvals, ...projects];
     case 'agent.project.updated':
       return [agentKeys.sessions, agentKeys.openSessions, agentKeys.tokenUses];
+    case 'agent.clones.updated':
+      return [agentKeys.clones];
     case 'agent.todos.updated':
       return [agentKeys.todos, ...projects];
     case 'agent.artifacts.updated':

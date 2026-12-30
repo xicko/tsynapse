@@ -20,7 +20,8 @@ type Offer =
   | 'fork'
   | 'fork_earlier'
   | 'rewind'
-  | 'new_folder';
+  | 'new_folder'
+  | 'clone';
 
 export function useProviders(freshFor = 0) {
   const { api } = useHub();

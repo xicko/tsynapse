@@ -383,6 +383,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-clones': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the projects that computers clone now or did in the last day */
+    readonly get: operations['list-agent-clones'];
+    readonly put?: never;
+    /** Clone projects on another computer from their Git address, with the login that Git has there */
+    readonly post: operations['clone-agent-projects'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-commands': {
     readonly parameters: {
       readonly query?: never;
@@ -5813,6 +5831,26 @@ export interface components {
       readonly description?: string;
       readonly label: string;
     };
+    readonly AgentClone: {
+      /** Format: date-time */
+      readonly changedAt: string;
+      /** @description The folder that the computer clones into */
+      readonly directory: string;
+      readonly nodeId: string;
+      /** @description Why it failed. The computer then removed what it had begun */
+      readonly problem?: string;
+      /** Format: uuid */
+      readonly projectId: string;
+      /**
+       * @description waits: another clone on this computer has to end first
+       * @enum {string}
+       */
+      readonly state: 'waits' | 'goes' | 'done' | 'failed';
+    };
+    readonly AgentCloneList: {
+      /** @description In the order in which they were asked for. Kept for a day, and only while the hub runs */
+      readonly items: readonly components['schemas']['AgentClone'][];
+    };
     readonly AgentCommand: {
       readonly about?: string;
       /** @description What can follow it */
@@ -6798,7 +6836,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, and new_folder to make a folder for a new project. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, rewind to go back to an earlier message, fork and fork_earlier to go on in a new session from the newest or from an earlier answer, new_folder to make a folder for a new project, and clone to clone a project from its Git address. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -8479,6 +8517,10 @@ export interface components {
       readonly sizeBytes: number;
       /** Format: int64 */
       readonly width: number;
+    };
+    readonly CloneProjectsInputBody: {
+      readonly nodeId: string;
+      readonly projects: readonly components['schemas']['WantedClone'][];
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -12603,6 +12645,12 @@ export interface components {
        */
       readonly state: 'ready' | 'not-ready' | 'unknown';
     };
+    readonly WantedClone: {
+      /** @description The full path of the new folder. It has to lie in a folder where agents may work */
+      readonly directory: string;
+      /** Format: uuid */
+      readonly projectId: string;
+    };
     readonly WithdrawnMessage: {
       /**
        * Format: uuid
@@ -12662,6 +12710,8 @@ export type AgentChange = components['schemas']['AgentChange'];
 export type AgentChangedFile = components['schemas']['AgentChangedFile'];
 export type AgentCheckRun = components['schemas']['AgentCheckRun'];
 export type AgentChoice = components['schemas']['AgentChoice'];
+export type AgentClone = components['schemas']['AgentClone'];
+export type AgentCloneList = components['schemas']['AgentCloneList'];
 export type AgentCommand = components['schemas']['AgentCommand'];
 export type AgentCommandList = components['schemas']['AgentCommandList'];
 export type AgentConversation = components['schemas']['AgentConversation'];
@@ -12836,6 +12886,7 @@ export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppI
 export type ChosenList = components['schemas']['ChosenList'];
 export type Clip = components['schemas']['Clip'];
 export type ClipPicture = components['schemas']['ClipPicture'];
+export type CloneProjectsInputBody = components['schemas']['CloneProjectsInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type CommentOnPullRequestInputBody = components['schemas']['CommentOnPullRequestInputBody'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
@@ -13166,6 +13217,7 @@ export type Wake = components['schemas']['Wake'];
 export type WakeCheck = components['schemas']['WakeCheck'];
 export type WakeHelp = components['schemas']['WakeHelp'];
 export type WakeReadiness = components['schemas']['WakeReadiness'];
+export type WantedClone = components['schemas']['WantedClone'];
 export type WithdrawnMessage = components['schemas']['WithdrawnMessage'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
@@ -13874,6 +13926,68 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentBranchList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-clones': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentCloneList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'clone-agent-projects': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['CloneProjectsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentCloneList'];
         };
       };
       /** @description Error */

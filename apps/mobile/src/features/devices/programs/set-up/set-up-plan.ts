@@ -1,4 +1,10 @@
-import type { ChosenList, DevicePackages, PackageList, RememberedComputer } from '@tsynapse/api';
+import type {
+  ChosenList,
+  DevicePackages,
+  Node,
+  PackageList,
+  RememberedComputer,
+} from '@tsynapse/api';
 
 import { listsOf } from '../programs-words';
 
@@ -16,14 +22,28 @@ type Target = { readonly id: string; readonly os: string };
 export const keyOf = (manager: PackageList['manager'], { kind, name }: Program) =>
   `${manager}:${kind ?? ''}:${name}`;
 
+export type Source = {
+  readonly deviceId: string;
+  readonly name: string;
+  readonly remembered?: RememberedComputer;
+};
+
 export function sourcesFor(
   target: Target,
   remembered: readonly RememberedComputer[],
-): readonly RememberedComputer[] {
-  const alike = remembered.filter(
-    ({ deviceId, os, programs }) => deviceId !== target.id && os === target.os && programs > 0,
-  );
-  return alike.sort((one, other) => other.programs - one.programs);
+  nodes: readonly Pick<Node, 'id' | 'displayName' | 'leftTailnet'>[] = [],
+): readonly Source[] {
+  const alike = remembered
+    .filter(
+      ({ deviceId, os, programs }) => deviceId !== target.id && os === target.os && programs > 0,
+    )
+    .sort((one, other) => other.programs - one.programs)
+    .map((one) => ({ deviceId: one.deviceId, name: one.name, remembered: one }));
+  const known = new Set(alike.map(({ deviceId }) => deviceId));
+  const others = nodes
+    .filter(({ id, leftTailnet }) => id !== target.id && !leftTailnet && !known.has(id))
+    .map(({ id, displayName }) => ({ deviceId: id, name: displayName }));
+  return [...alike, ...others];
 }
 
 function keysOn({ items, readAt }: DevicePackages): ReadonlySet<string> {

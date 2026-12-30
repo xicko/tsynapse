@@ -170,6 +170,84 @@ test('the list of a removed computer can be forgotten', async () => {
   await openPage();
   fireEvent.press(button('Forget the list of laptop'));
   fireEvent.press(await screen.findByRole('button', { name: 'Forget' }));
-  expect(await screen.findByText('No list to choose from')).toBeOnTheScreen();
+  expect(await screen.findByText('No other computer')).toBeOnTheScreen();
   expect(hub.countOf('delete', '/devices/{deviceId}/packages')).toBe(1);
+});
+
+test('another computer also gives its projects, settings and synced folders', async () => {
+  known.nodes = [
+    computer('mini', { os: 'darwin', capabilities: ['terminal', 'agent'] }),
+    computer('server', { os: 'linux', capabilities: ['agent'] }),
+  ];
+  const changedAt = readAt;
+  const providerAt = (nodeId: string, directory: string) => ({
+    nodeId,
+    name: 'claude',
+    directories: [directory],
+    offers: ['clone'],
+  });
+  const project = {
+    id: 'shop',
+    name: 'shop',
+    repository: 'example.com/acme/shop',
+    computers: [
+      { nodeId: 'server', folders: ['/srv/code/shop'], agents: 1, atWork: 0, updatedAt: readAt },
+    ],
+  };
+  const folder = {
+    id: 'notes',
+    name: 'Notes',
+    createdAt: readAt,
+    computers: [{ nodeId: 'server', path: '~/Notes', kept: true }],
+  };
+  const clone = { projectId: 'shop', nodeId: 'mini', directory: '/code/shop', changedAt };
+  hub.answer('get', '/agent-providers', {
+    items: [providerAt('server', '/srv/code'), providerAt('mini', '/code')],
+    problems: [],
+  } as never);
+  hub.answer('get', '/agent-projects', { items: [project] } as never);
+  hub.answer('get', '/agent-clones', { items: [] });
+  hub.answer('get', '/folders', { items: [folder] });
+  hub.answer('get', '/agent-load-limits', {
+    items: [{ nodeId: 'server', percent: 50, changedAt }],
+  });
+  hub.answer('post', '/agent-clones', { items: [{ ...clone, state: 'goes' }] });
+  hub.answer('put', '/agent-load-limits/{nodeId}', {
+    nodeId: 'mini',
+    percent: 50,
+    changedAt,
+    holds: true,
+  });
+  hub.answer('patch', '/folders/{folderId}', folder);
+  const bodies = (method: string, path: string) =>
+    hub.requests
+      .filter((request) => request.method === method && request.path === path)
+      .map(({ body }) => body);
+
+  await agents.open('/devices/set-up/mini');
+  fireEvent.press(await screen.findByRole('radio', { name: /^server/ }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Clone 1 project' }));
+  expect(await screen.findByText('Cloning into /code/shop')).toBeOnTheScreen();
+  expect(bodies('POST', '/agent-clones')).toEqual([
+    { nodeId: 'mini', projects: [{ projectId: 'shop', directory: '/code/shop' }] },
+  ]);
+  expect(screen.queryByText('jq')).not.toBeOnTheScreen();
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Nothing is chosen' })).not.toBeOnTheScreen(),
+  );
+
+  fireEvent.press(button('Take over 1 setting'));
+  await waitFor(() => expect(bodies('PUT', '/agent-load-limits/mini')).toEqual([{ percent: 50 }]));
+  fireEvent.press(button('Sync 1 folder'));
+  await waitFor(() =>
+    expect(bodies('PATCH', '/folders/notes')).toEqual([
+      {
+        name: 'Notes',
+        computers: [
+          { nodeId: 'server', path: '~/Notes' },
+          { nodeId: 'mini', path: '~/Notes' },
+        ],
+      },
+    ]),
+  );
 });

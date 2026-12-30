@@ -77,6 +77,8 @@ func (s *Service) registerProjects(api huma.API) {
 	huma.Register(api, core.Operation("get-agent-project", http.MethodGet, "/agent-projects/{projectId}", tag, "Read a project", http.StatusOK), s.getProject)
 	huma.Register(api, core.Operation("change-agent-project", http.MethodPatch, "/agent-projects/{projectId}", tag, "Rename or hide a project, or choose its manager", http.StatusOK), s.changeProject)
 	huma.Register(api, core.Operation("make-agent-project", http.MethodPost, "/agent-projects", tag, "Make a project in a folder of a computer, before the first session works there", http.StatusCreated), s.makeProject)
+	huma.Register(api, core.Operation("clone-agent-projects", http.MethodPost, "/agent-clones", tag, "Clone projects on another computer from their Git address, with the login that Git has there", http.StatusAccepted), s.cloneProjects)
+	huma.Register(api, core.Operation("list-agent-clones", http.MethodGet, "/agent-clones", tag, "List the projects that computers clone now or did in the last day", http.StatusOK), s.listClones)
 	huma.Register(api, core.Operation("merge-agent-project", http.MethodPost, "/agent-projects/{projectId}/merge", tag, "Join a project with another one, which gets its sessions and folders", http.StatusOK), s.mergeProject)
 }
 
