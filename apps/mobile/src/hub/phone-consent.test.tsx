@@ -74,7 +74,7 @@ test('a computer waits for the phone and then does the same once more', async ()
 
 test('a request that opens two computers is asked for each of them', async () => {
   const second = '0197f0a0-0000-7000-8000-000000000002';
-  const states = { [consentId]: 'waiting', [second]: 'waiting' };
+  const states: Record<string, string> = { [consentId]: 'waiting', [second]: 'waiting' };
   hub.answer('get', '/consents/{consentId}', ({ path }) => {
     const id = path.endsWith(second) ? second : consentId;
     const says = `Change files on ${id === second ? 'laptop' : 'server'}`;
