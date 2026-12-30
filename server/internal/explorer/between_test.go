@@ -176,6 +176,25 @@ func TestAComputerVisitsAnotherOnlyUnderItsOwnName(t *testing.T) {
 	}
 }
 
+func TestAPieceForAComputerThatIsAwayHoldsNoPlace(t *testing.T) {
+	t.Parallel()
+	b := newBetween(t, nil)
+	delete(b.fixture.Nodes.Handlers, nodelink.MethodExplorerVisit)
+	for range 2 * mostOfOneDevice {
+		var given nodelink.ExplorerTicket
+		if err := b.linked(nodelink.MethodExplorerRelay, nodelink.ExplorerRelay{DeviceID: desk, Length: 5}, &given); err != nil {
+			t.Fatal(err)
+		}
+		visit := nodelink.ExplorerVisit{Guest: "guest", Do: nodelink.VisitPut, Length: 5, Ticket: given.Ticket}
+		if err := b.linked(nodelink.MethodExplorerThere, nodelink.ExplorerThere{DeviceID: desk, Visit: visit}, nil); !nodelink.HasCode(err, nodelink.CodeExplorerUnreachable) {
+			t.Fatalf("a computer that is away answers %v", err)
+		}
+	}
+	if left := len(b.service.tickets.waiting) + len(b.service.tickets.relayed) + len(b.service.tickets.open); left != 0 {
+		t.Errorf("%d tickets are left", left)
+	}
+}
+
 func TestAPieceGoesThroughTheHubToOneComputer(t *testing.T) {
 	t.Parallel()
 	b := newContentBench(t, "a", nil)

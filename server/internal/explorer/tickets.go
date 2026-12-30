@@ -80,6 +80,15 @@ func (t *tickets) relay(senderID, readerID string, length int64) (ticket string,
 	return ticket, nil
 }
 
+func (t *tickets) giveUp(ticket, senderID string) {
+	t.mutex.Lock()
+	wanted := t.relayed[ticket]
+	t.mutex.Unlock()
+	if wanted != nil && wanted.deviceID == senderID {
+		wanted.finish()
+	}
+}
+
 func (t *tickets) collect(ticket, readerID string) (*delivery, bool) {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()

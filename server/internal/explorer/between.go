@@ -125,6 +125,7 @@ func (s *Service) visitFor(senderID string) nodelink.Handler {
 		if asked.Visit.Length > 0 {
 			wait = piecePatience
 		}
+		defer s.tickets.giveUp(asked.Visit.Ticket, senderID)
 		var seen nodelink.ExplorerSeen
 		return seen, s.callAnother(ctx, asked.DeviceID, nodelink.MethodExplorerVisit, wait, asked.Visit, &seen)
 	})
