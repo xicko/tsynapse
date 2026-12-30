@@ -96,14 +96,15 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
           ways: onApple ? [['⌘'], ['⇧']] : [['Ctrl'], ['Shift']],
           then: t`and a click`,
         },
+        { action: t`Select all`, ways: held('a'), then: t`after the first one` },
         { action: t`Open the menu of a row`, ways: [['Shift', 'F10']], then: t`or a right click` },
       ],
     },
-    ...(inApp
-      ? [
-          {
-            title: t`In the terminals`,
-            actions: [
+    {
+      title: t`In the terminals`,
+      actions: [
+        ...(inApp
+          ? [
               {
                 action: t`Show the next or the previous tab`,
                 ways: onApple
@@ -120,10 +121,19 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
                 action: t`Close the tab. Its terminal runs on`,
                 ways: onApple ? [['⌘', 'W']] : [['Ctrl', 'Shift', 'W']],
               },
-            ],
-          },
-        ]
-      : []),
+            ]
+          : []),
+        {
+          action: t`Divide to the right`,
+          ways: onApple ? [['⌘', 'D']] : [['Ctrl', 'Shift', 'D']],
+        },
+        {
+          action: t`Divide downwards`,
+          ways: onApple ? [['⌘', 'E']] : [['Ctrl', 'Shift', 'E']],
+        },
+        { action: t`Go to the one beside`, ways: onApple ? [['⌘', '⌥', '→']] : [['Alt', '→']] },
+      ],
+    },
     {
       title: t`Two agents side by side`,
       actions: [

@@ -3225,6 +3225,10 @@ msgstr "Дараа нь үргэлжлүүлэн ажиллана."
 msgid "After the colon"
 msgstr "Тодорхойлох цэгийн дараа"
 
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
+msgid "after the first one"
+msgstr "эхнийхийг сонгосны дараа"
+
 #: apps/mobile/src/features/agents/queue/when-choice.ts
 msgid "After this turn"
 msgstr "Энэ ээлжийн дараа"
@@ -7607,11 +7611,13 @@ msgstr "{name}-г хаах"
 
 #: apps/mobile/src/features/terminals/terminal-header.tsx
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Divide downwards"
 msgstr "Доош хуваах"
 
 #: apps/mobile/src/features/terminals/terminal-header.tsx
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Divide to the right"
 msgstr "Баруун тийш хуваах"
 
@@ -16830,6 +16836,7 @@ msgstr "Сонгох"
 msgid "Select a part"
 msgstr "Хэсгийг сонгох"
 
+#: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 #: apps/mobile/src/selection/selection-bar.tsx
 msgid "Select all"
 msgstr "Бүгдийг сонгох"
