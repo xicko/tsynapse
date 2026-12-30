@@ -179,6 +179,7 @@ test('a place that is not ready says why, and its folder is not asked for', asyn
 test('the storage of this phone opens after the switch of Android', async () => {
   phone.places = [{ id: 'storage', kind: 'storage', state: 'needs_right', can: [] }];
   await openApp(hub, '/storage/browse?on=here&place=storage');
+  expect(await screen.findByText(/only when you allow it to manage all files/)).toBeOnTheScreen();
   await press('Allow in Android');
   expect(phone.calls).toContain('all files');
 });

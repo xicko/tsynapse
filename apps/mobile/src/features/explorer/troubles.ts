@@ -136,6 +136,10 @@ export const wordOfState: Readonly<Record<Exclude<Place['state'], 'ready'>, stri
   needs_right: t`Needs your permission`,
 };
 
+const whyOfState: Readonly<Partial<Record<Place['state'], string>>> = {
+  needs_right: t`Android shows this app the files of the phone only when you allow it to manage all files.`,
+};
+
 const stateOfCode: Readonly<Record<string, Place['state']>> = {
   login: 'login',
   'changed-key': 'changed_key',
@@ -151,7 +155,7 @@ export function troubleOfPlace({ state, reason }: Place): Trouble | undefined {
   if (state === 'ready') return undefined;
   return {
     title: wordOfState[state],
-    message: reason ? sentence(reason) : '',
+    message: reason ? sentence(reason) : (whyOfState[state] ?? ''),
     mayHelpAgain: true,
   };
 }

@@ -3802,6 +3802,10 @@ msgstr "Таны tailnet дэх Android утас, таблетыг эндээс 
 msgid "Android refused these, or you turned them off."
 msgstr "Android эдгээрийг зөвшөөрөөгүй эсвэл та хассан."
 
+#: apps/mobile/src/features/explorer/troubles.ts
+msgid "Android shows this app the files of the phone only when you allow it to manage all files."
+msgstr "Та энэ аппад бүх файлыг удирдах зөвшөөрөл өгсний дараа л Android утасны файлыг энд харуулна."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Another agent works there"
 msgstr "Тэнд өөр агент ажиллаж байна"
