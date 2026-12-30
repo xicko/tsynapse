@@ -608,7 +608,7 @@
   "the installation starts the node of this computer again. This ends:": "суулгах явцад энэ компьютерийн tsynapse дахин эхэлнэ. Энэ нь дараахыг дуусгана:",
   "The model is overloaded on %s. Continue with another one?": "%s дээрх модель хэт ачаалалтай байна. Өөр модельоор үргэлжлүүлэх үү?",
   "the node starts only after you log in. To start it with the computer, run: sudo loginctl enable-linger %s": "tsynapse зөвхөн таныг нэвтэрсний дараа эхэлнэ. Компьютертэй хамт эхлүүлэхийн тулд ажиллуулна уу: sudo loginctl enable-linger %s",
-  "the node, its settings and its log are gone from this computer": "tsynapse, тохиргоо болон журнал нь энэ компьютероос устлаа",
+  "the node, its settings and its log are gone from this computer": "tsynapse, тохиргоо болон журнал нь энэ компьютерээс устлаа",
   "The Tailscale key of %s is in order again.": "%s: Tailscale түлхүүр дахин хэвийн боллоо.",
   "The agents of %s wrote each other 60 messages within an hour, so they stop now. Write to the manager to let them continue": "%s төслийн агентууд нэг цагт бие биедээ 60 мессеж бичсэн тул зогслоо. Үргэлжлүүлэх бол менежерт бичнэ үү",
   "The app lock was closed, and this starts an agent": "Аппын түгжээ тайлаагүй байсан бөгөөд энэ нь агент эхлүүлдэг",
