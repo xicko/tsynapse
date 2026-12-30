@@ -143,9 +143,6 @@ function CardButtons({ data }: ShownProps) {
       <CardButton label={label} onPress={nothingHappens}>
         <Text>{data.line}</Text>
       </CardButton>
-      <CardButton label={label} urgent onPress={nothingHappens}>
-        <Text>Urgent</Text>
-      </CardButton>
       <CardButton label={label} shown onPress={nothingHappens}>
         <Text>Shown beside the list</Text>
       </CardButton>

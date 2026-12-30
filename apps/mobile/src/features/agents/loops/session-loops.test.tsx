@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { comingTime } from '@/time/format-time';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openDetails } from '../testing/open-details';
 import { howOften } from './loop-words';
 
 const agents = installFakeAgents();
@@ -28,6 +29,7 @@ const at = (time: string) => comingTime(time, Date.now());
 async function openWith(loops: AgentSession['loops']) {
   const session = agents.session({ state: 'idle', loops });
   await agents.open(`/agents/${session.id}`);
+  await openDetails();
   return session;
 }
 

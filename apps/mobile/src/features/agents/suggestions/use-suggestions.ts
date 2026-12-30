@@ -28,7 +28,6 @@ export function useSuggestions(
   const [dismissedAt, setDismissedAt] = useState<number>();
   const [marked, setMarked] = useState({ query: '', index: 0 });
   const [fieldHeight, setFieldHeight] = useState(0);
-  const [hasTyped, setHasTyped] = useState(false);
   const placed = usePlacedCaret(key);
   const [followed, setFollowed] = useState<typeof placed>();
   const listId = useId();
@@ -89,10 +88,8 @@ export function useSuggestions(
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false);
-      setHasTyped(false);
     },
     onChange: (event: ChangeEvent) => {
-      setHasTyped(true);
       setCaret((before) => caretIn(event) ?? before);
     },
     onSelectionChange: ({ nativeEvent: { selection } }: SelectionEvent) => {
@@ -108,7 +105,6 @@ export function useSuggestions(
     items,
     note,
     isOpen,
-    isTyping: hasTyped && text !== '',
     listId,
     optionId,
     markedIndex: hasKeys ? index : undefined,

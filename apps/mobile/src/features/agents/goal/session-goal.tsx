@@ -90,7 +90,6 @@ export function SessionGoal({ session }: { readonly session: AgentSession }) {
   const { goal } = session;
   return (
     <HeadPart
-      name="goal"
       isThere={goal !== undefined}
       bar={(open, onToggle) =>
         goal ? <GoalBar session={session} goal={goal} open={open} onToggle={onToggle} /> : null

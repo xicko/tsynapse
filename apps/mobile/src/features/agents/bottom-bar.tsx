@@ -7,7 +7,6 @@ import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
-import { useFoldingHead } from './room/room-to-read';
 import { useQuietSize } from './sessions/quiet-size';
 import { MeasuredPage, useIsLow, useTallestBar, WithLineAbove } from './room-for-field';
 
@@ -67,7 +66,6 @@ type AboveBarProps = OnPageProps & {
 };
 
 export function AboveBar({ above, urgent, opened, onPage = false }: AboveBarProps) {
-  const head = useFoldingHead();
   const isLow = useIsLow();
   return (
     <>
@@ -81,32 +79,17 @@ export function AboveBar({ above, urgent, opened, onPage = false }: AboveBarProp
         />
       )}
       {above === undefined ? null : (
-        <Area
-          onPage={onPage}
-          tallest={tallestAbove}
-          least={isLow ? 0 : leastAbove()}
-          onHidden={(height) => head?.hidden('above', height)}
-        >
+        <Area onPage={onPage} tallest={tallestAbove} least={isLow ? 0 : leastAbove()}>
           {above}
         </Area>
       )}
       {urgent === undefined ? null : (
-        <Area
-          onPage={onPage}
-          when="late"
-          least={leastUrgent()}
-          onHidden={(height) => head?.hidden('urgent', height)}
-        >
+        <Area onPage={onPage} when="late" least={leastUrgent()}>
           {urgent}
         </Area>
       )}
       {opened === undefined ? null : (
-        <Area
-          onPage={onPage}
-          tallest={tallestOpened}
-          least={leastAbove()}
-          onHidden={(height) => head?.hidden('opened', height)}
-        >
+        <Area onPage={onPage} tallest={tallestOpened} least={leastAbove()}>
           {opened}
         </Area>
       )}

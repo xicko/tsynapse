@@ -2,7 +2,6 @@ import { t } from '@lingui/core/macro';
 import {
   faded,
   motion,
-  ProgressBar,
   readAsOne,
   Reveal,
   RollingText,
@@ -20,8 +19,6 @@ import { View, XStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
-
-import { useFoldingPart, useHoldsHead } from '../room/room-to-read';
 
 import { howFar } from './task-words';
 
@@ -58,10 +55,6 @@ function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
       </Animated.View>
     </XStack>
   );
-}
-
-function DoneLine({ tasks: { done, total } }: { readonly tasks: AgentTasks }) {
-  return <ProgressBar percent={(done * 100) / Math.max(total, 1)} tone="success" thin />;
 }
 
 type TaskBarProps = {
@@ -111,31 +104,22 @@ function TaskList({ items, rests }: TaskListProps) {
 type SessionTasksProps = {
   readonly tasks: AgentTasks | undefined;
   readonly rests: boolean;
-  readonly inDetails?: boolean;
 };
 
-export function SessionTasks({ tasks, rests, inDetails = false }: SessionTasksProps) {
+export function SessionTasks({ tasks, rests }: SessionTasksProps) {
   const [open, setOpen] = useState(false);
   if (open && !tasks) setOpen(false);
-  const { isShown, onLayout } = useFoldingPart('tasks', tasks !== undefined);
-  useHoldsHead('list of tasks', open);
+  const isShown = tasks !== undefined;
   return (
     <>
       <Reveal open={isShown}>
-        {tasks ? (
-          <View onLayout={onLayout}>
-            <TaskBar tasks={tasks} open={open} onToggle={() => setOpen(!open)} />
-          </View>
-        ) : null}
+        {tasks ? <TaskBar tasks={tasks} open={open} onToggle={() => setOpen(!open)} /> : null}
       </Reveal>
       <GivingWay when="late" tallest={tallest}>
         <Reveal open={isShown && open} follows>
           <TaskList items={tasks?.items ?? []} rests={rests} />
         </Reveal>
       </GivingWay>
-      <Reveal open={tasks !== undefined && !inDetails}>
-        {tasks ? <DoneLine tasks={tasks} /> : null}
-      </Reveal>
     </>
   );
 }

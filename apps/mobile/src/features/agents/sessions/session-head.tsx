@@ -33,7 +33,7 @@ export function useIsHeadInHeader(): boolean {
   return !useHasSidebar() && !inPane && !isBeside;
 }
 
-export function useIsHeadRoomy(): boolean {
+function useIsHeadRoomy(): boolean {
   const { width } = useContentSize();
   const isInHeader = useIsHeadInHeader();
   return !isInHeader && width >= roomyFrom;

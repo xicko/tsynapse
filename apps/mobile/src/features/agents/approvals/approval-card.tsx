@@ -55,10 +55,8 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
   const described = isClosed
     ? { ids: `${id}asked`, words: asked }
     : { ids: `${id}asked ${id}left`, words: `${asked}. ${left}` };
-  const isAnswered = isClosed || approval.keptAnswer !== undefined;
   return (
     <CardButton
-      urgent={!isAnswered}
       label={label}
       described={described}
       shown={shown}

@@ -25,7 +25,6 @@ import { LoadFact } from '../load/load-fact';
 import { SessionGoal } from '../goal/session-goal';
 import { insteadOfAuto, workplaceName } from '../names';
 import { ProjectLine } from '../projects/project-line';
-import { InTheDetails, useHoldsHead, useIsHeadFolded } from '../room/room-to-read';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { ShownChoice } from '../shown/shown-choice';
@@ -129,26 +128,23 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   );
 }
 
-function FoldedParts({ session }: Pick<SessionSummaryProps, 'session'>) {
+function GoingOn({ session }: Pick<SessionSummaryProps, 'session'>) {
   return (
-    <InTheDetails>
+    <>
       <ProjectLine session={session} />
       <SessionGoal session={session} />
       <SessionLoops session={session} />
       <SessionTasks
-        inDetails
         tasks={session.tasks}
         rests={session.state !== 'working' || session.continues !== undefined}
       />
-    </InTheDetails>
+    </>
   );
 }
 
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
-  const isFolded = useIsHeadFolded();
   const artifacts = use(ArtifactsHere);
-  useHoldsHead('details', open);
   const place = `${computer} · ${workplaceName(session)}`;
   const action = open ? t`Hide the details` : t`Show the details`;
   const state = stateLabel({ session, standstill, now });
@@ -175,7 +171,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
       <GivingWay when="late" least={scale.size.true}>
         <Reveal open={open}>
           <PageColumn kind="text" px={0}>
-            {isFolded ? <FoldedParts session={session} /> : null}
+            <GoingOn session={session} />
             <Details session={session} computer={computer} />
           </PageColumn>
         </Reveal>

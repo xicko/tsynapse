@@ -27,17 +27,13 @@ import { NextMessageArea } from '../next-message/next-message-area';
 import { EverythingAllowed } from '../everything/everything-allowed';
 import { useGlances } from '../glances/use-glances';
 import { PagesOf } from '../pages/pages-of';
-import { ProjectLine } from '../projects/project-line';
-import { SessionGoal } from '../goal/session-goal';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
 import { hasEnded } from '../overview/arrange-sessions';
 import { HeldMessages } from '../queue/queued-messages';
 import { addressWith } from '../sides/shown-sides';
 import { SuggestionArea } from '../suggestions/suggestion-area';
-import { SessionLoops } from '../loops/session-loops';
 import { RoomToRead, roomToRead, useTellHeight } from '../room/room-to-read';
-import { SessionTasks } from '../tasks/session-tasks';
 import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
@@ -47,7 +43,6 @@ import { AskAgain } from './ask-again';
 import { Composer } from './composer';
 import { RestsUnseen } from './rests-unseen';
 import { sessionDraft } from './session-draft';
-import { useIsHeadRoomy } from './session-head';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
@@ -73,7 +68,6 @@ type LoadedSessionProps = { readonly session: AgentSession; readonly from: numbe
 
 function LoadedSession({ session, from }: LoadedSessionProps) {
   const computers = useComputers();
-  const isRoomy = useIsHeadRoomy();
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);
   const isOff = computer?.connected === false;
@@ -107,13 +101,6 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                         computer={name}
                         standstill={standstill}
                         now={now}
-                      />
-                      {isRoomy ? null : <ProjectLine session={session} />}
-                      <SessionGoal session={session} />
-                      <SessionLoops session={session} />
-                      <SessionTasks
-                        tasks={session.tasks}
-                        rests={session.state !== 'working' || session.continues !== undefined}
                       />
                       <Conversation>
                         <QuoteInto draftName={sessionDraft(session.id)}>

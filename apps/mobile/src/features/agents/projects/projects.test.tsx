@@ -11,6 +11,7 @@ import { createGate } from '@/testing/gate';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openDetails } from '../testing/open-details';
 import { openPart } from '../testing/open-part';
 
 import { withoutMarks } from './project-words';
@@ -131,6 +132,7 @@ test('the page of a project shows the manager, the workers, the computers and th
   expect(screen.getByText(/^1 agent, last at work .+ ago \/code\/shop$/)).toBeOnTheScreen();
   await press(/^Faster search/);
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${search.id}`));
+  await openDetails();
   expect(await button('About the project. Worker of shop')).toBeOnTheScreen();
 });
 
@@ -367,6 +369,7 @@ test('an agent keeps the place of its project until that is here', async () => {
     return project;
   });
   await agents.open(`/agents/${manager.id}`);
+  await openDetails();
   expect(await screen.findByLabelText('Loading the project…')).toBeBusy();
   gate.open();
   expect(await button(/^About the project. Manager of shop/)).toBeOnTheScreen();

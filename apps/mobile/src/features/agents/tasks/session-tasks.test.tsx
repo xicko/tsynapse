@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { StateRing } from '@tsynapse/ui';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openDetails } from '../testing/open-details';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -23,6 +24,7 @@ const button = (name: string) => screen.findByRole('button', { name });
 test('the tasks of an agent are one line that opens to the whole list', async () => {
   const session = agents.session({ tasks });
   await agents.open(`/agents/${session.id}`);
+  await openDetails();
   fireEvent.press(await button('Show the tasks. 1 of 3 done. Fix the cart'));
   for (const label of ['Done: Look around', 'Now: Fix the cart', 'Later: Run the tests']) {
     expect(await screen.findByLabelText(label)).toBeOnTheScreen();
@@ -34,6 +36,7 @@ test('the tasks of an agent are one line that opens to the whole list', async ()
 test('a task that is done gets its check in place, and nothing turns after the turn', async () => {
   const session = agents.session({ tasks });
   await agents.open(`/agents/${session.id}`);
+  await openDetails();
   fireEvent.press(await button('Show the tasks. 1 of 3 done. Fix the cart'));
   await hub.connect();
   const ring = screen
@@ -44,12 +47,13 @@ test('a task that is done gets its check in place, and nothing turns after the t
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   expect(await screen.findByLabelText('Done: Fix the cart')).toBeOnTheScreen();
   expect(ring?.props).toMatchObject({ state: 'done', rests: true });
-  expect(screen.getByText('3 of 3 done')).toBeOnTheScreen();
+  await button('Hide the tasks. 3 of 3 done');
 });
 
 test('nothing turns while the agent waits for the end of a usage limit', async () => {
   const session = agents.session({ tasks, continues: 'limit' });
   await agents.open(`/agents/${session.id}`);
+  await openDetails();
   fireEvent.press(await button('Show the tasks. 1 of 3 done. Fix the cart'));
   await screen.findByLabelText('Now: Fix the cart');
   const rings = screen.UNSAFE_getAllByType(StateRing).map(({ props }) => props);
@@ -61,6 +65,7 @@ test('nothing turns while the agent waits for the end of a usage limit', async (
 test('the line follows the agent and leaves with the list', async () => {
   const session = agents.session({ tasks });
   await agents.open(`/agents/${session.id}`);
+  await openDetails();
   await button('Show the tasks. 1 of 3 done. Fix the cart');
   await hub.connect();
   const announce = () =>

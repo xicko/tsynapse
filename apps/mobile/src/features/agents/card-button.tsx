@@ -6,23 +6,13 @@ type CardButtonProps = {
   readonly label: string;
   readonly described?: { readonly ids: string; readonly words: string };
   readonly onPress: ((event: unknown) => void) | undefined;
-  readonly urgent?: boolean;
   readonly shown?: boolean | undefined;
   readonly menu?: { readonly title: string; readonly items: readonly MenuItem[] };
   readonly children: ReactNode;
 };
 
-export function CardButton({
-  label,
-  described,
-  onPress,
-  urgent = false,
-  shown,
-  menu,
-  children,
-}: CardButtonProps) {
-  const usual = urgent ? '$warningBorder' : '$borderCard';
-  const borderColor = shown ? '$accentBorder' : usual;
+export function CardButton({ label, described, onPress, shown, menu, children }: CardButtonProps) {
+  const borderColor = shown ? '$accentBorder' : '$borderCard';
   return (
     <Button
       aria-label={label}

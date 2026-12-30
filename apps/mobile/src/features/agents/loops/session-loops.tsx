@@ -99,7 +99,6 @@ type SessionLoopsProps = { readonly session: Pick<AgentSession, 'id' | 'loops'> 
 export function SessionLoops({ session: { id, loops = [] } }: SessionLoopsProps) {
   return (
     <HeadPart
-      name="loops"
       isThere={loops.length > 0}
       bar={(open, onToggle) => (
         <LoopsBar sessionId={id} loops={loops} open={open} onToggle={onToggle} />

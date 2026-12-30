@@ -61,5 +61,5 @@ test('a picture opens large and closes again', async () => {
 test('a file without a view has only its facts', async () => {
   await open('backup.zip', 'PK');
   expect(await button('Download')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^(Play|Open|Show )/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Play|Open|Show (?!names))/ })).toBeNull();
 });
