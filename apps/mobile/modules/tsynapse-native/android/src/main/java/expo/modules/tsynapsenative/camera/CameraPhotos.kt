@@ -114,6 +114,8 @@ internal class CameraPhotos(
   private fun describe(plan: CameraPlan, access: PhotoAccess): Map<String, Any?> {
     val waiting = waitingFor(plan)?.size ?: 0
     val sent = memory.sentTo(plan.computer)
+    val obstacle = obstacleOf(plan, access, waiting)
+    if (waiting > 0 && obstacle == null) watch.sendPhotos(plan.choice.onlyCharging)
     return mapOf(
       "computer" to mapOf("id" to plan.computer.id, "name" to plan.computer.name),
       "folder" to plan.choice.folder,
@@ -122,7 +124,7 @@ internal class CameraPhotos(
       "sent" to sent.count,
       "lastSentAt" to sent.lastAt?.toDouble(),
       "waiting" to waiting,
-      "obstacle" to obstacleOf(plan, access, waiting)?.copy(waiting = waiting)?.toMap(),
+      "obstacle" to obstacle?.copy(waiting = waiting)?.toMap(),
     )
   }
 
@@ -131,7 +133,7 @@ internal class CameraPhotos(
     waiting == 0 -> null
     phone.isMetered() -> Obstacle(Reason.WIFI)
     plan.choice.onlyCharging && !phone.isCharging() -> Obstacle(Reason.CHARGER)
-    else -> memory.obstacle
+    else -> memory.obstacle?.takeUnless { it.reason == Reason.NO_ACCESS }
   }
 
   private inner class Order(private val plan: CameraPlan) : ShelfOrder {

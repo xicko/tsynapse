@@ -291,6 +291,10 @@ class CameraPhotosTest {
     assertTrue(send())
     assertEquals("no-access", obstacle()?.get("reason"))
     assertEquals(0, introduced())
+    watch.calls.clear()
+    access = PhotoAccess.ALL
+    assertNull(obstacle())
+    assertEquals(listOf("send"), watch.calls)
   }
 
   @Test

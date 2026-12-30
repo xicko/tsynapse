@@ -134,7 +134,6 @@ export function CameraSection({ camera }: { readonly camera: CameraPhotos }) {
       <Group>
         <SwitchRow
           label={t`Copy photos and videos`}
-          icon="camera"
           hint={t`To ${{ computer: target.name }}, only on Wi-Fi`}
           value={plan !== null}
           saving={isPending}
