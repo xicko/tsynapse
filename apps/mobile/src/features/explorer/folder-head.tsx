@@ -130,7 +130,7 @@ export function FolderBar({
                 ? [chosen.label, plural(total, { one: '# item', other: '# items' })].join(' · ')
                 : chosen.label}
             </Button>
-            <XStack flex={1} justify="flex-end">
+            <XStack grow={1} shrink={0} justify="flex-end">
               <IconButton
                 label={searches ? t`Close the search` : t`Search in this folder`}
                 icon={Search}
