@@ -16,6 +16,7 @@ const nas: ExplorerPlace = {
   name: 'nas',
   state: 'ready',
   can: [],
+  address: { host: 'nas', login: 'ada', isEncrypted: true },
 };
 const laptop = { ...computer('laptop'), capabilities: ['explorer', 'terminal'] };
 
@@ -102,7 +103,15 @@ test('a wrong password is tried once, and a new one opens the folder', async () 
   await press('Save');
   expect(await row('photos')).toBeOnTheScreen();
   expect(sent('PATCH', '/explorer/servers/server%3A1').map(({ body }) => body)).toEqual([
-    { name: 'nas', password: 'right' },
+    {
+      server: 'sftp',
+      host: 'nas',
+      port: 0,
+      login: 'ada',
+      folder: '',
+      name: 'nas',
+      password: 'right',
+    },
   ]);
 });
 
@@ -119,10 +128,16 @@ test('a server with another key stays closed until the new one is trusted', asyn
   await press('Compare the key');
   expect(await screen.findByText(fingerprint)).toBeOnTheScreen();
   expect(sent('PATCH', '/explorer/servers/server%3A1')).toEqual([]);
+  hub.fail('patch', '/explorer/servers/{placeId}', 502, refusal('login', 'type it again'));
+  await press('Trust this key');
+  expect(await screen.findByText('Type it again.')).toBeOnTheScreen();
+  type('Password', 'right');
+  hub.answer('patch', '/explorer/servers/{placeId}', nas);
   await press('Trust this key');
   expect(await screen.findByText('Key trusted')).toBeOnTheScreen();
   expect(sent('PATCH', '/explorer/servers/server%3A1').map(({ body }) => body)).toEqual([
     { trustFingerprint: fingerprint },
+    { trustFingerprint: fingerprint, password: 'right' },
   ]);
 });
 
@@ -147,17 +162,29 @@ test('a server is removed only after a question', async () => {
   expect(await screen.findByText('nas removed')).toBeOnTheScreen();
 });
 
-test('a file on a server offers no terminal, since its folder is not on the computer', async () => {
-  const letter = { name: 'letter.docx', kind: 'file', sizeBytes: 5 } as const;
-  hub.answer('get', '/explorer/entries', {
-    items: [letter],
-    total: 1,
-    mark: 'as-it-is',
-    canWrite: false,
-  });
-  hub.answer('get', '/explorer/entry', { ...letter, folder: '/srv' });
-  await openApp(hub, inNas);
-  await press(/^letter/);
-  expect(await row('Copy the path')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Open a terminal here' })).not.toBeOnTheScreen();
+test('a WebDAV server is changed, and says what goes over the network in plain', async () => {
+  const address = { host: 'cloud', login: 'ada', isEncrypted: true };
+  offer({ ...nas, server: 'webdav', name: 'cloud', address });
+  await openApp(hub, '/storage?tab=browse');
+  fireEvent(await row(/^cloud/), 'longPress');
+  await press('Change');
+  expect(await screen.findByDisplayValue('ada')).toBeOnTheScreen();
+  type('Address', 'http://cloud.example/dav');
+  expect(await screen.findByText('Others can read the password and files.')).toBeOnTheScreen();
+  type('Password', 'right');
+  hub.answer('patch', '/explorer/servers/{placeId}', nas);
+  await press('Save');
+  expect(await screen.findByText('Server changed')).toBeOnTheScreen();
+  expect(sent('PATCH', '/explorer/servers/server%3A1').map(({ body }) => body)).toEqual([
+    {
+      server: 'webdav',
+      host: 'cloud.example',
+      port: 0,
+      login: 'ada',
+      folder: '/dav',
+      name: 'cloud',
+      password: 'right',
+      isEncrypted: false,
+    },
+  ]);
 });

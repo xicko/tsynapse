@@ -10,14 +10,8 @@ import { useSheetForm } from '@/components/use-sheet-form';
 import { readAgain, useExplorerOf } from './explorer-queries';
 import { nameOfPlace } from './place-words';
 import type { Place, ServerCheck, Servers } from './provider';
-import { changeOf, newServer, wishOf, type ServerDraft } from './server-draft';
-import {
-  LoginFields,
-  NameField,
-  NewServerFields,
-  type FieldOfServer,
-  type FieldsProps,
-} from './server-fields';
+import { changeOf, draftOf, newServer, wishOf, type ServerDraft } from './server-draft';
+import { ServerFields, type FieldOfServer } from './server-fields';
 import { ServerKey } from './server-key';
 import { codeOf, toldAtTheServer } from './troubles';
 
@@ -34,15 +28,6 @@ declare module '@tsynapse/ui/sheets' {
 
 const fields = ['folder', 'host', 'login', 'name', 'password', 'port'] as const;
 
-function KnownServerFields(props: FieldsProps) {
-  return (
-    <>
-      <NameField {...props} />
-      <LoginFields {...props} hint={t`What you leave empty stays as it is.`} />
-    </>
-  );
-}
-
 type FormProps = {
   readonly deviceId: string;
   readonly place: Place | undefined;
@@ -51,7 +36,7 @@ type FormProps = {
 
 function ServerForm({ deviceId, place, servers }: FormProps) {
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<ServerDraft>({ ...newServer, name: place?.name ?? '' });
+  const [draft, setDraft] = useState<ServerDraft>(place ? draftOf(place) : newServer);
   const [check, setCheck] = useState<ServerCheck>();
   const [trusted, setTrusted] = useState<string>();
   const form = useSheetForm<FieldOfServer>({
@@ -80,7 +65,7 @@ function ServerForm({ deviceId, place, servers }: FormProps) {
     }
   };
   const save = (trustFingerprint = trusted) => {
-    if (!place && draft.address.trim() === '') {
+    if (draft.address.trim() === '') {
       form.report({ host: t`Enter an address.` });
       return;
     }
@@ -99,7 +84,7 @@ function ServerForm({ deviceId, place, servers }: FormProps) {
   if (check) {
     return (
       <>
-        <ServerKey check={check} />
+        <ServerKey check={check} server={draft.kind} />
         <FormButtons
           submitLabel={t`Trust this key`}
           icon="agree"
@@ -110,10 +95,9 @@ function ServerForm({ deviceId, place, servers }: FormProps) {
       </>
     );
   }
-  const Fields = place ? KnownServerFields : NewServerFields;
   return (
     <>
-      <Fields draft={draft} problems={form.problems} onChange={change} />
+      <ServerFields isNew={!place} draft={draft} problems={form.problems} onChange={change} />
       <FormButtons
         submitLabel={place ? t`Save` : t`Add`}
         icon={place ? 'agree' : 'add'}

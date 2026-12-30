@@ -1,28 +1,35 @@
 import { t } from '@lingui/core/macro';
-import { ChoiceGroup, TextField } from '@tsynapse/ui';
+import { ChoiceGroup, Group, SwitchRow, TextField } from '@tsynapse/ui';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { Fold } from '@tsynapse/ui/show/fold';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { kindIn, type ServerDraft, type ServerKind } from './server-draft';
+import { choosesEncryption, namedIn, type ServerDraft, type ServerKind } from './server-draft';
 
 export type FieldOfServer = 'folder' | 'host' | 'login' | 'name' | 'password' | 'port';
 
 const kinds = [
   { value: 'smb', label: 'SMB' },
   { value: 'sftp', label: 'SFTP' },
-] as const satisfies readonly { readonly value: ServerKind; readonly label: string }[];
+  { value: 'webdav', label: t`WebDAV` },
+  { value: 'ftp', label: 'FTP' },
+] satisfies readonly { readonly value: ServerKind; readonly label: string }[];
 
 const isFor: Readonly<Record<ServerKind, string>> = {
   smb: t`For a NAS and shared folders of Windows.`,
   sftp: t`For every server with SSH.`,
+  webdav: t`For Nextcloud and many drives on the internet.`,
+  ftp: t`For older servers.`,
 };
 
+const asAGuest = t`Without a user name you are a guest.`;
 const withoutPassword: Readonly<Record<ServerKind, string>> = {
-  smb: t`Without a user name you are a guest.`,
+  smb: asAGuest,
   sftp: t`Without a password, the SSH keys of the computer count.`,
+  webdav: asAGuest,
+  ftp: asAGuest,
 };
 
 const highestPort = 65_535;
@@ -34,9 +41,9 @@ export type FieldsProps = {
   readonly onChange: (part: Partial<ServerDraft>, ...fields: readonly FieldOfServer[]) => void;
 };
 
-type LoginProps = FieldsProps & { readonly hint?: string | undefined };
+type LoginProps = FieldsProps & { readonly hint: string };
 
-export function LoginFields({ draft, problems, onChange, hint }: LoginProps) {
+function LoginFields({ draft, problems, onChange, hint }: LoginProps) {
   return (
     <>
       <TextField
@@ -60,7 +67,7 @@ export function LoginFields({ draft, problems, onChange, hint }: LoginProps) {
   );
 }
 
-export function NameField({ draft, problems, onChange }: FieldsProps) {
+function NameField({ draft, problems, onChange }: FieldsProps) {
   return (
     <TextField
       label={t`Name`}
@@ -73,9 +80,25 @@ export function NameField({ draft, problems, onChange }: FieldsProps) {
   );
 }
 
-export function NewServerFields(props: FieldsProps) {
+function Encryption({ draft: { isEncrypted }, onChange }: FieldsProps) {
+  return (
+    <Group>
+      <SwitchRow
+        label={t`Encrypted`}
+        icon="keys"
+        hint={isEncrypted ? undefined : t`Others can read the password and files.`}
+        value={isEncrypted}
+        onChange={(next) => onChange({ isEncrypted: next }, 'host', 'password')}
+      />
+    </Group>
+  );
+}
+
+type ServerFieldsProps = FieldsProps & { readonly isNew: boolean };
+
+export function ServerFields({ isNew, ...props }: ServerFieldsProps) {
   const { draft, problems, onChange } = props;
-  const [wantsMore, setWantsMore] = useState(false);
+  const [wantsMore, setWantsMore] = useState(!isNew);
   const isWrongBelow = [problems.folder, problems.port, problems.name].some(Boolean);
   return (
     <>
@@ -95,11 +118,14 @@ export function NewServerFields(props: FieldsProps) {
         error={problems.host}
         maxLength={1_000}
         onChangeText={(address) => {
-          const kind = kindIn(address);
-          onChange({ address, ...(kind ? { kind } : {}) }, 'host');
+          onChange({ address, ...namedIn(address) }, 'host');
         }}
       />
-      <LoginFields {...props} hint={withoutPassword[draft.kind]} />
+      <LoginFields
+        {...props}
+        hint={isNew ? withoutPassword[draft.kind] : t`Leave it empty to keep the password.`}
+      />
+      {choosesEncryption(draft.kind) ? <Encryption {...props} /> : null}
       <Fold head={t`More`} open={wantsMore || isWrongBelow} onToggle={setWantsMore}>
         <YStack gap="$4">
           <NumberField

@@ -1,6 +1,6 @@
-import type { ServerWish } from './provider';
+import type { Place, ServerWish } from './provider';
 
-export type ServerKind = 'smb' | 'sftp';
+export type ServerKind = NonNullable<Place['server']>;
 
 export type ServerDraft = {
   readonly kind: ServerKind;
@@ -10,6 +10,7 @@ export type ServerDraft = {
   readonly port: number | undefined;
   readonly folder: string;
   readonly name: string;
+  readonly isEncrypted: boolean;
 };
 
 export const newServer: ServerDraft = {
@@ -20,7 +21,23 @@ export const newServer: ServerDraft = {
   port: undefined,
   folder: '',
   name: '',
+  isEncrypted: true,
 };
+
+export function draftOf({ server = 'smb', name = '', address }: Place): ServerDraft {
+  return {
+    kind: server,
+    address: address?.host ?? '',
+    login: address?.login ?? '',
+    password: '',
+    port: address?.port,
+    folder: address?.folder ?? '',
+    name,
+    isEncrypted: address?.isEncrypted ?? true,
+  };
+}
+
+export const choosesEncryption = (kind: ServerKind): boolean => kind === 'ftp' || kind === 'webdav';
 
 type Address = {
   readonly host: string;
@@ -33,10 +50,24 @@ const written = /^(?:[a-z]+:)?\/\/|^/i;
 const inParts =
   /^(?:(?<login>[^@/]*)@)?(?<host>\[[^\]]*\]|[^:/]*)(?::(?<port>\d+))?(?<folder>\/.*)?$/;
 
-export function kindIn(address: string): ServerKind | undefined {
+type Named = Pick<ServerDraft, 'kind'> & Partial<Pick<ServerDraft, 'isEncrypted'>>;
+
+const named: Readonly<Record<string, Named>> = {
+  smb: { kind: 'smb' },
+  sftp: { kind: 'sftp' },
+  ftp: { kind: 'ftp' },
+  ftps: { kind: 'ftp', isEncrypted: true },
+  http: { kind: 'webdav', isEncrypted: false },
+  https: { kind: 'webdav', isEncrypted: true },
+  dav: { kind: 'webdav', isEncrypted: false },
+  davs: { kind: 'webdav', isEncrypted: true },
+};
+
+export function namedIn(address: string): Named | undefined {
   const typed = address.trim().toLowerCase();
-  if (typed.startsWith('sftp://')) return 'sftp';
-  return typed.startsWith('smb://') || typed.startsWith('\\\\') ? 'smb' : undefined;
+  if (typed.startsWith('\\\\')) return named['smb'];
+  const [, word = ''] = /^([a-z]+):\/\//.exec(typed) ?? [];
+  return named[word];
 }
 
 export function addressIn(typed: string): Address {
@@ -55,6 +86,9 @@ export function addressIn(typed: string): Address {
 const given = (part: Readonly<Record<string, string>>) =>
   Object.fromEntries(Object.entries(part).filter(([, text]) => text !== ''));
 
+const encryptionOf = ({ kind, isEncrypted }: ServerDraft) =>
+  choosesEncryption(kind) ? { isEncrypted } : {};
+
 export function wishOf(draft: ServerDraft): ServerWish {
   const { kind, address, port, password } = draft;
   const [login, folder, name] = [draft.login.trim(), draft.folder.trim(), draft.name.trim()];
@@ -63,8 +97,14 @@ export function wishOf(draft: ServerDraft): ServerWish {
     ...addressIn(address),
     ...(port === undefined ? {} : { port }),
     ...given({ login, password, folder, name }),
+    ...encryptionOf(draft),
   };
 }
 
-export const changeOf = ({ login, password, name }: ServerDraft): ServerWish =>
-  given({ login: login.trim(), password, name: name.trim() });
+export const changeOf = (draft: ServerDraft): ServerWish => ({
+  login: '',
+  folder: '',
+  port: 0,
+  name: '',
+  ...wishOf(draft),
+});

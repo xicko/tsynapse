@@ -1,4 +1,4 @@
-import { addressIn, kindIn, newServer, wishOf } from './server-draft';
+import { addressIn, changeOf, draftOf, namedIn, newServer, wishOf } from './server-draft';
 
 test.each([
   ['nas', { host: 'nas' }],
@@ -17,7 +17,22 @@ test.each([
 });
 
 test('an address can name the kind', () => {
-  expect(['sftp://nas', '\\\\nas\\photos', 'nas'].map(kindIn)).toEqual(['sftp', 'smb', undefined]);
+  const typed = [
+    'sftp://nas',
+    '\\\\nas\\photos',
+    'HTTPS://nas/dav',
+    'http://nas',
+    'ftp://nas',
+    'nas',
+  ];
+  expect(typed.map(namedIn)).toEqual([
+    { kind: 'sftp' },
+    { kind: 'smb' },
+    { kind: 'webdav', isEncrypted: true },
+    { kind: 'webdav', isEncrypted: false },
+    { kind: 'ftp' },
+    undefined,
+  ]);
 });
 
 test('what was typed in its own field counts more than the address', () => {
@@ -28,5 +43,26 @@ test('what was typed in its own field counts more than the address', () => {
     login: 'bob',
     port: 23,
     folder: '/srv',
+  });
+});
+
+test('a stored server fills the form, and what was emptied is taken away', () => {
+  const draft = draftOf({
+    id: 'server:1',
+    kind: 'server',
+    server: 'ftp',
+    name: 'attic',
+    state: 'ready',
+    can: [],
+    address: { host: '2001:db8::7', port: 2121, login: 'ada', folder: '/srv', isEncrypted: false },
+  });
+  expect(changeOf({ ...draft, login: '', port: undefined, folder: '' })).toEqual({
+    server: 'ftp',
+    host: '2001:db8::7',
+    port: 0,
+    login: '',
+    folder: '',
+    name: 'attic',
+    isEncrypted: false,
   });
 });

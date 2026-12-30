@@ -7655,6 +7655,11 @@ msgstr "Засах: {name}, {when}"
 msgid "Effort"
 msgstr "Чармайлт"
 
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Encrypted"
+msgstr "Шифрлэсэн"
+
 #: apps/mobile/src/features/agents/sessions/use-ending-agent.ts
 #: apps/mobile/src/features/devices/running/end-program.ts
 msgid "End"
@@ -8335,7 +8340,17 @@ msgstr "Жишээ нь: утас тань гэртээ ирэхэд компь�
 msgid "For failed checks and comments"
 msgstr "Амжилтгүй шалгалт, сэтгэгдэлд"
 
-#: apps/mobile/src/features/rules/trigger-fields.tsx
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "For Nextcloud and many drives on the internet."
+msgstr "Nextcloud болон интернэт дэх олон хадгалах сангад."
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "For older servers."
+msgstr "Хуучин серверүүдэд."
+
+#: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "For one app only, start from one of its notifications."
 msgstr "Зөвхөн нэг аппад хамааруулах бол түүний мэдэгдлээс эхэлнэ үү."
 
@@ -10516,6 +10531,11 @@ msgstr "Гарах"
 #: apps/mobile/src/features/page-view/reply-strip.tsx
 msgid "Leave it"
 msgstr "Орхих"
+
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Leave it empty to keep the password."
+msgstr "Нууц үгийг хэвээр үлдээх бол хоосон орхино уу."
 
 #: apps/mobile/src/features/agents/organize/session-name-sheet.tsx
 msgid "Leave it empty, and the name says what the worker does now."
@@ -14439,6 +14459,11 @@ msgstr "Бусад хүн"
 msgid "Other places"
 msgstr "Бусад байршил"
 
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
+msgid "Others can read the password and files."
+msgstr "Бусад хүн нууц үг, файлыг унших боломжтой."
+
 #: apps/mobile/src/features/services/setup/first-steps.ts
 msgid "Otherwise Android delays everything until you pick up the phone."
 msgstr "Үгүй бол таныг утсаа авах хүртэл Android бүх мэдэгдлийг хүлээлгэнэ."
@@ -14568,6 +14593,8 @@ msgid "Passed"
 msgstr "Амжилттай"
 
 #: apps/mobile/src/features/explorer/server-fields.tsx
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
 msgid "Password"
 msgstr "Нууц үг"
 
@@ -18465,6 +18492,11 @@ msgstr "Хөтөч зургийг хадгалж чадахгүй байна."
 msgid "The bubble was not removed"
 msgstr "Бөмбөлгийг хасаж чадсангүй"
 
+#: apps/mobile/src/features/explorer/server-key.tsx
+#, fuzzy
+msgid "The certificate that the server shows"
+msgstr "Серверийн харуулж буй сертификат"
+
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 msgid "the changes"
 msgstr "өөрчлөлтүүд"
@@ -21321,6 +21353,11 @@ msgstr "Терминалд “{command}” гэж бичих"
 msgid "Type a part of the name"
 msgstr "Нэрийн хэсгийг бичнэ үү"
 
+#: apps/mobile/src/features/explorer/server-key-sheet.tsx
+#, fuzzy
+msgid "Type it again. The computer sends it to no new key by itself."
+msgstr "Дахин бичнэ үү. Компьютер нууц үгийг шинэ түлхүүр рүү өөрөө илгээхгүй."
+
 #: apps/mobile/src/features/clipboard/clip-composer.tsx
 msgid "Type or paste a text for your devices"
 msgstr "Текст бичих эсвэл буулгах"
@@ -22509,6 +22546,8 @@ msgid "Watch the hub"
 msgstr "Хабыг ажиглах"
 
 #: apps/mobile/src/features/explorer/place-words.ts
+#: apps/mobile/src/features/explorer/server-fields.tsx
+#, fuzzy
 msgid "WebDAV"
 msgstr "WebDAV"
 
@@ -22819,10 +22858,6 @@ msgstr "Таны хуулсан зүйл энд нэг өдөр байна."
 #: apps/mobile/src/features/panel/copied-part.web.tsx
 msgid "What you copy on a computer goes to all your devices."
 msgstr "Компьютер дээр хуулсан зүйл тань бүх төхөөрөмж рүү тань очно."
-
-#: apps/mobile/src/features/explorer/server-sheet.tsx
-msgid "What you leave empty stays as it is."
-msgstr "Хоосон үлдээсэн нь хэвээр үлдэнэ."
 
 #: apps/mobile/src/features/remote/screen/screen-notice.tsx
 msgid "What you press now is not sent."
