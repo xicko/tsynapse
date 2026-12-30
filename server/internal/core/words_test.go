@@ -15,7 +15,7 @@ import (
 
 var (
 	oldNames = regexp.MustCompile(`(?i)\bnodes?\b|\btsyn\b`)
-	stillSo  = regexp.MustCompile(`\btsyn (heavy|send)\b|\bnode-versions\b|macOS .*\btsyn\b`)
+	stillSo  = regexp.MustCompile(`\btsyn (heavy|send)\b|\bnode-versions\b|macOS .*\btsyn\b|\bNode\.js\b`)
 
 	readElsewhere = []string{"commandline", "install", "linkcontract", "node/bell"}
 	writtenToALog = []string{"Debug", "Error", "Info", "Warn", "report"}
