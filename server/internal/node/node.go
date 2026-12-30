@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/logins"
 	"github.com/xicko/tsynapse/server/internal/node/lookout"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
+	"github.com/xicko/tsynapse/server/internal/node/onlookers"
 	"github.com/xicko/tsynapse/server/internal/node/room"
 	"github.com/xicko/tsynapse/server/internal/node/vitals"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -43,6 +44,7 @@ type Node struct {
 	about   func() nodelink.Machine
 	disks   *room.Watcher
 	logins  *logins.Keeper
+	views   *onlookers.Keeper
 	before  *comeback.Keeper
 	vitals  *vitals.Meter
 	lookout *lookout.Keeper
@@ -78,6 +80,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		disks:    room.New(),
 		logins:   logins.New(logger),
+		views:    onlookers.New(logger),
 		before:   comeback.New(settings.StateDir, logger),
 		vitals:   vitals.New(logger),
 		logger:   logger,
@@ -161,6 +164,7 @@ func (n *Node) Run(ctx context.Context) error {
 	n.begin()
 	var watching sync.WaitGroup
 	watching.Go(func() { n.logins.Run(ctx) })
+	watching.Go(func() { n.views.Run(ctx) })
 	watching.Go(func() { n.lookout.Run(ctx) })
 	watching.Go(func() { n.before.Run(ctx) })
 	watching.Go(func() {
@@ -230,6 +234,7 @@ func (n *Node) connect(ctx context.Context) error {
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}
 	seen := &loginReports{hub: reached, logins: n.logins, greeted: make(chan struct{}), logger: n.logger}
+	views := &viewReports{hub: reached, views: n.views, greeted: make(chan struct{}), logger: n.logger}
 	away := &awayReports{hub: reached, lookout: n.lookout, greeted: make(chan struct{})}
 	missing := &missingReports{hub: reached, keeper: n.before, greeted: make(chan struct{}), logger: n.logger}
 
@@ -243,12 +248,13 @@ func (n *Node) connect(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen, missing: missing, away: away}
+		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen, views: views, missing: missing, away: away}
 		return announced.keep(ctx)
 	})
 	group.Go(func() error { return reports.keep(ctx) })
 	group.Go(func() error { return disks.keep(ctx) })
 	group.Go(func() error { return seen.keep(ctx) })
+	group.Go(func() error { return views.keep(ctx) })
 	group.Go(func() error { return away.keep(ctx) })
 	group.Go(func() error { return missing.keep(ctx) })
 	defer reports.end()

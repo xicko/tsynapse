@@ -8708,6 +8708,65 @@
         ],
         "type": "object"
       },
+      "ScreenView": {
+        "additionalProperties": true,
+        "properties": {
+          "beganBefore": {
+            "type": "boolean"
+          },
+          "from": {
+            "format": "ip",
+            "type": "string"
+          },
+          "onlyWatches": {
+            "type": "boolean"
+          },
+          "phone": {
+            "items": {
+              "format": "ip",
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "way": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "way",
+          "since"
+        ],
+        "type": "object"
+      },
+      "ScreenViews": {
+        "additionalProperties": true,
+        "properties": {
+          "sees": {
+            "type": "boolean"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/ScreenView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "views",
+          "sees"
+        ],
+        "type": "object"
+      },
       "Statement": {
         "additionalProperties": true,
         "properties": {
@@ -14658,6 +14717,32 @@
         }
       }
     },
+    "/node.screenViews": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenViews"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/node.trust": {
       "post": {
         "requestBody": {
@@ -15807,6 +15892,7 @@
                   "rebase",
                   "refused",
                   "remote",
+                  "remote-desktop",
                   "removed",
                   "replace_left_for_owner",
                   "repository",
@@ -15819,7 +15905,9 @@
                   "room",
                   "run_command",
                   "running",
+                  "scrcpy",
                   "screen",
+                  "screen-sharing",
                   "screenshot",
                   "secret",
                   "send_file",
@@ -15868,6 +15956,7 @@
                   "unreachable",
                   "unreadable",
                   "updating",
+                  "vnc",
                   "wait_for_workers",
                   "waiting",
                   "wake",

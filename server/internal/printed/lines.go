@@ -1,6 +1,4 @@
-//go:build linux || darwin
-
-package logins
+package printed
 
 import (
 	"bufio"
@@ -9,8 +7,6 @@ import (
 	"os/exec"
 	"strings"
 	"time"
-
-	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 const (
@@ -18,9 +14,9 @@ const (
 	mostPatience = time.Second
 )
 
-func eachLine(ctx context.Context, command *exec.Cmd, each func(line []byte)) error {
+func EachLine(ctx context.Context, command *exec.Cmd, each func(line []byte)) error {
 	command.WaitDelay = mostPatience
-	complaint := &printed.Ends{}
+	complaint := &Ends{}
 	command.Stderr = complaint
 	output, err := command.StdoutPipe()
 	if err != nil {

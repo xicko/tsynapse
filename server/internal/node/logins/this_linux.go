@@ -5,6 +5,8 @@ import (
 	"os/exec"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/xicko/tsynapse/server/internal/printed"
 )
 
 func thisComputer() ([]sessions, reader) {
@@ -15,5 +17,5 @@ func thisComputer() ([]sessions, reader) {
 func readJournal(ctx context.Context, arguments []string, each func(line []byte)) error {
 	command := exec.CommandContext(ctx, "journalctl")
 	command.Args = append(command.Args, arguments...)
-	return eachLine(ctx, command, each)
+	return printed.EachLine(ctx, command, each)
 }

@@ -41,8 +41,10 @@ var methods = map[string]method{
 	nodelink.MethodUpdate:  call(nodelink.Update{}, nothing{}),
 	nodelink.MethodDisks:   call(nodelink.Disks{}, nothing{}),
 	nodelink.MethodLogins:  call(nodelink.Logins{}, nothing{}),
-	nodelink.MethodNotBack: call(nodelink.NotBack{}, nothing{}),
-	nodelink.MethodVitals:  call(nodelink.VitalsRequest{}, nodelink.Vitals{}),
+
+	nodelink.MethodScreenViews: call(nodelink.ScreenViews{}, nothing{}),
+	nodelink.MethodNotBack:     call(nodelink.NotBack{}, nothing{}),
+	nodelink.MethodVitals:      call(nodelink.VitalsRequest{}, nodelink.Vitals{}),
 
 	nodelink.MethodLookout:     call(nodelink.Lookout{}, nothing{}),
 	nodelink.MethodLookoutTold: call(nodelink.LookoutTold{}, nothing{}),
