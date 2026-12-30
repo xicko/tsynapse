@@ -64,7 +64,7 @@ test('the owner is asked, and a yes goes to the hub with the model', async () =>
   expect(button('Try again')).toBeEnabled();
   expect(button('Wait')).toBeEnabled();
   expect(hub.countOf('post', answer)).toBe(0);
-  fireEvent.press(button('Go on with Sonnet'));
+  fireEvent.press(button('Continue with Sonnet'));
   await waitFor(() => expect(sent('POST')).toEqual({ answer: 'switch', model: 'sonnet' }));
   expect(
     await screen.findByRole('button', { name: 'Sonnet instead of Opus 5.6' }),

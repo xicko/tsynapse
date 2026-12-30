@@ -21,6 +21,7 @@ import { QueryView } from '@/queries/query-view';
 
 import {
   commandFor,
+  commandWith,
   type ComputerSystem,
   type InstallCommands,
   itsShell,
@@ -31,7 +32,11 @@ import { LikeAnother } from './like-another';
 import { useInstallCommands } from './nodes-queries';
 import { useExamples } from './use-examples';
 
-type KnownComputer = { readonly system: ComputerSystem; readonly displayName: string };
+type KnownComputer = {
+  readonly system: ComputerSystem;
+  readonly displayName: string;
+  readonly options?: string;
+};
 
 declare module '@tsynapse/ui/sheets' {
   interface Sheets {
@@ -52,20 +57,20 @@ const howTo: Readonly<Record<ComputerSystem, string>> = {
 type CommandProps = {
   readonly commands: InstallCommands;
   readonly known: ComputerSystem | undefined;
+  readonly options: string | undefined;
 };
 
-function Command({ commands, known }: CommandProps) {
+function Command({ commands, known, options }: CommandProps) {
   const { hubUrl } = useHub();
   const [system, setSystem] = useState<ComputerSystem>(known ?? systemOfThisBrowser);
   const [allowsShell, setAllowsShell] = useState(false);
   const [likeId, setLikeId] = useState('');
   const examples = useExamples();
   const like = examples.find(({ id }) => id === likeId);
-  const command = commandFor(
-    commands,
-    system,
-    like?.offered ?? (allowsShell ? itsShell : nothingMore),
-  );
+  const command =
+    options === undefined
+      ? commandFor(commands, system, like?.offered ?? (allowsShell ? itsShell : nothingMore))
+      : commandWith(commands, system, options);
   return (
     <>
       <ChoiceGroup label={t`System`} choices={systems} selected={system} onSelect={setSystem} />
@@ -80,8 +85,10 @@ function Command({ commands, known }: CommandProps) {
         icon={Copy}
         onPress={() => void copyText(command, t`Command`)}
       >{t`Copy the command`}</Button>
-      <LikeAnother examples={examples} chosen={like} onChoose={setLikeId} />
-      <Reveal open={!like} inGap="$4">
+      {options === undefined ? (
+        <LikeAnother examples={examples} chosen={like} onChoose={setLikeId} />
+      ) : null}
+      <Reveal open={!like && options === undefined} inGap="$4">
         <Group>
           <SwitchRow
             label={t`Offer its shell`}
@@ -110,7 +117,9 @@ export function AddComputerSheet({ payload }: SheetProps<'add-computer-sheet'>) 
         failed={t`No command to show`}
         fits="content"
       >
-        {(commands) => <Command commands={commands} known={payload?.system} />}
+        {(commands) => (
+          <Command commands={commands} known={payload?.system} options={payload?.options} />
+        )}
       </QueryView>
     </BottomSheet>
   );

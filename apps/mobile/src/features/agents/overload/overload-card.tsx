@@ -45,7 +45,7 @@ function Asked({ session, provider }: AskedProps) {
       <XStack flexWrap="wrap" gap="$2">
         {other ? (
           <Button {...answer({ answer: 'switch', model: other.id })}>
-            {t`Go on with ${{ otherName }}`}
+            {t`Continue with ${{ otherName }}`}
           </Button>
         ) : null}
         <Button {...answer({ answer: 'again' })}>{t`Try again`}</Button>

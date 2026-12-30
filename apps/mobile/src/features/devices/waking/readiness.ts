@@ -84,6 +84,11 @@ const fixes: Readonly<Record<string, (check: WakeCheck, system: System) => Fix |
     title: t`It wakes only with the power adapter`,
     help: t`Keep the adapter connected, or choose "Always" for "Wake for network access" in the battery settings.`,
   }),
+  login: () => ({
+    title: t`It waits for a login after a restart`,
+    help: t`Tailscale connects it only when somebody logs in there. Run this command on it once to change that.`,
+    command: 'tailscale set --unattended=true',
+  }),
 };
 
 function unknownFix({ name, state }: WakeCheck): Fix {
@@ -105,6 +110,7 @@ const unreadNames: Readonly<Record<string, string>> = {
   'may-wake': t`whether its network card may wake it`,
   'fast-startup': t`Fast Startup`,
   battery: t`what happens on battery`,
+  login: t`whether it waits for a login after a restart`,
 };
 
 export function unreadOf(checks: readonly WakeCheck[]): readonly string[] {

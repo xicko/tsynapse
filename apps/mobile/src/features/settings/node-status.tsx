@@ -5,6 +5,7 @@ import { YStack } from 'tamagui';
 import type { NodeReport, ProgramStatus } from '@/desktop/desktop-shell';
 import { capabilityName, type Lack } from '@/features/nodes/capabilities';
 
+import { awayReason } from './away-reason';
 import { useWithheld } from './use-withheld';
 
 function offers(capabilities: readonly string[], missing: readonly Lack[]): string {
@@ -36,7 +37,7 @@ function describe(status: ProgramStatus, missing: readonly Lack[]): string {
     case 'linked':
       return offers(status.capabilities, missing);
     case 'unlinked':
-      return [t`Not connected, trying again.`, status.reason].join(' ');
+      return [t`Not connected, trying again.`, awayReason(status.reason)].join(' ');
     case 'elsewhere':
       return [connectedBy(status), t`This app takes over when that one stops.`].join(' ');
     case 'stopped': {

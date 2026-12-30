@@ -59,7 +59,14 @@ export function commandFor(
   system: ComputerSystem,
   offered: Offered,
 ): string {
-  const options = optionsFor(offered);
+  return commandWith(commands, system, optionsFor(offered));
+}
+
+export function commandWith(
+  commands: InstallCommands,
+  system: ComputerSystem,
+  options: string,
+): string {
   if (!options) return commands[system];
   if (system === 'unix') return `${commands.unix} -s -- ${options}`;
   return commands.windows.replace(/ \}$/, () => ` ${options} }`);

@@ -111,6 +111,13 @@ test('a MacBook says what happens on battery, and that a shutdown is different',
   expect(screen.getByText(/not after it was shut down/)).toBeOnTheScreen();
 });
 
+test('a Windows computer that waits for a login says so, and with which command it stops', async () => {
+  await openDevice({ os: 'windows', ...read('ready', check('login', 'limited')) });
+  expect(screen.getByText('Ready to wake')).toBeOnTheScreen();
+  expect(screen.getByText('It waits for a login after a restart')).toBeOnTheScreen();
+  expect(screen.getByText('tailscale set --unattended=true')).toBeOnTheScreen();
+});
+
 test.each([
   ['the computer of the hub', { hostsHub: true }],
   ['a phone', { os: 'android' }],

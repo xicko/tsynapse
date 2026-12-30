@@ -14,6 +14,7 @@ import { MirrorNotifications } from './mirror-notifications';
 import { hasProblem, NodeStatusText, StatusText } from './node-status';
 import { PanelShortcut } from './panel-shortcut';
 import { ReceiveFolder } from './receive-folder';
+import { useOfferWithoutLogin } from './without-login';
 
 type DesktopProps = {
   readonly shell: DesktopShell;
@@ -42,6 +43,7 @@ const agentOff = {
 } as const;
 
 function OfThisComputer({ shell, state }: DesktopProps) {
+  useOfferWithoutLogin(state);
   return (
     <>
       <DesktopSwitch
