@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.locked.WaitingLine
 import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.shelves.lookForPictures
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.transfers.Holder
 import kotlinx.coroutines.CancellationException
@@ -49,8 +50,7 @@ internal class BatteryWorker(context: Context, parameters: WorkerParameters) : S
     if (reached) {
       services.deliver()
       services.inbox.look()
-      services.screenshots.look()
-      services.cameraPhotos.look()
+      services.lookForPictures()
       services.neighbours.report()
     }
     return reached

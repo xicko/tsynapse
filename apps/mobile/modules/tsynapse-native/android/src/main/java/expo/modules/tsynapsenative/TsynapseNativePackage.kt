@@ -11,6 +11,7 @@ import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityHandler
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.shelves.MissedPictures
 import expo.modules.tsynapsenative.transfers.ScreenWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ class TsynapseNativePackage : Package {
   private val overlap = ScreenOverlap { application -> InterfaceRestart.of(application).onceTheOldScreenIsClosed() }
 
   override fun createApplicationLifecycleListeners(context: Context): List<ApplicationLifecycleListener> =
-    listOf(SlowWorkInLog(), TextsOfTheSystem(), ScreenWatcher(), HttpOfTheApp())
+    listOf(SlowWorkInLog(), TextsOfTheSystem(), ScreenWatcher(), HttpOfTheApp(), MissedPictures())
 
   override fun createReactActivityLifecycleListeners(activityContext: Context): List<ReactActivityLifecycleListener> =
     listOf(overlap)

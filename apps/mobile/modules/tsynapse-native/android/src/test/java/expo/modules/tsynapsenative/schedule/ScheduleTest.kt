@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.camera.CameraChoice
 import expo.modules.tsynapsenative.camera.PhotoAccess
+import expo.modules.tsynapsenative.shelves.MissedPictures
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.FakeDocuments
 import expo.modules.tsynapsenative.testing.TestHub
@@ -103,6 +104,9 @@ class ScheduleTest {
     WorkManager.getInstance(context).cancelAllWork()
     receive(Intent.ACTION_BOOT_COMPLETED)
     waitUntil("the photos go on after a restart") { active("camera").size == 1 && active("camera-watch").size == 1 }
+    WorkManager.getInstance(context).cancelAllWork()
+    MissedPictures().onCreate(context as Application)
+    waitUntil("a photo is found that came while the app did not run") { active("camera").size == 1 }
     runBlocking { services.cameraPhotos.turnOff() }
     assertTrue(active("camera").isEmpty() && active("camera-watch").isEmpty())
   }
