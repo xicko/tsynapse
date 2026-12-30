@@ -1,4 +1,4 @@
-import { helpersAreDone, jobsAreDone, refusedByPhone } from '../all-pages/rules.mjs';
+import { helpersAreDone, refusedByPhone } from '../all-pages/rules.mjs';
 
 const details = /^Show the details/;
 const moreForAnswer = { last: 'More for this answer' };
@@ -67,7 +67,7 @@ export const sheets = [
   { on: 'folder', button: ['Add', 'Upload files'] },
   { on: 'folder', button: /^plan-of-the-garden/ },
   { on: 'folder', button: 'Choose' },
-  { on: 'folder', button: 'Everything that can be undone', rule: jobsAreDone },
+  { on: 'folder', button: [/^Sorted by /, 'Last changes'] },
   { on: 'left-by-agents', button: /^checkout/ },
   { on: 'messages', menuOf: /^Read this/, button: 'Open on a computer' },
   { on: 'notifications', button: 'Filter' },
@@ -98,6 +98,7 @@ export const sheets = [
 ];
 
 export const onlyOnPhones = {
+  'camera-folder-sheet': 'only the app for Android copies the photos of its camera',
   'everything-sheet': 'needs the key behind the fingerprint of a phone',
   'menu-sheet': 'a browser shows a menu at the place of the press',
   'note-text-sheet': 'in a browser one selects a part of a message where it stands',
