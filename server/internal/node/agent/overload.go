@@ -42,6 +42,12 @@ func (s *session) failOverloaded(reason string) {
 	s.fail(reason)
 }
 
+func (s *session) waitsForItsModel() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.ending == "" && s.isOverloaded && !s.isHalting()
+}
+
 func (s *session) again(ctx context.Context, text string) error {
 	s.taking.Lock()
 	defer s.taking.Unlock()

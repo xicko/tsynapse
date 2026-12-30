@@ -58,6 +58,27 @@ func TestClaudeSaysThatItsModelIsOverloadedWhileItTries(t *testing.T) {
 	}
 }
 
+func TestAnAnswerThatComesTooLateChangesNoModel(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	id := b.start(b.patient(claudeName, folder, "overload\nsay done"))
+	b.waitFor(id, "an overload", isOverload)
+	agenttest.Lift(t, folder)
+	b.waitForState(id, stateIdle)
+	wanted := nodelink.AgentAdjust{SessionID: id, Run: 1, Model: "sonnet", ApprovalPolicy: policyAsk, Again: "settings"}
+	if err := b.call(nodelink.MethodAgentAdjust, wanted, nil); !errors.Is(err, errNotOverloaded) {
+		t.Fatalf("the answer came too late, and the node said %v", err)
+	}
+	b.say(id, "settings")
+	b.waitForMessage(id, "  default")
+	for _, event := range b.hub.received(id) {
+		if event.Settings != nil {
+			t.Fatalf("the model changed all the same: %+v", *event.Settings)
+		}
+	}
+}
+
 func TestAnOverloadedTurnBeginsAgainWithAnotherModel(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

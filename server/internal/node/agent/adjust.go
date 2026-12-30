@@ -60,11 +60,14 @@ func (e *Executor) adjust(ctx context.Context, body json.RawMessage, _ *nodelink
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
+	if request.Again != "" && !running.waitsForItsModel() {
+		return nil, errNotOverloaded
+	}
 	event, err := running.adjust(ctx, wanted)
 	if err == nil && request.Again != "" {
 		err = running.again(ctx, request.Again)
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, errNotOverloaded) {
 		return nil, err
 	}
 	return nodelink.AgentAdjusted{Event: event}, nil
