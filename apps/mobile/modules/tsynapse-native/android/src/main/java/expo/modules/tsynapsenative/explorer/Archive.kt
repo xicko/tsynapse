@@ -12,7 +12,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
 
-private const val DEEPEST = 200
+internal const val DEEPEST = 200
 private const val LONGEST_NAME = 4096
 private const val PIECE = 64 shl 10
 private const val SURELY_SMALL = 1L shl 30
@@ -80,7 +80,16 @@ internal class Packed(val name: String, val isFolder: Boolean, val zipName: Stri
   }
 }
 
-internal class LeftOut(val name: String, val why: () -> ExplorerException)
+internal enum class WhyNotShown(val word: String, val refusal: () -> ExplorerException) {
+  TWICE("twice", ::twice),
+  TOO_LONG("too_long", ::tooDeep),
+}
+
+internal class LeftOut(val name: String, val why: WhyNotShown)
+
+internal data class NotShown(val count: Int, val why: String) {
+  fun toMap(): Map<String, Any> = mapOf("count" to count, "why" to why)
+}
 
 private fun twice() = ExplorerException(Trouble.EXISTS, "This name is in the archive twice.")
 
@@ -100,6 +109,11 @@ internal class Archive(val file: Path) {
 
   fun find(names: List<String>): Packed? = names.fold<String, Packed?>(root) { above, name -> above?.children?.get(name) }
 
+  fun notShown(): NotShown? {
+    val why = leftOut.map(LeftOut::why).distinct()
+    return if (why.isEmpty()) null else NotShown(leftOut.size, why.singleOrNull()?.word ?: "several")
+  }
+
   fun open(): ZipFile = try {
     ZipFile(file.toFile(), letters)
   } catch (failure: ZipException) {
@@ -118,6 +132,7 @@ internal class Archive(val file: Path) {
         put(entry, list.links)
       }
     }
+    if (root.children.isEmpty() && leftOut.isNotEmpty()) throw ExplorerException(Trouble.DAMAGED, "No name in this archive can be used.")
     return this
   }
 
@@ -125,7 +140,7 @@ internal class Archive(val file: Path) {
     val names = partsOf(entry.name)
     if (names.isEmpty()) return
     if (names.size > DEEPEST || entry.name.length > LONGEST_NAME) {
-      leftOut += LeftOut(names.last(), ::tooDeep)
+      leftOut += LeftOut(names.last(), WhyNotShown.TOO_LONG)
       return
     }
     val above = names.dropLast(1).fold<String, Packed?>(root, ::folderIn)
@@ -133,7 +148,7 @@ internal class Archive(val file: Path) {
     when {
       above != null && known == null -> add(above, Packed(names.last(), entry.isDirectory, entry.name)).knowing(entry, links)
       known != null && known.isFolder && entry.isDirectory -> known.knowing(entry, links)
-      else -> leftOut += LeftOut(names.last(), ::twice)
+      else -> leftOut += LeftOut(names.last(), WhyNotShown.TWICE)
     }
   }
 

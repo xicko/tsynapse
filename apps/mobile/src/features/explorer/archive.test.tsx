@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import type { ExplorerEntry, ExplorerJob, ExplorerPlace } from '@tsynapse/api';
+import type { ExplorerEntry, ExplorerJob, ExplorerNotShown, ExplorerPlace } from '@tsynapse/api';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -42,13 +42,13 @@ beforeEach(() => {
 
 const packed = (name: string): ExplorerEntry => ({ ...file(name), isArchive: true });
 
-function offerArchive(entries: readonly ExplorerEntry[]) {
+function offerArchive(entries: readonly ExplorerEntry[], notShown?: ExplorerNotShown) {
   hub.answer('get', '/explorer/entries', ({ query }: FakeRequest) => {
     const { path = '' } = query;
     const isInside = path.startsWith('plans.zip');
     const items = isInside ? [...entries] : [packed('plans.zip')];
     const found = { items, total: items.length, mark: 'as-it-is', canWrite: !isInside };
-    return isInside ? { ...found, archive: 'plans.zip' } : found;
+    return isInside ? { ...found, archive: 'plans.zip', ...(notShown ? { notShown } : {}) } : found;
   });
 }
 
@@ -77,14 +77,23 @@ test('an archive opens like a folder that only lets things out', async () => {
   });
 });
 
+const saidThere = 'Said the computer.';
+
 test.each([
-  ['locked', 'This archive needs a password'],
-  ['damaged', 'This archive cannot be opened'],
-])('an archive that is %s says so', async (code, title) => {
+  [
+    'locked',
+    'This archive needs a password',
+    'Unpack it with another app that asks for the password.',
+  ],
+  ['damaged', 'This archive cannot be opened', saidThere],
+  ['too-large', 'This archive cannot be opened', saidThere],
+])('an archive that is %s says so once', async (code, title, message) => {
   refuse(422, code, 'said the computer');
   await openApp(hub, pageOf('plans.zip'));
   expect(await screen.findByText(title)).toBeOnTheScreen();
-  expect(screen.getByText('Said the computer.')).toBeOnTheScreen();
+  expect(screen.getByText(message)).toBeOnTheScreen();
+  expect(screen.queryAllByText(saidThere)).toHaveLength(message === saidThere ? 1 : 0);
+  expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen();
   expect(listed()).toHaveLength(1);
 });
 
@@ -96,4 +105,30 @@ test('an archive that takes long to read is asked for again until it is there', 
   expect(
     await screen.findByRole('button', { name: /^a\.txt/ }, { timeout: 4_000 }),
   ).toBeOnTheScreen();
+});
+
+test.each([
+  [1, 'leads_out', '1 item is not shown: its name points outside of this archive.'],
+  [3, 'leads_out', '3 items are not shown: their names point outside of this archive.'],
+  [2, 'twice', '2 items are not shown: their names are in this archive twice.'],
+  [2, 'too_long', '2 items are not shown: their names are too long.'],
+  [2, 'several', '2 items are not shown: their names cannot be used here.'],
+] as const)('an archive says that %s are not shown, because %s', async (count, why, words) => {
+  offerArchive([file('a.txt')], { count, why });
+  await openApp(hub, pageOf('plans.zip'));
+  expect(await screen.findByText(words)).toBeOnTheScreen();
+});
+
+test('an empty archive says so', async () => {
+  offerArchive([]);
+  await openApp(hub, pageOf('plans.zip'));
+  expect(await screen.findByText('This archive is empty')).toBeOnTheScreen();
+});
+
+test('an archive inside of another one says how to look inside', async () => {
+  offerArchive([file('more.zip')]);
+  hub.answer('get', '/explorer/entry', file('more.zip'));
+  await openApp(hub, pageOf('plans.zip'));
+  await press(/^more\.zip/);
+  expect(await screen.findByText('Copy it out of this archive to look inside.')).toBeOnTheScreen();
 });

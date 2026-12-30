@@ -312,7 +312,27 @@ func (i inArchive) list(asked nodelink.ExplorerList) (*list, error) {
 	}
 	made := listOf(asked, entries, false)
 	made.archive = i.spot.Path
+	if i.inside == "" {
+		made.notShown = i.notShown()
+	}
 	return made, nil
+}
+
+func (i inArchive) notShown() *nodelink.ExplorerNotShown {
+	count, err := i.archive.NotShown()
+	if count == 0 {
+		return nil
+	}
+	why := "several"
+	switch {
+	case errors.Is(err, archives.ErrLeadsOut):
+		why = "leads_out"
+	case errors.Is(err, archives.ErrTwice), errors.Is(err, archives.ErrLink):
+		why = "twice"
+	case errors.Is(err, archives.ErrBadName):
+		why = "too_long"
+	}
+	return &nodelink.ExplorerNotShown{Count: count, Why: why}
 }
 
 func (i inArchive) look() nodelink.ExplorerDetails {

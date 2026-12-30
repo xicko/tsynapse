@@ -81,7 +81,7 @@ internal class FileWork(
       makeFolder(target)
       takeInside(PackedItem(archive, archive.root, file), zip, target)
     }
-    archive.leftOut.forEach { watcher.failed(file.resolveSibling(it.name), it.why()) }
+    archive.leftOut.forEach { watcher.failed(file.resolveSibling(it.name), it.why.refusal()) }
   }
 
   suspend fun trash(item: Path) = guarded(item) {

@@ -214,7 +214,7 @@ func TestALinkIsNoWayToAnywhere(t *testing.T) {
 
 func TestAnArchiveOnlyWithBadNamesSaysSo(t *testing.T) {
 	t.Parallel()
-	if _, err := archives.Read(t.Context(), archives.Zip, zipped(t, one{name: "../a"}, one{name: "/b"}).open); !errors.Is(err, archives.ErrLeadsOut) {
+	if _, err := archives.Read(t.Context(), archives.Zip, zipped(t, one{name: "../a"}, one{name: "/b"}).open); !errors.Is(err, archives.ErrNoNames) {
 		t.Errorf("it says %v", err)
 	}
 	wantTree(t, read(t, archives.Zip, zipped(t)))

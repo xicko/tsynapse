@@ -9143,6 +9143,8 @@ export interface components {
       readonly mark: string;
       /** @description Good for 2 minutes */
       readonly nextCursor?: string;
+      /** @description Only for the first folder of an archive that has entries which appear nowhere */
+      readonly notShown?: components['schemas']['ExplorerNotShown'];
       /**
        * Format: int64
        * @description How many entries the folder has with this choice of hidden
@@ -9239,6 +9241,18 @@ export interface components {
        * @enum {string}
        */
       readonly whenThere: 'ask' | 'skip' | 'replace' | 'both';
+    };
+    readonly ExplorerNotShown: {
+      /**
+       * Format: int64
+       * @description In the whole archive
+       */
+      readonly count: number;
+      /**
+       * @description leads_out: the name leads to a place outside of the archive. several: not all for the same reason
+       * @enum {string}
+       */
+      readonly why: 'leads_out' | 'twice' | 'too_long' | 'several';
     };
     readonly ExplorerPermissionInputBody: {
       readonly deviceId: string;
@@ -12968,6 +12982,7 @@ export type ExplorerJobAnswerInputBody = components['schemas']['ExplorerJobAnswe
 export type ExplorerJobList = components['schemas']['ExplorerJobList'];
 export type ExplorerNamedInputBody = components['schemas']['ExplorerNamedInputBody'];
 export type ExplorerNewJobInputBody = components['schemas']['ExplorerNewJobInputBody'];
+export type ExplorerNotShown = components['schemas']['ExplorerNotShown'];
 export type ExplorerPermissionInputBody = components['schemas']['ExplorerPermissionInputBody'];
 export type ExplorerPlace = components['schemas']['ExplorerPlace'];
 export type ExplorerPlaceList = components['schemas']['ExplorerPlaceList'];

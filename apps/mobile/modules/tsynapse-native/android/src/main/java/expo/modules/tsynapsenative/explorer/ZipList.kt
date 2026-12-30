@@ -30,7 +30,7 @@ private class ListPlace(val begin: Long, val length: Long, val count: Long)
 internal fun damaged(cause: IOException? = null) =
   ExplorerException(Trouble.DAMAGED, "This archive is damaged, or it is another kind of file.", cause)
 
-internal fun tooMany() = ExplorerException(Trouble.UNSUPPORTED, "This archive holds too much for this phone.")
+internal fun tooMany() = ExplorerException(Trouble.TOO_LARGE, "This archive holds too much for this phone.")
 
 internal class ZipList(val links: Set<String>, val letters: Charset)
 
@@ -53,7 +53,7 @@ internal fun listOfZip(file: FileChannel): ZipList {
     val next = at + HEAD_SIZE + lengths.sum()
     if (next > list.limit()) throw damaged()
     val name = String(list.array(), at + HEAD_SIZE, lengths.first(), Charsets.UTF_8)
-    if (leadsOut(name)) throw ExplorerException(Trouble.UNSUPPORTED, "Names in this archive lead out of it.")
+    if (leadsOut(name)) throw ExplorerException(Trouble.DAMAGED, "Names in this archive lead out of it.")
     if ('\uFFFD' in name) letters = Charsets.ISO_8859_1
     if (list.get(at + 5).toInt() == UNIX && list.short(at + 40) and KIND == LINK) links += name
     list.position(next)

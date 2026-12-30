@@ -62,6 +62,13 @@ type ExplorerFolder struct {
 	Mark       string          `json:"mark" doc:"Stands for exactly these entries, as they are now. A job for the whole folder names it"`
 	CanWrite   bool            `json:"canWrite"`
 	Archive    string          `json:"archive,omitempty" doc:"The path of the archive when the folder is inside of one. It can only be read"`
+
+	NotShown *ExplorerNotShown `json:"notShown,omitempty" doc:"Only for the first folder of an archive that has entries which appear nowhere"`
+}
+
+type ExplorerNotShown struct {
+	Count int    `json:"count" doc:"In the whole archive"`
+	Why   string `json:"why" enum:"leads_out,twice,too_long,several" doc:"leads_out: the name leads to a place outside of the archive. several: not all for the same reason"`
 }
 
 type ExplorerDetails struct {

@@ -24,13 +24,13 @@ A `.zip`, `.tar`, `.tar.gz` or `.tgz` opens like a folder, and its entry has `is
 - **A zip is not unpacked for a look.** Its list is at its end, so the node reads that, and later only the part of the file that is opened. For a zip of 1 GB with 1,000 files that was 140 KB. On a server it asks for these parts only, for every kind of server.
 - **A tar has no list,** so the node goes through it once, from the head of one file to the next. A `.tar.gz` has to be read as a whole for that. The app gets `explorer:reading` and asks again each second. Without a question for 30 seconds the node stops.
 - **Only the names stay, in memory,** for 8 archives and 2 minutes. An archive that changed is read again. Nothing is written to the disk.
-- **Names are cleaned while they are read.** One that leads out, begins at the root or has a drive letter is left out, and of two with the same name the first counts. A link is shown and never followed.
-- **Limits:** 200,000 entries, 32 MB for the list, 200 folders inside each other. A file above 1 GB that would become more than 200 times as large stays packed.
+- **Names are cleaned while they are read.** One that leads out, begins at the root or has a drive letter is left out, and of two with the same name the first counts. The first folder of the archive says in `notShown` how many entries that were and why, and the app writes it below the list. When no name is left, the archive answers `explorer:damaged`. A link is shown and never followed.
+- **Limits:** 200,000 entries, 32 MB for the list, 200 folders inside each other. An archive beyond one of them answers `explorer:too-large`. A file above 1 GB that would become more than 200 times as large stays packed.
 - **A zip with a password** answers `explorer:locked`, and a broken one `explorer:damaged`. Each file of a zip is compared with its checksum when it is read as a whole.
 - **There are no small pictures** for a `.tar.gz` and for an archive on a server, because each one would need everything before it. A file far inside a large `.tar.gz` is not shown, only copied out.
-- **An archive inside an archive** is copied out first.
+- **An archive inside an archive** is copied out first, and its details say so.
 
-**The phone** does the same for a zip of its own, with what Android has (`ZipFile`), and takes no tar. It has smaller limits, 100,000 entries and 16 MB for the list. It leaves an archive closed as a whole when one name leads out of it, as Android does since version 14, and when one file has a password. A file that is opened is unpacked into the cache of the app, up to 256 MB. The cache keeps at most 512 MB and nothing longer than an hour after the next look.
+**The phone** does the same for a zip of its own, with what Android has (`ZipFile`), and takes no tar. It has smaller limits, 100,000 entries and 16 MB for the list. It leaves an archive closed as a whole when one name leads out of it, as Android does since version 14, and when one file has a password. The app says which of the two it is. A file that is opened is unpacked into the cache of the app, up to 256 MB. The cache keeps at most 512 MB and nothing longer than an hour after the next look.
 
 ## A new folder and a new name
 

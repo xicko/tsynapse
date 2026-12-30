@@ -11,11 +11,11 @@ private const val MOST_KEPT = 8
 private val keptFor = 2.minutes
 
 internal class KeptFolders(private val scope: CoroutineScope) {
-  private class Kept(val place: Path, val entries: List<Entry>, val canWrite: Boolean, val archive: String?)
+  private class Kept(val place: Path, val entries: List<Entry>, val canWrite: Boolean, val archive: OfArchive?)
 
   private val folders = LinkedHashMap<String, Kept>()
 
-  fun firstPage(place: Path, entries: List<Entry>, canWrite: Boolean, limit: Int, archive: String? = null): Folder {
+  fun firstPage(place: Path, entries: List<Entry>, canWrite: Boolean, limit: Int, archive: OfArchive? = null): Folder {
     val folder = Kept(place, entries, canWrite, archive)
     return page(folder, 0, limit) { keep(folder) }
   }

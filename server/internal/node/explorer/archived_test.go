@@ -136,6 +136,32 @@ func TestAChangedArchiveIsReadAgain(t *testing.T) {
 	b.wantRefused("a part of the old file", err, nodelink.CodeExplorerStale)
 }
 
+func TestAnArchiveSaysHowManyEntriesAreNotShown(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	good := inZip{name: "deep/a.txt", content: "a"}
+	b.zipped("whole.zip", good)
+	b.zipped("out.zip", good, inZip{name: "../b.txt", content: "b"}, inZip{name: "/c.txt", content: "c"})
+	b.zipped("twice.zip", good, good)
+	b.zipped("long.zip", good, inZip{name: strings.Repeat("a", 5_000), content: "b"})
+	b.zipped("both.zip", good, good, inZip{name: "../b.txt", content: "b"})
+	for path, want := range map[string]nodelink.ExplorerNotShown{"whole.zip": {}, "out.zip": {Count: 2, Why: "leads_out"}, "twice.zip": {Count: 1, Why: "twice"}, "long.zip": {Count: 1, Why: "too_long"}, "both.zip": {Count: 2, Why: "several"}} {
+		folder, err := b.list(in(path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := folder.NotShown; got == nil && want.Count > 0 || got != nil && *got != want {
+			t.Errorf("%s says %+v", path, got)
+		}
+		if deep, err := b.list(in(path + "/deep")); err != nil || deep.NotShown != nil {
+			t.Errorf("a folder of %s says %+v, %v", path, deep.NotShown, err)
+		}
+	}
+	b.zipped("evil.zip", inZip{name: "../b.txt", content: "b"})
+	_, err := b.list(in("evil.zip"))
+	b.wantRefused("an archive without a good name", err, nodelink.CodeExplorerDamaged)
+}
+
 func TestAnArchiveSaysWhyItStaysClosed(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

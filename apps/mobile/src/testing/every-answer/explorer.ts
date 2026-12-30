@@ -107,6 +107,7 @@ const inside = {
   mark: 'made-up',
   canWrite: false,
   archive,
+  notShown: { count: 3, why: 'leads_out' },
 } satisfies ExplorerFolder;
 
 const jobOf = (number: number, more: Partial<ExplorerJob>): ExplorerJob => ({
@@ -234,7 +235,27 @@ const check: ExplorerServerCheck = {
   fingerprint: '256 SHA256:exampleExampleExampleExampleExampleExample0 (ED25519)',
 };
 
+const closed = (code: string, detail: string) => ({
+  refusal: { status: 422, type: `urn:tsynapse:explorer:${code}`, detail },
+});
+
 export const answersOfPlaces = {
   '/explorer/server-checks': check,
   [`/explorer/entries?path=${archive}`]: inside,
+  '/explorer/entries?path=empty.zip': {
+    items: [],
+    total: 0,
+    mark: 'made-up',
+    canWrite: false,
+    archive: 'empty.zip',
+  },
+  '/explorer/entries?path=locked.zip': closed('locked', 'it is locked with a password'),
+  '/explorer/entries?path=damaged.zip': closed(
+    'damaged',
+    'it is damaged, or it is another kind of file',
+  ),
+  '/explorer/entries?path=large.zip': closed('too-large', 'it has too many entries to show here'),
+  [`/explorer/entry?path=${archive}/more plans.zip`]: entryOf('more plans.zip', 'file', {
+    sizeBytes: 1_200_000,
+  }),
 };

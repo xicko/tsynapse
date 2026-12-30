@@ -2,6 +2,7 @@ import type {
   ExplorerDetails,
   ExplorerEntry,
   ExplorerJob,
+  ExplorerNotShown,
   ExplorerPlace,
   ExplorerServer,
   ExplorerServerCheck,
@@ -25,6 +26,8 @@ export type FolderWish = {
   readonly search: string;
 };
 
+export type NotShown = Answer<ExplorerNotShown>;
+
 export type FolderPage = {
   readonly items: readonly Entry[];
   readonly total: number;
@@ -32,6 +35,7 @@ export type FolderPage = {
   readonly mark?: string;
   readonly canWrite: boolean;
   readonly archive?: string;
+  readonly notShown?: NotShown;
 };
 
 type ItemOfHost = { readonly placeId: string; readonly path: string };

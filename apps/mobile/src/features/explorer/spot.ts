@@ -17,6 +17,12 @@ export const opensAsFolder = ({ kind, leadsTo }: Pick<ExplorerEntry, 'kind' | 'l
 export const opensInPlace = (entry: Pick<ExplorerEntry, 'kind' | 'leadsTo' | 'isArchive'>) =>
   opensAsFolder(entry) || entry.isArchive === true;
 
+const archiveOfComputer = /.\.(zip|tar|tar\.gz|tgz)$/i;
+const archiveOfPhone = /.\.zip$/i;
+
+export const opensOutside = ({ deviceId, path }: Spot): boolean =>
+  (deviceId === here ? archiveOfPhone : archiveOfComputer).test(path);
+
 export const above = (path: string): string => partsOf(path).slice(0, -1).join('/');
 
 export const addressOf = ({ deviceId, placeId, path }: Spot) => ({

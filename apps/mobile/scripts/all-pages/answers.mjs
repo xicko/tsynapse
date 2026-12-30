@@ -94,11 +94,10 @@ function answerTo({ path, method = 'GET', search }, change) {
   if (!type) return { status, body: '' };
   if (documents[type]) return { status, contentType: type, body: documents[type] };
   if (type !== 'application/json') return problem(404, 'there is no such file');
-  const everything = onlyOfList(
-    valueOf(template, path, schema, search),
-    template,
-    search?.get('show') ?? 'review',
-  );
+  const found = valueOf(template, path, schema, search);
+  if (found?.refusal)
+    return problem(found.refusal.status, found.refusal.detail, found.refusal.type);
+  const everything = onlyOfList(found, template, search?.get('show') ?? 'review');
   const ofProject = onlyOfProject(everything, search?.get('projectId'));
   const value = onlyOfDevice(ofProject, template, search?.get('deviceId'));
   return json(change(value, template), status);

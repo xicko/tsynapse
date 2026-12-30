@@ -3,6 +3,7 @@ package archives
 import (
 	"archive/zip"
 	"context"
+	"errors"
 	"io"
 	"math"
 	"strings"
@@ -32,14 +33,15 @@ const (
 )
 
 var (
-	ErrDamaged  = nodelink.Errorf(nodelink.CodeExplorerDamaged, "this archive is damaged, or it is another kind of file")
+	ErrDamaged  = nodelink.Errorf(nodelink.CodeExplorerDamaged, "it is damaged, or it is another kind of file")
 	ErrLocked   = nodelink.Errorf(nodelink.CodeExplorerLocked, "it is locked with a password")
-	ErrLarge    = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "this archive has more than %d entries, or its list is too long", MostEntries)
+	ErrLarge    = nodelink.Errorf(nodelink.CodeExplorerTooLarge, "it has too many entries to show here")
 	ErrOtherWay = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is packed in a way that this computer does not know")
 	ErrGrows    = nodelink.Errorf(nodelink.CodeExplorerTooLarge, "it would become more than %d times as large, so it stays packed", mostGrowth)
 	ErrLeadsOut = nodelink.Errorf(nodelink.CodeExplorerDenied, "its name leads out of the folder")
 	ErrBadName  = nodelink.Errorf(nodelink.CodeExplorerBadName, "its name is too long, or too many folders are inside each other")
 	ErrTwice    = nodelink.Errorf(nodelink.CodeExplorerExists, "this name is in the archive twice")
+	ErrNoNames  = nodelink.Errorf(nodelink.CodeExplorerDamaged, "none of the names in it can be used here, so there is nothing to show")
 	ErrLink     = nodelink.Errorf(nodelink.CodeExplorerDenied, "a link in an archive can lead anywhere, so it was left out")
 	ErrNoFile   = nodelink.Errorf(nodelink.CodeExplorerUnsupported, "it is not a file that can be read")
 )
@@ -117,7 +119,7 @@ func Read(ctx context.Context, kind Kind, open Opener) (*Archive, error) {
 		err = ErrOtherWay
 	}
 	if err == nil && len(made.root.children) == 0 && len(made.leftOut) > 0 {
-		err = made.leftOut[0].Why
+		err = ErrNoNames
 	}
 	if err != nil {
 		return nil, asDamage(err)
@@ -150,6 +152,16 @@ func (a *Archive) Count() (files, bytes int64) { return a.files, a.bytes }
 func (a *Archive) Entries() int { return len(a.all) }
 
 func (a *Archive) LeftOut() []LeftOut { return a.leftOut }
+
+func (a *Archive) NotShown() (count int, why error) {
+	for index, one := range a.leftOut {
+		if index > 0 && !errors.Is(one.Why, why) {
+			return len(a.leftOut), nil
+		}
+		why = one.Why
+	}
+	return len(a.leftOut), why
+}
 
 func (a *Archive) IsReadInOrder() bool { return a.kind == GzippedTar }
 

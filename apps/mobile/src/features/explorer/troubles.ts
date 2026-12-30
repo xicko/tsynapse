@@ -16,6 +16,7 @@ const statuses: Readonly<Record<string, number>> = {
   denied: 403,
   gone: 410,
   'bad-name': 422,
+  'too-large': 413,
   damaged: 422,
   locked: 422,
   unsupported: 422,
@@ -108,8 +109,13 @@ export function troubleOf(error: unknown): Trouble | undefined {
     case 'unreachable':
       return { title: wordOfServer[code], message: told, mayHelpAgain: true };
     case 'locked':
-      return { title: t`This archive needs a password`, message: told, mayHelpAgain: false };
+      return {
+        title: t`This archive needs a password`,
+        message: t`Unpack it with another app that asks for the password.`,
+        mayHelpAgain: false,
+      };
     case 'damaged':
+    case 'too-large':
       return { title: t`This archive cannot be opened`, message: told, mayHelpAgain: false };
     case 'older-node':
       return {
@@ -168,6 +174,7 @@ const endsTheFolder: readonly (string | undefined)[] = [
   'changed-key',
   'locked',
   'damaged',
+  'too-large',
 ];
 
 export const mayStillShow = (error: unknown): boolean => !endsTheFolder.includes(codeOf(error));

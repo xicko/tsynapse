@@ -690,6 +690,22 @@ msgstr "{count, plural, one {# олдсон} other {# олдсон}}"
 msgid "{count, plural, one {# helper works} other {# helpers work}}"
 msgstr "{count, plural, one {# туслах ажиллаж байна} other {# туслах ажиллаж байна}}"
 
+#: apps/mobile/src/features/explorer/not-shown-line.tsx
+msgid "{count, plural, one {# item is not shown: its name cannot be used here.} other {# items are not shown: their names cannot be used here.}}"
+msgstr "{count, plural, one {# зүйлийг харуулаагүй: нэрийг нь энд ашиглах боломжгүй.} other {# зүйлийг харуулаагүй: нэрийг нь энд ашиглах боломжгүй.}}"
+
+#: apps/mobile/src/features/explorer/not-shown-line.tsx
+msgid "{count, plural, one {# item is not shown: its name is in this archive twice.} other {# items are not shown: their names are in this archive twice.}}"
+msgstr "{count, plural, one {# зүйлийг харуулаагүй: нэр нь энэ архивт хоёр удаа байна.} other {# зүйлийг харуулаагүй: нэр нь энэ архивт хоёр удаа байна.}}"
+
+#: apps/mobile/src/features/explorer/not-shown-line.tsx
+msgid "{count, plural, one {# item is not shown: its name is too long.} other {# items are not shown: their names are too long.}}"
+msgstr "{count, plural, one {# зүйлийг харуулаагүй: нэр нь хэт урт байна.} other {# зүйлийг харуулаагүй: нэр нь хэт урт байна.}}"
+
+#: apps/mobile/src/features/explorer/not-shown-line.tsx
+msgid "{count, plural, one {# item is not shown: its name points outside of this archive.} other {# items are not shown: their names point outside of this archive.}}"
+msgstr "{count, plural, one {# зүйлийг харуулаагүй: нэр нь энэ архиваас гадагш зааж байна.} other {# зүйлийг харуулаагүй: нэр нь энэ архиваас гадагш зааж байна.}}"
+
 #: apps/mobile/src/features/explorer/paste-line.tsx
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {# зүйл} other {# зүйл}}"
@@ -3705,6 +3721,10 @@ msgstr "Android утас хуваалцах цэс, тэмдэглэсэн те�
 msgid "An app appears here when it has sent its first notification to this hub."
 msgstr "Апп энэ хаб руу анхны мэдэгдлээ илгээсний дараа энд харагдана."
 
+#: apps/mobile/src/features/explorer/folder-list.tsx
+msgid "An archive can only be read here."
+msgstr "Архивыг энд зөвхөн уншиж болно."
+
 #: apps/mobile/src/features/agents/forks/fork-words.ts
 msgid "An empty folder of its own."
 msgstr "Тусдаа хоосон фолдер."
@@ -6273,6 +6293,10 @@ msgstr "IP хуулах"
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "Copy it"
 msgstr "Хуулах"
+
+#: apps/mobile/src/features/explorer/entry-sheet.tsx
+msgid "Copy it out of this archive to look inside."
+msgstr "Дотор нь харахын тулд энэ архиваас хуулж гаргана уу."
 
 #: apps/mobile/src/features/notes/note-row.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
@@ -9902,6 +9926,10 @@ msgstr "Дотор нь {0} байна."
 msgid "It holds more skills inside."
 msgstr "Дотроо дахиад ур чадвар агуулж байна."
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "It holds too much for this phone. A computer may open it."
+msgstr "Энэ утсанд хэт олон зүйлтэй байна. Компьютер дээр нээгдэж магадгүй."
+
 #: apps/mobile/src/explained/facts.ts
 msgid "It installs its updates without a question."
 msgstr "Шинэчлэлтээ асуухгүйгээр суулгадаг."
@@ -12138,10 +12166,6 @@ msgstr "Нэр, хэмжээ нь ижил. Агуулгыг харьцуулж 
 msgid "name of the computer"
 msgstr "компьютерийн нэр"
 
-#: apps/mobile/src/features/explorer/phone-reasons.ts
-msgid "Names in this archive lead out of it, so it stays closed."
-msgstr "Энэ архив доторх нэр гадагш заасан тул нээсэнгүй."
-
 #: apps/mobile/src/features/agents/approvals/asked-words.ts
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 msgid "names of agents"
@@ -12991,6 +13015,10 @@ msgstr "Алга"
 msgid "None is open"
 msgstr "Нээлттэй нь алга"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "None of the names in it can be used here."
+msgstr "Доторх нэрсийн алийг нь ч энд ашиглах боломжгүй."
+
 #: apps/mobile/src/features/files/transfers/choose-again.ts
 msgid "None of them belongs to \"{name}\"."
 msgstr "Аль нь ч “{name}”-д хамаарахгүй."
@@ -13672,10 +13700,6 @@ msgstr "Одоогоор юу ч хийгээгүй"
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was moved"
 msgstr "Юу ч зөөгдсөнгүй"
-
-#: apps/mobile/src/features/explorer/folder-list.tsx
-msgid "Nothing was packed into it."
-msgstr "Дотор нь юу ч алга."
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Nothing was put back"
@@ -17666,6 +17690,10 @@ msgstr "Зарим зүйлийг зөөлөө"
 msgid "Some items packed"
 msgstr "Зарим зүйл zip боллоо"
 
+#: apps/mobile/src/features/explorer/phone-reasons.ts
+msgid "Some names in it point outside of it, so this phone keeps it closed. A computer can open it."
+msgstr "Доторх зарим нэр гадагш заасан тул энэ утас нээхгүй. Компьютер дээр нээх боломжтой."
+
 #: apps/mobile/src/components/open-link.ts
 msgid "Some of its letters can look like those of another address."
 msgstr "Зарим үсэг нь өөр хаягийнх шиг харагдаж магадгүй."
@@ -20457,9 +20485,9 @@ msgstr "Энэ зөвшөөрөл дууссан."
 msgid "This archive cannot be opened"
 msgstr "Энэ архивыг нээх боломжгүй"
 
-#: apps/mobile/src/features/explorer/phone-reasons.ts
-msgid "This archive holds too much for this phone."
-msgstr "Энэ архив дотор энэ утсанд хэт олон зүйл байна."
+#: apps/mobile/src/features/explorer/folder-list.tsx
+msgid "This archive is empty"
+msgstr "Энэ архив хоосон байна"
 
 #: apps/mobile/src/features/explorer/troubles.ts
 msgid "This archive needs a password"
@@ -22006,6 +22034,7 @@ msgid "Unpack all"
 msgstr "Бүгдийг задлах"
 
 #: apps/mobile/src/features/explorer/phone-reasons.ts
+#: apps/mobile/src/features/explorer/troubles.ts
 msgid "Unpack it with another app that asks for the password."
 msgstr "Нууц үг асуудаг өөр апп-аар задлаарай."
 

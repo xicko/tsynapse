@@ -41,6 +41,10 @@ export type PhoneFolder = {
   readonly nextCursor?: string;
   readonly canWrite: boolean;
   readonly archive?: string;
+  readonly notShown?: {
+    readonly count: number;
+    readonly why: 'leads_out' | 'twice' | 'too_long' | 'several';
+  };
 };
 
 export type PhoneFolderRequest = {

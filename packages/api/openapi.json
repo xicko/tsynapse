@@ -8967,6 +8967,10 @@
             "description": "Good for 2 minutes",
             "type": "string"
           },
+          "notShown": {
+            "$ref": "#/components/schemas/ExplorerNotShown",
+            "description": "Only for the first folder of an archive that has entries which appear nowhere"
+          },
           "total": {
             "description": "How many entries the folder has with this choice of hidden",
             "format": "int64",
@@ -9240,6 +9244,31 @@
         "required": [
           "deviceId",
           "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerNotShown": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "In the whole archive",
+            "format": "int64",
+            "type": "integer"
+          },
+          "why": {
+            "description": "leads_out: the name leads to a place outside of the archive. several: not all for the same reason",
+            "enum": [
+              "leads_out",
+              "twice",
+              "too_long",
+              "several"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "why"
         ],
         "type": "object"
       },

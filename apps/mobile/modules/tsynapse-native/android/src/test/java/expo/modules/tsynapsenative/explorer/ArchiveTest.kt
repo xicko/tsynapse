@@ -113,11 +113,11 @@ class ArchiveTest {
     assertEquals(listOf("Trip.zip" to true), inZip)
     val folder = list("Trip.zip")
     assertEquals(listOf("day", "a.txt", "b.txt"), folder.items.map(Entry::name))
-    assertEquals(listOf("Trip.zip", false), listOf(folder.archive, folder.canWrite))
+    assertEquals(listOf("Trip.zip", false), listOf(folder.archive?.path, folder.canWrite))
     assertEquals(8L to MOMENT, folder.items[1].let { it.sizeBytes to it.changedAt })
     val inside = list("Trip.zip/day")
     assertEquals(listOf("deep" to false, "2.jpg" to true, "10.jpg" to true), inside.items.map { it.name to it.hasThumbnail })
-    assertEquals("Trip.zip", inside.archive)
+    assertEquals("Trip.zip", inside.archive?.path)
     assertEquals(listOf(false), list("Trip.zip/day/deep").items.map(Entry::hasThumbnail))
     assertEquals(listOf("2.jpg"), list("Trip.zip/day", search = "2").items.map(Entry::name))
     assertNull(list("").archive)
@@ -145,7 +145,7 @@ class ArchiveTest {
   @Test
   fun `no name leads out of an archive`() {
     for (name in listOf("../out.txt", "a/../../out.txt", "/out.txt", "a//b.txt", "a/./b.txt")) {
-      assertEquals(name, Trouble.UNSUPPORTED, troubleIn(zip("good.txt", name)))
+      assertEquals(name, Trouble.DAMAGED, troubleIn(zip("good.txt", name)))
     }
     assertEquals(Trouble.BAD_NAME, troubleOf { explorer.list(FolderWish(PLACE, "evil.zip/../..")) })
   }
@@ -198,8 +198,8 @@ class ArchiveTest {
   fun `an archive with too many entries stays closed`() {
     val bytes = ByteArrayOutputStream()
     ZipOutputStream(bytes).use { zip -> repeat(MOST_PACKED + 1) { zip.putNextEntry(ZipEntry("$it")) } }
-    assertEquals(Trouble.UNSUPPORTED, troubleIn(bytes.toByteArray()))
-    assertEquals(Trouble.UNSUPPORTED, troubleIn(zip(*Array(600) { n -> "$n/" + List(190) { "d" }.joinToString("/") })))
+    assertEquals(Trouble.TOO_LARGE, troubleIn(bytes.toByteArray()))
+    assertEquals(Trouble.TOO_LARGE, troubleIn(zip(*Array(600) { n -> "$n/" + List(190) { "d" }.joinToString("/") })))
   }
 
   @Test
@@ -209,6 +209,22 @@ class ArchiveTest {
     val job = done(NewJob(JobKind.UNZIP, listOf(at("evil.zip")), at("")))
     assertTrue(job.problems.any { it.trouble == Trouble.EXISTS })
     assertEquals("in A.txt", File(disk.root, "evil/A.txt").readText())
+  }
+
+  @Test
+  fun `says how many entries are not shown, and why`() {
+    val tooLong = List(DEEPEST + 1) { "d" }.joinToString("/")
+    put("evil.zip", zip("day/a.txt", "b.txt", "c.txt").renamed("c.txt", "b.txt"))
+    assertEquals(NotShown(1, "twice"), list("evil.zip").archive?.notShown)
+    assertEquals(mapOf("count" to 1, "why" to "twice"), list("evil.zip").toMap()["notShown"])
+    assertNull(list("evil.zip/day").archive?.notShown)
+    put("evil.zip", zip("a.txt", tooLong, "$tooLong/e"))
+    assertEquals(NotShown(2, "too_long"), list("evil.zip").archive?.notShown)
+    put("evil.zip", zip("a.txt", "b.txt", tooLong).renamed("b.txt", "a.txt"))
+    assertEquals(NotShown(2, "several"), list("evil.zip").archive?.notShown)
+    put("evil.zip", zip("a.txt"))
+    assertNull(list("evil.zip").archive?.notShown)
+    assertEquals(Trouble.DAMAGED, troubleIn(zip(tooLong)))
   }
 
   @Test

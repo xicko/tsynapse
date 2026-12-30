@@ -72,6 +72,7 @@ const inOne = ({ pages }: Pages) => ({
   canWrite: pages[0]?.canWrite ?? false,
   mark: pages[0]?.mark,
   archive: pages[0]?.archive,
+  notShown: pages[0]?.notShown,
 });
 
 export function useFolder(wish: FolderWish, isReady: boolean) {

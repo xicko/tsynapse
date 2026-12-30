@@ -18,6 +18,7 @@ import { FolderBar, FolderPath } from './folder-head';
 import { FolderList } from './folder-list';
 import { useFolderLookStore } from './folder-look';
 import { JobLine } from './job-line';
+import { NotShownLine } from './not-shown-line';
 import { PasteLine } from './paste-line';
 import { openAllFilesAccess } from './phone-provider';
 import type { Place } from './provider';
@@ -85,11 +86,12 @@ function useFolderHere(spot: Spot, place: Place, places: readonly Place[]) {
   const { rows, folder, hasMore } = useFolder(wish, mayAsk(place));
   const seen = stateSeen(rows.error, rows.data !== undefined);
   usePlaceAgain(spot.deviceId, place, seen);
-  const { entries = [], total = 0, mark, archive, canWrite = false } = folder ?? {};
+  const { entries = [], total = 0, mark, archive, notShown, canWrite = false } = folder ?? {};
   const choice = useFolderChoice({ wish, entries, total, mark, hasMore });
   const changes = useFolderChanges(spot, place, { places, canWrite, archive, entries, choice });
   const state = mayAsk(place) ? (seen ?? place.state) : place.state;
-  return { rows, state, archive, total: folder?.total, typed, setTyped, search, choice, changes };
+  const inArchive = { archive, notShown };
+  return { rows, state, inArchive, total: folder?.total, typed, setTyped, search, choice, changes };
 }
 
 type OpenPlaceProps = WaysProps & {
@@ -145,7 +147,7 @@ function OpenPlace(props: OpenPlaceProps) {
             spot={spot}
             query={rows}
             search={search}
-            isPacked={here.archive !== undefined}
+            archive={here.inArchive.archive}
             view={view}
             selection={selection}
             changes={changes}
@@ -153,6 +155,7 @@ function OpenPlace(props: OpenPlaceProps) {
           />
         </DropInto>
       )}
+      {trouble ? null : <NotShownLine notShown={here.inArchive.notShown} />}
       <SendingLine deviceId={spot.deviceId} />
       <JobLine deviceId={spot.deviceId} />
       <PasteLine

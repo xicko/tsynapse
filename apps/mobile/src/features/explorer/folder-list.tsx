@@ -13,7 +13,7 @@ import { EntryRow, EntryTile } from './entry-look';
 import type { useFolder } from './explorer-queries';
 import type { FolderView } from './folder-look';
 import type { Entry } from './provider';
-import { joined, keyOf, opensInPlace, type Spot } from './spot';
+import { joined, keyOf, opensInPlace, opensOutside, type Spot } from './spot';
 import type { FolderChanges } from './use-changes';
 
 const tileWidth = 104;
@@ -22,7 +22,7 @@ type FolderListProps = {
   readonly spot: Spot;
   readonly query: ReturnType<typeof useFolder>['rows'];
   readonly search: string;
-  readonly isPacked: boolean;
+  readonly archive: string | undefined;
   readonly view: FolderView;
   readonly selection: Selection;
   readonly changes: FolderChanges;
@@ -33,7 +33,7 @@ export function FolderList({
   spot,
   query,
   search,
-  isPacked,
+  archive,
   view,
   selection,
   changes,
@@ -46,9 +46,9 @@ export function FolderList({
         isPlain: true,
       }
     : {
-        title: t`This folder is empty`,
-        message: isPacked
-          ? t`Nothing was packed into it.`
+        title: spot.path === archive ? t`This archive is empty` : t`This folder is empty`,
+        message: archive
+          ? t`An archive can only be read here.`
           : t`Files that are put here appear here.`,
       };
   const list = {
@@ -66,6 +66,7 @@ export function FolderList({
     const seeDetails = () =>
       void openSheet('entry-sheet', {
         spot: own,
+        isNested: archive !== undefined && entry.kind === 'file' && opensOutside(own),
         onOpen: mayBeFolder || entry.isArchive ? openOwn : undefined,
         onUnpack: changes.unpackOf(entry),
         onPutBack: changes.putBackOf(entry),

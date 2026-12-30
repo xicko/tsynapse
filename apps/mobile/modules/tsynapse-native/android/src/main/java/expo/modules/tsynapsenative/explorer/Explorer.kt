@@ -48,7 +48,7 @@ internal class Explorer(
     val packed = archives.find(folder)
     val entries = packed?.entries(choiceOf(wish)) ?: entriesOf(folder, choiceOf(wish))
     val sorted = inOrder(entries, wish.sort, wish.isDescending, names())
-    kept.firstPage(folder, sorted, packed == null && Files.isWritable(folder), limit, packed?.let { archiveIn(wish.path, it) })
+    kept.firstPage(folder, sorted, packed == null && Files.isWritable(folder), limit, packed?.let { ofArchive(wish.path, it) })
   }
 
   suspend fun look(placeId: String, path: String): Details = reading {
@@ -134,8 +134,10 @@ internal class Explorer(
     return entry.children.values.filter { isWished(it.name) }.map { it.toEntry(typeOf) }
   }
 
-  private fun archiveIn(path: String, inside: PackedItem): String =
-    path.split('/').dropLast(inside.path.nameCount - inside.archive.file.nameCount).joinToString("/")
+  private fun ofArchive(path: String, inside: PackedItem): OfArchive {
+    val archive = path.split('/').dropLast(inside.path.nameCount - inside.archive.file.nameCount).joinToString("/")
+    return OfArchive(archive, inside.archive.notShown().takeIf { inside.entry === inside.archive.root })
+  }
 
   private fun choiceOf(wish: FolderWish): (String) -> Boolean {
     val words = wish.search.split(' ').filter(String::isNotEmpty)

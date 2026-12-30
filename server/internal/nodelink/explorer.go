@@ -142,6 +142,13 @@ type ExplorerFolder struct {
 	Mark       string          `json:"mark"`
 	CanWrite   bool            `json:"canWrite"`
 	Archive    string          `json:"archive,omitempty"`
+
+	NotShown *ExplorerNotShown `json:"notShown,omitempty"`
+}
+
+type ExplorerNotShown struct {
+	Count int    `json:"count"`
+	Why   string `json:"why"`
 }
 
 type ExplorerDetails struct {

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Folder, FolderOpen } from '@tamagui/lucide-icons';
-import { BottomSheet, Button } from '@tsynapse/ui';
+import { BottomSheet, Button, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
@@ -25,6 +25,7 @@ const sheetId = 'entry-sheet';
 
 type Shown = {
   readonly spot: Spot;
+  readonly isNested?: boolean;
   readonly onOpen?: (() => void) | undefined;
   readonly onUnpack?: (() => void) | undefined;
   readonly onPutBack?: (() => void) | undefined;
@@ -37,7 +38,7 @@ declare module '@tsynapse/ui/sheets' {
   }
 }
 
-function Details({ spot, entry, onOpen, ...ways }: DetailsProps) {
+function Details({ spot, entry, isNested = false, onOpen, ...ways }: DetailsProps) {
   const viewed = useViewed(spot, entry);
   const now = useNow();
   const { name, folder, target, changedAt, createdAt, isReadOnly = false } = entry;
@@ -49,6 +50,9 @@ function Details({ spot, entry, onOpen, ...ways }: DetailsProps) {
         detail={sizeOf(entry) ?? ''}
         whole
       />
+      {isNested ? (
+        <Text color="$textMuted">{t`Copy it out of this archive to look inside.`}</Text>
+      ) : null}
       {onOpen && opensInPlace(entry) ? (
         <Button
           look="primary"

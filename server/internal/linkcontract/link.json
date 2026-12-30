@@ -6138,6 +6138,9 @@
           "nextCursor": {
             "type": "string"
           },
+          "notShown": {
+            "$ref": "#/components/schemas/ExplorerNotShown"
+          },
           "total": {
             "format": "int64",
             "type": "integer"
@@ -6503,6 +6506,23 @@
         "required": [
           "key",
           "kind"
+        ],
+        "type": "object"
+      },
+      "ExplorerNotShown": {
+        "additionalProperties": true,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "why"
         ],
         "type": "object"
       },

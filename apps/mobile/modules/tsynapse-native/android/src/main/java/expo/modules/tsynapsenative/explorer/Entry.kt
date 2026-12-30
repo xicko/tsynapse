@@ -43,19 +43,22 @@ internal data class Entry(
   }
 }
 
+internal data class OfArchive(val path: String, val notShown: NotShown?)
+
 internal data class Folder(
   val items: List<Entry>,
   val total: Int,
   val nextCursor: String?,
   val canWrite: Boolean,
-  val archive: String? = null,
+  val archive: OfArchive? = null,
 ) {
   fun toMap(): Map<String, Any> = buildMap {
     put("items", items.map(Entry::toMap))
     put("total", total)
     nextCursor?.let { put("nextCursor", it) }
     put("canWrite", canWrite)
-    archive?.let { put("archive", it) }
+    archive?.let { put("archive", it.path) }
+    archive?.notShown?.let { put("notShown", it.toMap()) }
   }
 }
 
