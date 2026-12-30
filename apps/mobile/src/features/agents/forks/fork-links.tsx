@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentForkLink, AgentSession } from '@tsynapse/api';
 import { ArrowUpLeft, ArrowUpRight } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { QuietButton, Reveal } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
@@ -15,32 +15,32 @@ const judgedWords = ({ title }: AgentForkLink) => t`Second opinion on “${revea
 
 const madeWords = ({ title }: AgentForkLink) => t`Continued in “${revealHidden(title)}”`;
 
-type OutlinedLinkProps = {
+type QuietLinkProps = {
   readonly icon: typeof ArrowUpLeft;
   readonly onPress: () => void;
   readonly children: string;
 };
 
-function OutlinedLink({ icon, onPress, children }: OutlinedLinkProps) {
+function QuietLink({ icon, onPress, children }: QuietLinkProps) {
   return (
-    <Button look="outline" icon={icon} color="$textMuted" onPress={onPress}>
+    <QuietButton long mx="$-2" icon={icon} onPress={onPress}>
       {children}
-    </Button>
+    </QuietButton>
   );
 }
 
 export function ForksMade({ made }: { readonly made: readonly AgentForkLink[] }) {
   return (
     <Reveal open={made.length > 0} inGap="$3">
-      <YStack items="flex-start" gap="$2">
+      <YStack items="flex-start" gap="$3">
         {made.map((link) => (
-          <OutlinedLink
+          <QuietLink
             key={link.sessionId}
             icon={ArrowUpRight}
             onPress={() => openSession(link.sessionId)}
           >
             {madeWords(link)}
-          </OutlinedLink>
+          </QuietLink>
         ))}
       </YStack>
     </Reveal>
@@ -64,16 +64,16 @@ export function ForkOrigin({ session }: SessionProps) {
   const origin = originOf(session);
   if (conversationFrom) {
     return (
-      <OutlinedLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
+      <QuietLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
         {t`Continued from a conversation on this computer`}
-      </OutlinedLink>
+      </QuietLink>
     );
   }
   if (!origin) return null;
   return (
-    <OutlinedLink icon={ArrowUpLeft} onPress={() => openSession(origin.sessionId, origin.sequence)}>
+    <QuietLink icon={ArrowUpLeft} onPress={() => openSession(origin.sessionId, origin.sequence)}>
       {origin.label}
-    </OutlinedLink>
+    </QuietLink>
   );
 }
 

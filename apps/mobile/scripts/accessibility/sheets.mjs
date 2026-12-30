@@ -1,10 +1,11 @@
 import { helpersAreDone, refusedByPhone } from '../all-pages/rules.mjs';
 
 const details = /^Show the details/;
+const moreForAnswer = 'More for this answer';
 const command = ['Terminal', /^Model and/, 'Send command'];
 
 export const sheets = [
-  { on: 'agent', button: 'Ask the other agent for a second opinion' },
+  { on: 'agent', button: [moreForAnswer, 'Ask the other agent for a second opinion'] },
   { on: 'agent', button: /^Edit: / },
   { on: 'agent', button: 'Quote' },
   { on: 'agent', button: /^Change this session/ },

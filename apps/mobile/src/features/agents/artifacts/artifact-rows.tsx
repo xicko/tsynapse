@@ -11,10 +11,10 @@ import {
   StarOff,
 } from '@tamagui/lucide-icons';
 import {
-  Button,
   confirm,
   IconButton,
   InsteadOfTabs,
+  QuietButton,
   Reveal,
   Row,
   showMenu,
@@ -161,9 +161,9 @@ function ReviewAll({ toReview, isCounted, onPress }: ReviewAllProps) {
             {t`${count} to review`}
           </Text>
         ) : null}
-        <Button look="outline" icon={Check} onPress={onPress}>
+        <QuietButton marginInlineEnd="$-2" icon={Check} onPress={onPress}>
           {t`Mark all as reviewed`}
-        </Button>
+        </QuietButton>
       </XStack>
     </Reveal>
   );

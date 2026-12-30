@@ -3827,7 +3827,6 @@ msgid "Answer"
 msgstr "Хариулах"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
 msgctxt "what an agent answered"
 msgid "Answer"
 msgstr "Хариу"
@@ -4151,11 +4150,7 @@ msgstr "Дараа асуух: {text}"
 msgid "Ask the agent"
 msgstr "Агентаас хүсэх"
 
-#: apps/mobile/src/features/agents/opinions/ask-opinion-button.tsx
-msgid "Ask the other agent"
-msgstr "Нөгөөгөөс нь асуух"
-
-#: apps/mobile/src/features/agents/opinions/ask-opinion-button.tsx
+#: apps/mobile/src/features/agents/opinions/ask-opinion-action.ts
 msgid "Ask the other agent for a second opinion"
 msgstr "Нөгөөгөөс нь хоёр дахь санал асуух"
 
@@ -5909,6 +5904,7 @@ msgstr "Холболт тасарлаа, дахин оролдож байна…
 msgid "Connects with the next action"
 msgstr "Дараагийн үйлдлээр холбогдоно"
 
+#: apps/mobile/src/features/agents/forks/go-on-action.ts
 #: apps/mobile/src/features/agents/load/pause-all.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
@@ -5927,11 +5923,10 @@ msgid "Continue after a restart"
 msgstr "Унтрааж асаасны дараа үргэлжлэх"
 
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
-#: apps/mobile/src/features/agents/forks/go-on-button.tsx
 msgid "Continue from here"
 msgstr "Эндээс үргэлжлүүлэх"
 
-#: apps/mobile/src/features/agents/forks/go-on-button.tsx
+#: apps/mobile/src/features/agents/forks/go-on-action.ts
 msgid "Continue from here in a new session"
 msgstr "Эндээс шинэ session-д үргэлжлүүлэх"
 
@@ -6062,8 +6057,8 @@ msgid "Copies the message"
 msgstr "Мессежийг хуулна"
 
 #: apps/mobile/src/components/app-error-boundary.tsx
+#: apps/mobile/src/components/copy-button.tsx
 #: apps/mobile/src/features/agents/instructions/instructions-sheet.tsx
-#: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/pin-row.tsx
@@ -6084,7 +6079,7 @@ msgstr "{code}-г хуулах"
 msgid "Copy {label}"
 msgstr "{label}-г хуулах"
 
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
+#: apps/mobile/src/features/agents/text/answer/copy-text-of.tsx
 msgid "Copy answer"
 msgstr "Хариуг хуулах"
 
@@ -6100,7 +6095,7 @@ msgstr "Кодыг хуулах"
 msgid "Copy command"
 msgstr "Command хуулах"
 
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
+#: apps/mobile/src/features/agents/text/answer/copy-text-of.tsx
 msgid "Copy document"
 msgstr "Баримтыг хуулах"
 
@@ -6127,7 +6122,7 @@ msgstr "Мессежийг хуулах"
 msgid "Copy name"
 msgstr "Нэрийг хуулах"
 
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
+#: apps/mobile/src/features/agents/text/answer/copy-text-of.tsx
 msgid "Copy opinion"
 msgstr "Саналыг хуулах"
 
@@ -6186,6 +6181,10 @@ msgstr "Замыг хуулах"
 msgid "Copy the pushed branch"
 msgstr "Push хийсэн branch-ийг хуулах"
 
+#: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
+msgid "Copy the result"
+msgstr "Үр дүнг хуулах"
+
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "Copy the selection"
 msgstr "Сонгосныг хуулах"
@@ -6197,6 +6196,10 @@ msgstr "Энэ утсанд хуулах"
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 msgid "Copy what {writer} wrote"
 msgstr "{writer}-ийн бичсэнийг хуулах"
+
+#: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
+msgid "Copy what was asked for"
+msgstr "Хүссэнийг нь хуулах"
 
 #: apps/mobile/src/characters/characters.ts
 msgid "Corgi"
@@ -7408,7 +7411,6 @@ msgid "Do you want to update?"
 msgstr "Шинэчлэх үү?"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-words.ts
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
 msgid "Document"
 msgstr "Баримт"
 
@@ -8044,6 +8046,11 @@ msgstr "Мэдээлэл"
 #: apps/mobile/src/features/rules/rule-words.ts
 msgid "Failed"
 msgstr "Амжилтгүй"
+
+#: apps/mobile/src/components/copy-button.tsx
+msgctxt "copying a text"
+msgid "Failed"
+msgstr "Алдаа"
 
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "Failed {time}"
@@ -11722,6 +11729,26 @@ msgstr "{title}: бусад"
 msgid "More for the agents of {name}"
 msgstr "{name}-ийн агентуудад ногдох хэмжээг нэмэх"
 
+#: apps/mobile/src/features/agents/text/answer/answer-footer.tsx
+msgid "More for this answer"
+msgstr "Энэ хариу: бусад"
+
+#: apps/mobile/src/features/agents/opinions/opinion-row.tsx
+msgid "More for this opinion"
+msgstr "Энэ санал: бусад"
+
+#: apps/mobile/src/features/agents/opinions/plan-opinions.tsx
+msgid "More for this plan"
+msgstr "Энэ төлөвлөгөө: бусад"
+
+#: apps/mobile/src/features/agents/sessions/letters/letter-sheet.tsx
+msgid "More for what {name} wrote"
+msgstr "{name}-ийн бичсэн: бусад"
+
+#: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
+msgid "More for what {writer} wrote"
+msgstr "{writer}-ийн бичсэн: бусад"
+
 #: apps/mobile/src/features/agents/skills/skill-row.tsx
 msgid "More than {size}"
 msgstr "{size}-аас их"
@@ -14106,7 +14133,7 @@ msgid "Open its page"
 msgstr "Хуудсыг нь нээх"
 
 #: apps/mobile/src/features/agents/opinions/opinion-row.tsx
-#: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
+#: apps/mobile/src/features/agents/sessions/letters/use-open-worker.ts
 msgid "Open its session"
 msgstr "Session-ийг нь нээх"
 
@@ -14286,7 +14313,7 @@ msgstr "{displayName}-ийн дэлгэцийг нээх"
 msgid "Open the session"
 msgstr "Session-ийг нээх"
 
-#: apps/mobile/src/features/agents/sessions/letters/open-worker.tsx
+#: apps/mobile/src/features/agents/sessions/letters/use-open-worker.ts
 msgid "Open the session of {name}"
 msgstr "{name}-ийн session-ийг нээх"
 
@@ -14405,10 +14432,6 @@ msgstr "Нээж байна…"
 #: apps/mobile/src/features/notifications/unopened-screen.tsx
 msgid "Opens its page in the settings of Android."
 msgstr "Android-ын тохиргооны хуудсыг нь нээнэ."
-
-#: apps/mobile/src/features/agents/text/answer/copy-and-quote.tsx
-msgid "Opinion"
-msgstr "Санал"
 
 #: packages/ui/src/show/keys.tsx
 msgid "or"
@@ -15230,7 +15253,7 @@ msgstr "Компьютер дээр ажиллахад чимээгүй"
 msgid "Quiet since {clockTime}"
 msgstr "{clockTime} үеэс хойш чимээгүй"
 
-#: apps/mobile/src/features/agents/text/quote/quote-button.tsx
+#: apps/mobile/src/features/agents/text/quote/use-quote-action.ts
 msgid "Quote"
 msgstr "Ишлэх"
 
@@ -16327,6 +16350,7 @@ msgstr "Вэбээс {words} гэж хайж байна"
 msgid "Searching…"
 msgstr "Хайж байна…"
 
+#: apps/mobile/src/features/agents/opinions/ask-opinion-action.ts
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 msgid "Second opinion"
 msgstr "Хоёр дахь санал"
@@ -18231,7 +18255,6 @@ msgid "Terminals, agents and files"
 msgstr "Терминал, агент, файл"
 
 #: apps/mobile/src/features/agents/instructions/instructions-sheet.tsx
-#: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 #: apps/mobile/src/features/files/page/file-page.tsx
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 #: apps/mobile/src/features/notifications/notification-menu.ts

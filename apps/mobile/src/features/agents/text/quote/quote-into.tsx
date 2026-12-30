@@ -1,11 +1,17 @@
-import { createContext, use, type ReactNode } from 'react';
+import { createContext, use, useMemo, type ReactNode } from 'react';
 
-const DraftName = createContext<string | undefined>(undefined);
+import { useHub } from '@/hub/hub-session';
 
-export const useQuoteDraft = (): string | undefined => use(DraftName);
+export type QuoteDraft = { readonly hubUrl: string; readonly draftName: string };
+
+const DraftOfQuotes = createContext<QuoteDraft | undefined>(undefined);
+
+export const useQuoteDraft = (): QuoteDraft | undefined => use(DraftOfQuotes);
 
 type QuoteIntoProps = { readonly draftName: string; readonly children: ReactNode };
 
 export function QuoteInto({ draftName, children }: QuoteIntoProps) {
-  return <DraftName value={draftName}>{children}</DraftName>;
+  const { hubUrl } = useHub();
+  const draft = useMemo(() => ({ hubUrl, draftName }), [hubUrl, draftName]);
+  return <DraftOfQuotes value={draft}>{children}</DraftOfQuotes>;
 }

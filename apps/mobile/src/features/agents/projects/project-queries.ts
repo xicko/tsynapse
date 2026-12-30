@@ -88,7 +88,7 @@ export function useAskingWorker({ projectId, role }: AgentApproval): readonly st
   return [project ? t`Worker of ${revealHidden(project.name)}` : t`Worker`];
 }
 
-export function useProjectSessions(projectId: string) {
+export function useProjectSessions(projectId: string, enabled = true) {
   const { api } = useHub();
   return useInfiniteQuery({
     ...pagedQueryOptions({
@@ -101,6 +101,7 @@ export function useProjectSessions(projectId: string) {
           }),
         ),
     }),
+    enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }

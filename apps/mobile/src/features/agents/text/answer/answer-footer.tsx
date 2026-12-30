@@ -1,16 +1,16 @@
-import { FadeIn, scale } from '@tsynapse/ui';
-import { View, XStack } from 'tamagui';
+import { t } from '@lingui/core/macro';
+import { Reveal } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
+import { View } from 'tamagui';
 
 import { useAnswerForks } from '../../forks/answer-forks';
 import { ForksMade } from '../../forks/fork-links';
 import { useAnswerOpinions } from '../../opinions/answer-opinions';
 import { OpinionsMade } from '../../opinions/opinion-row';
+import { useQuoteAction } from '../quote/use-quote-action';
 
-import { AnswerActions } from './answer-actions';
-import { CopyAndQuote, type Copied } from './copy-and-quote';
-
-const height = scale.size.true;
-const noWiderThanTheAnswer = { maxWidth: '100%' } as const;
+import { CopyTextOf, type Copied } from './copy-text-of';
+import { useAnswerActions } from './use-answer-actions';
 
 type AnswerFooterProps = {
   readonly copies: string | undefined;
@@ -27,25 +27,23 @@ export function AnswerFooter({
 }: AnswerFooterProps) {
   const forks = useAnswerForks(sequence);
   const { mayAsk, made, judgedId } = useAnswerOpinions(sequence);
-  const hasRow = copies !== undefined;
-  const actions = forks ? (
-    <AnswerActions answer={forks} mayAsk={mayAsk} live={live} inGap={hasRow ? '$0' : '$3'} />
-  ) : null;
+  const quote = useQuoteAction(copies);
+  const actions = useAnswerActions(forks, { mayAsk, live });
+  const more = t`More for this answer`;
   return (
     <>
-      {hasRow ? (
-        <XStack minH={height} items="flex-start" flexWrap="wrap" gap="$2">
-          {live ? null : (
-            <FadeIn style={noWiderThanTheAnswer}>
-              <XStack flexWrap="wrap" gap="$2">
-                <CopyAndQuote text={copies} what={what} />
-              </XStack>
-            </FadeIn>
-          )}
-          <View maxW="100%">{actions}</View>
-        </XStack>
+      {copies === undefined ? (
+        <Reveal open={actions.length > 0} inGap="$3">
+          <QuietActions more={more} actions={actions} />
+        </Reveal>
       ) : (
-        actions
+        <View minH="$6">
+          {live ? null : (
+            <QuietActions more={more} actions={[...quote, ...actions]}>
+              <CopyTextOf text={copies} what={what} />
+            </QuietActions>
+          )}
+        </View>
       )}
       {forks ? <ForksMade made={forks.made} /> : null}
       <OpinionsMade made={made} judgedId={judgedId} />

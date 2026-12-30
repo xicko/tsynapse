@@ -1,8 +1,10 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
-import { Button, endGoesBelow, Problem, Text, textBeforeAnEnd } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { RotateCcw } from '@tamagui/lucide-icons';
+import { endGoesBelow, Problem, QuietButton, Text, textBeforeAnEnd } from '@tsynapse/ui';
+import { View, XStack, YStack } from 'tamagui';
 
+import { QuietCopy } from '@/components/copy-button';
 import { PlainText } from '@/components/plain-text-view';
 import { clockTime } from '@/time/format-time';
 
@@ -45,18 +47,24 @@ export function hasDetails(step: Step): boolean {
 type PartProps = {
   readonly id: string;
   readonly title: string;
+  readonly copy: string;
   readonly leftOut?: number | undefined;
   readonly children: string;
 };
 
-function Part({ id, title, leftOut = 0, children }: PartProps) {
+function Part({ id, title, copy, leftOut = 0, children }: PartProps) {
   const opensAll = useOpensAll();
   if (children === '') return null;
   return (
     <YStack gap="$1">
-      <Text fontSize="$1" fontWeight="600" color="$textMuted">
-        {title}
-      </Text>
+      <XStack items="center" justify="space-between" gap="$2">
+        <Text shrink={1} fontSize="$1" fontWeight="600" color="$textMuted">
+          {title}
+        </Text>
+        <View my="$-2" mx="$-2">
+          <QuietCopy atEnd label={copy} text={children} />
+        </View>
+      </XStack>
       {leftOut > 0 ? (
         <Text fontSize="$1" color="$textMuted">
           {plural(leftOut, {
@@ -85,19 +93,11 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
   const failed = statusOf(step) === 'failed';
   const changes = changesOf(step);
   return (
-    <YStack
-      gap="$2"
-      pl="$3"
-      pr="$2"
-      pb="$2"
-      ml="$2"
-      borderLeftWidth="$line.strong"
-      borderColor="$borderStrong"
-    >
+    <YStack gap="$2" pl="$6" pr="$2" pb="$2">
       {step.notes.map((note) => (
         <NoteLine key={note.sequence} note={note} now={now} />
       ))}
-      <Part id={`${id}:in`} title={t`Asked for`}>
+      <Part id={`${id}:in`} title={t`Asked for`} copy={t`Copy what was asked for`}>
         {inputOf(step)}
       </Part>
       {changes.map((change, index) => (
@@ -110,6 +110,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       ))}
       <Part
         id={`${id}:out`}
+        copy={t`Copy the result`}
         leftOut={step.ended?.leftOut}
         title={
           failed ? t`Failed with` : t({ message: 'Answer', context: 'what an agent answered' })
@@ -120,9 +121,9 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       {isCut ? (
         <XStack {...endGoesBelow} items="center" columnGap="$2">
           <Problem {...textBeforeAnEnd()}>{t`Could not load the rest.`}</Problem>
-          <Button look="outline" onPress={retry}>
+          <QuietButton icon={RotateCcw} onPress={retry}>
             {t`Try again`}
-          </Button>
+          </QuietButton>
         </XStack>
       ) : null}
     </YStack>

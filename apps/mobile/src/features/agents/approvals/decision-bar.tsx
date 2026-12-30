@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
-import { Button, scale, Text, useTypedText } from '@tsynapse/ui';
+import { Button, QuietButton, scale, Text, useTypedText } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import { Check, Fingerprint, X } from '@tamagui/lucide-icons';
+import { Check, Fingerprint, Pencil, X } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
@@ -113,6 +113,7 @@ export function DecisionBar({
         first={
           <Button
             key={ready ? 'deny' : 'deny later'}
+            look="outline"
             px="$2"
             icon={X}
             disabled={isPending || !ready}
@@ -147,9 +148,9 @@ export function DecisionBar({
       />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (
-          <Button look="outline" onPress={() => setExplaining(true)}>
+          <QuietButton mx="$-2" icon={Pencil} onPress={() => setExplaining(true)}>
             {t`Deny with a reason…`}
-          </Button>
+          </QuietButton>
         )}
         {approvers ? null : (
           <WiderAnswers

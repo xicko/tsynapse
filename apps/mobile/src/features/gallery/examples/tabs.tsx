@@ -150,6 +150,8 @@ function Folds({ data }: ShownProps) {
       <InLine>
         <FoldArrow open={open} />
         <FoldArrow open={!open} />
+        <FoldArrow beside open={open} />
+        <FoldArrow beside open={!open} />
       </InLine>
     </YStack>
   );
@@ -185,6 +187,7 @@ function ShowMores({ data }: ShownProps) {
       />
       <ShowMore more={data.count} step={10} onPress={nothingHappens} />
       <ShowMore onPress={nothingHappens} />
+      <ShowMore quiet more={data.count} onPress={nothingHappens} />
     </YStack>
   );
 }

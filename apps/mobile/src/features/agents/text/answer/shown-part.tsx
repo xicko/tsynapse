@@ -12,6 +12,6 @@ export function useShownPart(blocks: readonly Block[], partsAtOnce: number, what
     () => limited(blocks, partsAtOnce * shares),
     [blocks, partsAtOnce, shares],
   );
-  const more = isWhole ? null : <ShowMore of={what} onPress={takeMore} />;
+  const more = isWhole ? null : <ShowMore quiet of={what} onPress={takeMore} />;
   return { shown, more };
 }

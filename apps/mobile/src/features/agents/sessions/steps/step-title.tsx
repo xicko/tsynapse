@@ -1,5 +1,5 @@
 import { codeStyle, RollingText } from '@tsynapse/ui';
-import type { ComponentProps } from 'react';
+import { createContext, use, type ComponentProps } from 'react';
 import { View } from 'tamagui';
 
 import { revealHidden } from '@/components/plain-text';
@@ -13,6 +13,14 @@ const looks = {
   failed: { color: '$dangerText' },
   code: { color: '$color', style: codeStyle, fontSize: '$1' },
 } as const satisfies RollingProps['looks'];
+
+const inOneColor = {
+  about: {},
+  failed: looks.failed,
+  code: { style: codeStyle, fontSize: '$1' },
+} as const satisfies RollingProps['looks'];
+
+export const LineLight = createContext<boolean | undefined>(undefined);
 
 const placeOfAbout = '\uFFFC';
 
@@ -28,14 +36,16 @@ export function titleParts({ say, about, isCode }: StepTitle) {
 type TitleLineProps = Pick<RollingProps, 'parts' | 'lines'> & { readonly small?: boolean };
 
 export function TitleLine({ small = false, ...rolling }: TitleLineProps) {
+  const isLit = use(LineLight);
+  const isLine = isLit !== undefined;
   return (
-    <View flex={1} minW={0}>
+    <View {...(isLine ? { shrink: 1 } : { flex: 1 })} minW={0}>
       <RollingText
         {...rolling}
-        looks={looks}
+        looks={isLine ? inOneColor : looks}
         text="left"
         fontSize={small ? '$1' : '$2'}
-        color="$textMuted"
+        color={isLine ? (isLit ? '$color' : '$textFaint') : '$textMuted'}
       />
     </View>
   );

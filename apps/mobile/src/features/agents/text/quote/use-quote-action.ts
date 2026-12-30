@@ -1,26 +1,22 @@
 import { t } from '@lingui/core/macro';
 import { Quote } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import type { QuietAction } from '@tsynapse/ui/content/quiet-actions';
 
 import { addToDraft } from '@/drafts/use-draft';
-import { useHub } from '@/hub/hub-session';
 
 import { asQuote } from './quotable';
+import { useQuoteDraft } from './quote-into';
 import { openQuote } from './quote-sheet';
 import { selectedText } from './selected-text';
 
-type QuoteButtonProps = { readonly answer: string; readonly draftName: string };
-
-export function QuoteButton({ answer, draftName }: QuoteButtonProps) {
-  const { hubUrl } = useHub();
+export function useQuoteAction(answer: string | undefined): readonly QuietAction[] {
+  const draft = useQuoteDraft();
+  if (answer === undefined || !draft) return [];
+  const { hubUrl, draftName } = draft;
   const quote = () => {
     const selected = selectedText();
     if (selected) addToDraft(hubUrl, draftName, asQuote(selected));
     else openQuote({ answer, draftName });
   };
-  return (
-    <Button look="outline" icon={Quote} color="$textMuted" onPress={quote}>
-      {t`Quote`}
-    </Button>
-  );
+  return [{ name: 'quote', words: t`Quote`, icon: Quote, run: quote }];
 }

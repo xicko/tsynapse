@@ -4,7 +4,7 @@ import { YStack } from 'tamagui';
 import { deservesCopying, type AnswerPart } from './answer-parts';
 import { Blocks } from './answer/answer-blocks';
 import { AnswerFooter } from './answer/answer-footer';
-import type { Copied } from './answer/copy-and-quote';
+import type { Copied } from './answer/copy-text-of';
 import { useShownPart } from './answer/shown-part';
 import { finished, grown } from './markdown/growing';
 

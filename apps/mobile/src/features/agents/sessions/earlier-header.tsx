@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { Button, Problem, scale, Text } from '@tsynapse/ui';
+import { ChevronUp } from '@tamagui/lucide-icons';
+import { Problem, QuietButton, scale, Text } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { ReactNode } from 'react';
 import { YStack } from 'tamagui';
@@ -21,7 +22,11 @@ export function EarlierHeader({ earlier, start, removed, origin }: EarlierHeader
     <YStack minH={earlierHeight} items="center" justify="center" gap="$2">
       {loading ? <Waiting wordless label={t`Loading what happened before`} /> : null}
       {failed && !loading ? <Problem>{t`Could not load what happened before.`}</Problem> : null}
-      {available && !loading ? <Button onPress={load}>{t`Show earlier`}</Button> : null}
+      {available && !loading ? (
+        <QuietButton icon={ChevronUp} onPress={load}>
+          {t`Show earlier`}
+        </QuietButton>
+      ) : null}
       {available || loading ? null : (
         <>
           <Text text="center" fontSize="$1" color="$textMuted">

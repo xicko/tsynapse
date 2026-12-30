@@ -29,14 +29,14 @@ export function LetterRow({ id, event, letter, now }: LetterRowProps) {
   return (
     <YStack mx="$-2">
       <FlatRow
-        sign={<Icon size={scale.icon.standard} color="$textMuted" />}
-        end={<ChevronRight size="$icon.standard" color="$textMuted" />}
+        sign={<Icon size={scale.icon.standard} color="$textFaint" />}
+        end={<ChevronRight size="$icon.small" color="$textFaint" />}
         aria-label={label.filter(Boolean).join(', ')}
         onPress={() => openLetter({ id, at: event.at, letter, sessionId })}
       >
         <TitleLine parts={titleParts({ ...title, isCode: false })} />
         {failed ? <FailedMark>{failed}</FailedMark> : null}
-        <Text fontSize="$1" color="$textMuted">
+        <Text shrink={0} fontSize="$1" color="$textFaint">
           {time}
         </Text>
       </FlatRow>

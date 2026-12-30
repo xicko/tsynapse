@@ -40,7 +40,13 @@ export function AnswerBar({
       <AnswerRow
         until={approval.expiresAt}
         first={
-          <Button px="$2" disabled={isPending} busy={sending === 'deny'} onPress={onLeave}>
+          <Button
+            look="outline"
+            px="$2"
+            disabled={isPending}
+            busy={sending === 'deny'}
+            onPress={onLeave}
+          >
             {t`Let it decide`}
           </Button>
         }

@@ -39,6 +39,8 @@ const catalog = [
     components: [
       { name: 'Button', words: 'press action submit cta' },
       { name: 'IconButton', also: ['HintHost'], words: 'tooltip picture only' },
+      { name: 'QuietButton', words: 'text button icon ghost link inline' },
+      { name: 'QuietActions', words: 'message actions row overflow more menu' },
       { name: 'HeaderButton', words: 'app bar navbar top' },
       { name: 'FloatingButtons', also: ['FloatingButton'], words: 'fab floating action' },
       { name: 'SheetButtons', also: ['SheetButton'], words: 'dialog footer actions' },
@@ -48,7 +50,7 @@ const catalog = [
       { name: 'SplitButton', words: 'caret dropdown' },
       { name: 'Toolbar', words: 'action bar' },
       { name: 'Link', words: 'anchor url hyperlink' },
-      { name: 'CopyButton', also: ['CopyRow', 'CommandToCopy'], words: 'clipboard' },
+      { name: 'CopyButton', also: ['QuietCopy', 'CopyRow', 'CommandToCopy'], words: 'clipboard' },
       { name: 'CardButton', of: 'agents' },
       { name: 'Small buttons', of: 'terminals', words: 'keys' },
     ],

@@ -177,7 +177,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         </YStack>
       ) : null}
       {left > 0 ? (
-        <ShowMore more={left} step={linesAtOnce} inWords={showLines} onPress={takeMore} />
+        <ShowMore quiet more={left} step={linesAtOnce} inWords={showLines} onPress={takeMore} />
       ) : omitted > 0 ? (
         <Text fontSize="$1" color="$textMuted">
           {notSent(omitted)}

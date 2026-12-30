@@ -71,7 +71,7 @@ describe('an answer', () => {
     renderInApp(<AnswerText>{everything}</AnswerText>);
     fireEvent.press(screen.getByRole('button', { name: 'Copy answer' }));
     await waitFor(() => expect(setStringAsync).toHaveBeenLastCalledWith(everything));
-    expect(await screen.findByText('Answer copied')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Copy code' }));
     await waitFor(() => expect(setStringAsync).toHaveBeenLastCalledWith('const a = 1;'));
   });

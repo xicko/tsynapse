@@ -18,7 +18,7 @@ import { Toolbar } from '@tsynapse/ui/content/toolbar';
 import { Link } from '@tsynapse/ui/show/link';
 import { View, XStack, YStack } from 'tamagui';
 
-import { CommandToCopy, CopyButton, CopyRow } from '@/components/copy-button';
+import { CommandToCopy, CopyButton, CopyRow, QuietCopy } from '@/components/copy-button';
 import { FormButtons } from '@/components/form-buttons';
 import { WideButton } from '@/components/wide-button';
 import { CardButton } from '@/features/agents/card-button';
@@ -26,6 +26,8 @@ import { KeyButton, ModifierButton } from '@/features/terminals/key-bar/key-butt
 
 import type { Examples } from '../catalog';
 import { InLine, nothingHappens, type ShownProps, State } from '../example';
+
+import { quiet } from './buttons/quiet';
 
 const looks: readonly ButtonLook[] = [
   'primary',
@@ -157,6 +159,7 @@ function CopyButtons({ data }: ShownProps) {
       <InLine>
         <CopyButton label="Copy" text={data.line} />
         <CopyButton label="Copy" text={data.line} iconOnly />
+        <QuietCopy label="Copy the line" text={data.line} />
       </InLine>
       <Group>
         <CopyRow label={data.labels[0] ?? ''} text={data.line} />
@@ -334,6 +337,7 @@ const saidBeside = 'what failed is said beside the button';
 const alwaysNamed = 'it always has a picture and a name';
 
 export const examples: Examples<'buttons'> = {
+  ...quiet,
   Button: {
     Shown: Buttons,
     states: {

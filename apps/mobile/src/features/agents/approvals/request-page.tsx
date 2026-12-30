@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { Button, Swap } from '@tsynapse/ui';
+import { ArrowUpRight } from '@tamagui/lucide-icons';
+import { QuietButton, Swap } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Platform, ScrollView } from 'react-native';
@@ -62,9 +63,14 @@ export function RequestPage({
           {children}
         </YStack>
         <View {...endMarker} />
-        <Button self="flex-start" onPress={() => returnToSession(session.id)}>
+        <QuietButton
+          self="flex-start"
+          mx="$-2"
+          icon={ArrowUpRight}
+          onPress={() => returnToSession(session.id)}
+        >
           {t`Open the session`}
-        </Button>
+        </QuietButton>
       </ScrollView>
       <BottomBar leavesRoom>
         <Swap at={pending ? pendingBar : 'outcome'}>

@@ -41,7 +41,7 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
       {isFoldable ? <SmoothHeight>{text}</SmoothHeight> : text}
       {isFoldable ? (
         <View mt="$2">
-          <ShowMore {...whatIsHidden(folded)} open={unfolded} onPress={() => toggle(id)} />
+          <ShowMore quiet {...whatIsHidden(folded)} open={unfolded} onPress={() => toggle(id)} />
         </View>
       ) : null}
     </YStack>

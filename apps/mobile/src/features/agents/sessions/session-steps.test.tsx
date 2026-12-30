@@ -1,12 +1,15 @@
 import type { AgentChange, AgentEvent, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { StateRing, tamaguiConfig } from '@tsynapse/ui';
+import { setStringAsync } from 'expo-clipboard';
 
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { installFakeAgents } from '../testing/fake-agents';
 import { useUnfoldedStore } from '../text/unfolded-store';
+
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -53,6 +56,14 @@ describe('what an agent did', () => {
     expect(row(/Ran make test/)).toBeExpanded();
     expect(screen.getByText('fine')).toBeOnTheScreen();
     expect(screen.queryByText('command: make test')).toBeNull();
+  });
+
+  test('what a step answered can be copied, and the button says so', async () => {
+    await show(agents.session(), started('a', 'run', 'make test'), ended('a', 'run', 'make test'));
+    fireEvent.press(row(/Ran make test/));
+    fireEvent.press(row(/^Copy the result$/));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
+    expect(setStringAsync).toHaveBeenLastCalledWith('fine');
   });
 
   test('the tools of tsynapse say what they do and with whom', async () => {

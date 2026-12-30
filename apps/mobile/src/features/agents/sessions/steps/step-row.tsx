@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, FadeIn, Reveal, StateRing, Text } from '@tsynapse/ui';
+import { Button, FadeIn, Reveal, StateRing, Text, useForFingers, useTouched } from '@tsynapse/ui';
 import { FoldArrow } from '@tsynapse/ui/show/fold';
 import type { ComponentProps, ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
@@ -10,7 +10,7 @@ import { LineCounts } from './diff-view';
 import { changesOf, firstEventOf, statusOf, type Step } from './step';
 import { hasDetails, StepDetails } from './step-details';
 import { signOf } from './step-sign';
-import { TitleLine, titleParts } from './step-title';
+import { LineLight, TitleLine, titleParts } from './step-title';
 import { titleOf } from './words';
 
 export function FailedMark({ children }: { readonly children: string }) {
@@ -48,7 +48,14 @@ function Mark({ step }: { readonly step: Step }) {
   }
 }
 
+function hasMark(step: Step): boolean {
+  const state = statusOf(step);
+  if (state !== 'done') return state !== 'running';
+  return changesOf(step).some(({ added, removed }) => added > 0 || removed > 0);
+}
+
 export function StepMark({ step }: { readonly step: Step }) {
+  if (!hasMark(step)) return null;
   return (
     <FadeIn key={statusOf(step)} quick>
       <Mark step={step} />
@@ -57,6 +64,10 @@ export function StepMark({ step }: { readonly step: Step }) {
 }
 
 const still = { role: 'none', tabIndex: -1, cursor: 'default', pressStyle: {} } as const;
+const lights = {
+  hoverStyle: { bg: '$wash' },
+  pressStyle: { bg: '$washPress' },
+} as const;
 
 type FlatRowProps = Pick<
   ComponentProps<typeof Button>,
@@ -68,21 +79,25 @@ type FlatRowProps = Pick<
 };
 
 export function FlatRow({ sign, end, children, onPress, ...told }: FlatRowProps) {
+  const isForFingers = useForFingers();
+  const { isTouched, watches } = useTouched();
   return (
     <Button
       look="ghost"
       tag="button"
       height="auto"
-      minH="$true"
+      minH={isForFingers ? '$true' : '$6'}
+      maxW="100%"
+      self={isForFingers ? 'stretch' : 'flex-start'}
       px="$2"
       py={0}
       justify="flex-start"
-      {...(onPress ? { ...told, onPress } : still)}
+      {...(onPress ? { ...lights, ...watches, ...told, onPress } : still)}
     >
-      <XStack flex={1} minW={0} items="center" gap="$2">
+      <XStack shrink={1} minW={0} items="center" gap="$2">
         {sign}
-        {children}
-        <View width="$4">{end}</View>
+        <LineLight value={isTouched}>{children}</LineLight>
+        {end ? <View shrink={0}>{end}</View> : null}
       </XStack>
     </Button>
   );
@@ -98,7 +113,12 @@ type FoldButtonProps = {
 export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
   if (open === undefined) return <FlatRow sign={sign}>{children}</FlatRow>;
   return (
-    <FlatRow sign={sign} end={<FoldArrow open={open} />} aria-expanded={open} onPress={onPress}>
+    <FlatRow
+      sign={sign}
+      end={<FoldArrow beside open={open} />}
+      aria-expanded={open}
+      onPress={onPress}
+    >
       {children}
     </FlatRow>
   );

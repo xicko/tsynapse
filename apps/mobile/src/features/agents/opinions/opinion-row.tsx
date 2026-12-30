@@ -2,13 +2,15 @@ import { t } from '@lingui/core/macro';
 import type { AgentOpinion } from '@tsynapse/api';
 import { ArrowUpRight, ChevronDown, ChevronRight, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, oneLineOrTwo, Reveal, scale, StateRing, Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { openSession } from '../open-agent';
 import { Blocks } from '../text/answer/answer-blocks';
-import { CopyAndQuote } from '../text/answer/copy-and-quote';
+import { CopyTextOf } from '../text/answer/copy-text-of';
 import { parseBlocks } from '../text/markdown/parse-blocks';
+import { useQuoteAction } from '../text/quote/use-quote-action';
 import { useUnfoldedStore } from '../text/unfolded-store';
 
 import { HandOnButton } from './hand-on-button';
@@ -19,6 +21,13 @@ type OpinionRowProps = { readonly opinion: AgentOpinion; readonly judgedId: stri
 function Opinion({ opinion, judgedId }: OpinionRowProps) {
   const { sessionId, text = '', changes } = opinion;
   const blocks = useMemo(() => parseBlocks(text), [text]);
+  const quote = useQuoteAction(text);
+  const open = {
+    name: 'open',
+    words: t`Open its session`,
+    icon: ArrowUpRight,
+    run: () => openSession(sessionId),
+  };
   return (
     <YStack
       gap="$3"
@@ -29,18 +38,14 @@ function Opinion({ opinion, judgedId }: OpinionRowProps) {
       borderColor="$borderColor"
     >
       <Blocks blocks={blocks} />
-      <XStack flexWrap="wrap" gap="$2">
-        {changes ? <HandOnButton opinion={opinion} judgedId={judgedId} /> : null}
-        <CopyAndQuote text={text} what="opinion" />
-        <Button
-          look="outline"
-          icon={ArrowUpRight}
-          color="$textMuted"
-          onPress={() => openSession(sessionId)}
-        >
-          {t`Open its session`}
-        </Button>
-      </XStack>
+      {changes ? (
+        <XStack flexWrap="wrap" gap="$2">
+          <HandOnButton opinion={opinion} judgedId={judgedId} />
+        </XStack>
+      ) : null}
+      <QuietActions more={t`More for this opinion`} actions={[...quote, open]}>
+        <CopyTextOf text={text} what="opinion" />
+      </QuietActions>
     </YStack>
   );
 }

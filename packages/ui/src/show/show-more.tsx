@@ -1,5 +1,8 @@
 import { plural, t } from '@lingui/core/macro';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+
 import { Button } from '../components/button';
+import { QuietButton } from '../components/quiet-button';
 
 type ShowMoreProps = {
   readonly more?: number | undefined;
@@ -9,6 +12,7 @@ type ShowMoreProps = {
   readonly open?: boolean;
   readonly busy?: boolean;
   readonly disabled?: boolean;
+  readonly quiet?: boolean;
   readonly onPress: () => void;
 };
 
@@ -29,20 +33,27 @@ export function ShowMore({
   open,
   busy = false,
   disabled = false,
+  quiet = false,
   onPress,
 }: ShowMoreProps) {
   const words = open ? t`Show less` : moreWords(more, step, inWords);
+  const shared = {
+    self: 'flex-start',
+    busy,
+    disabled,
+    ...(open === undefined ? {} : { 'aria-expanded': open }),
+    ...(of ? { 'aria-label': `${words}, ${of}` } : {}),
+    onPress,
+  } as const;
+  if (quiet) {
+    return (
+      <QuietButton {...shared} mx="$-2" icon={open ? ChevronUp : ChevronDown}>
+        {words}
+      </QuietButton>
+    );
+  }
   return (
-    <Button
-      look="outline"
-      self="flex-start"
-      minH="$8"
-      busy={busy}
-      disabled={disabled}
-      {...(open === undefined ? {} : { 'aria-expanded': open })}
-      {...(of ? { 'aria-label': `${words}, ${of}` } : {})}
-      onPress={onPress}
-    >
+    <Button {...shared} look="outline" minH="$8">
       {words}
     </Button>
   );

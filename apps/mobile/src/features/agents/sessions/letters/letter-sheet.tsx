@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { BottomSheet, Text, TextPart } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
@@ -13,7 +14,7 @@ import { FoldableText } from '../../text/foldable-text';
 
 import type { Letter } from './letter';
 import { LetterText } from './letter-text';
-import { OpenWorker } from './open-worker';
+import { useOpenWorker } from './use-open-worker';
 import type { Worker } from './worker-news';
 
 const sheetId = 'letter-sheet';
@@ -47,9 +48,13 @@ type WorkerPartProps = Pick<LetterRequest, 'id' | 'sessionId'> & {
 function WorkerPart({ id, sessionId, worker, isFirst, isOnlyOne }: WorkerPartProps) {
   const name = revealHidden(worker.name);
   const lastText = worker.news.findLastIndex(({ said }) => said);
-  const open = sessionId ? (
-    <OpenWorker managerId={sessionId} handle={worker.handle} name={name} onOpen={leaveFor} />
-  ) : null;
+  const open = useOpenWorker({
+    managerId: sessionId,
+    handle: worker.handle,
+    name,
+    onOpen: leaveFor,
+  });
+  const actions = open ? [open] : [];
   return (
     <YStack
       gap="$3"
@@ -79,14 +84,16 @@ function WorkerPart({ id, sessionId, worker, isFirst, isOnlyOne }: WorkerPartPro
               id={`${id}:${worker.handle}:${index}`}
               writer={name}
               isOnlyOne={isOnlyOne}
-              end={index === lastText ? open : null}
+              actions={index === lastText ? actions : []}
             >
               {said}
             </LetterText>
           ) : null}
         </YStack>
       ))}
-      {lastText === -1 ? open : null}
+      {lastText === -1 && open ? (
+        <QuietActions more={t`More for what ${name} wrote`} actions={actions} />
+      ) : null}
     </YStack>
   );
 }

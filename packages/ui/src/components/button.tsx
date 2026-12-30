@@ -14,6 +14,8 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
 import { hasLargeLetters, linesForLetters } from '../theme/letters';
+import { oneOff } from '../theme/one-off';
+import { scale } from '../theme/scale';
 
 import { ButtonWords, pictureScale, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
@@ -30,6 +32,28 @@ const withEdge = (borderColor: BaseProps['borderColor']) => ({
   pressStyle: { ...pressed, borderColor },
 });
 
+const aboveQuiet = scale.space['1.5'];
+const roundQuiet = scale.radius[4];
+const quietEdge = oneOff(aboveQuiet, 'an edge that nobody sees makes the button 44 high to touch');
+const quietCorner = oneOff(
+  `${roundQuiet}px ${roundQuiet + aboveQuiet}px`,
+  'the edge takes its height away from the corner inside of it',
+);
+
+const reachOfQuiet: object =
+  Platform.OS === 'web'
+    ? {
+        my: -aboveQuiet,
+        borderTopWidth: quietEdge,
+        borderBottomWidth: quietEdge,
+        borderTopLeftRadius: quietCorner,
+        borderTopRightRadius: quietCorner,
+        borderBottomLeftRadius: quietCorner,
+        borderBottomRightRadius: quietCorner,
+        backgroundClip: 'padding-box',
+      }
+    : { hitSlop: scale.space[2] };
+
 const looks = {
   primary: { theme: 'accent' },
   secondary: { theme: 'neutral' },
@@ -42,6 +66,18 @@ const looks = {
     maxW: '100%',
     py: '$1',
     ...withEdge('$borderButton'),
+  },
+  quiet: {
+    chromeless: true,
+    height: 'auto',
+    minH: Platform.OS === 'web' ? '$true' : '$6',
+    maxW: '100%',
+    px: '$2',
+    py: '$1',
+    space: '$1.5',
+    hoverStyle: { bg: '$wash' },
+    pressStyle: { ...pressed, bg: '$washPress' },
+    ...reachOfQuiet,
   },
   danger: { theme: 'danger' },
 } as const;
@@ -110,8 +146,9 @@ function iconOf(icon: unknown, busy: boolean, isUnderRing: boolean): ReactElemen
 const isText = (children: ReactNode) =>
   Children.toArray(children).every((child) => typeof child !== 'object');
 
-function growingWithItsWords({ height = '$true', minH, children }: ButtonProps) {
-  if (!hasLargeLetters() || Children.count(children) === 0 || !isText(children)) return {};
+function growingWithItsWords({ look, height = '$true', minH, children }: ButtonProps) {
+  if (!hasLargeLetters() || look === 'quiet') return {};
+  if (Children.count(children) === 0 || !isText(children)) return {};
   const least = height === 'auto' ? '$true' : height;
   return { height: 'auto', minH: minH ?? least, maxW: '100%', py: '$1' } as const;
 }
@@ -146,7 +183,7 @@ function PlainButton({
       textProps={words}
       {...hintOf({ ...rest, children })}
       {...rest}
-      {...growingWithItsWords({ ...rest, children })}
+      {...growingWithItsWords({ ...rest, look, children })}
       icon={iconOf(icon, busy, isUnderRing)}
       opacity={disabled && !busy ? faded.off : (opacity ?? 1)}
       disabled={off && !staysReachable}

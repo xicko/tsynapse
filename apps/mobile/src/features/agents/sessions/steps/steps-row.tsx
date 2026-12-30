@@ -16,7 +16,7 @@ import { firstEventOf, isStep, statusOf, type Entry, type Step } from './step';
 import { hasDetails, NoteLine, StepDetails } from './step-details';
 import { FailedMark, FoldButton, stepId, StepMark, StepRow } from './step-row';
 import { signOf, signOfGroup } from './step-sign';
-import { TitleLine, titleParts } from './step-title';
+import { LineLight, TitleLine, titleParts } from './step-title';
 import { summaryOf, titleOf } from './words';
 
 const calmBeforeSign = 600;
@@ -59,7 +59,7 @@ function Entries({ id, sessionId, entries, now }: EntriesProps) {
       )}
       {left > 0 ? (
         <View m="$2">
-          <ShowMore more={left} step={entriesAtOnce} onPress={takeMore} />
+          <ShowMore quiet more={left} step={entriesAtOnce} onPress={takeMore} />
         </View>
       ) : null}
     </YStack>
@@ -79,7 +79,9 @@ function Highlight(props: HighlightProps) {
     <Reveal open={step !== undefined}>
       {step ? (
         <XStack height={scale.lineHeight[2]} pl="$6" pr="$2">
-          <TitleLine parts={titleParts(titleOf(step))} />
+          <LineLight value={false}>
+            <TitleLine parts={titleParts(titleOf(step))} />
+          </LineLight>
         </XStack>
       ) : null}
     </Reveal>
@@ -151,16 +153,13 @@ function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) 
         sign={<StateRing {...sign} cools />}
         onPress={toggle}
       >
-        <TitleLine
-          parts={isGroup ? summaryOf(steps) : titleParts(titleOf(first))}
-          lines={isGroup ? 2 : 1}
-        />
+        <TitleLine parts={isGroup ? summaryOf(steps) : titleParts(titleOf(first))} />
         {isGroup ? <FailedCount steps={steps} /> : <StepMark step={first} />}
       </FoldButton>
       <Highlight steps={open || !isGroup ? [] : steps} isGoingOn={goesOn} />
       <Reveal open={open}>
         {isGroup ? (
-          <YStack pl="$2" ml="$2" borderLeftWidth="$line.strong" borderColor="$borderColor">
+          <YStack pl="$3">
             <Entries id={id} sessionId={sessionId} entries={entries} now={now} />
           </YStack>
         ) : (

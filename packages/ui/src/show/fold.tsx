@@ -1,4 +1,5 @@
-import { ChevronDown } from '@tamagui/lucide-icons';
+import { ChevronDown, ChevronLeft, ChevronRight } from '@tamagui/lucide-icons';
+import { useDirection } from '@tamagui/use-direction';
 import { useState, type ReactNode } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
@@ -10,22 +11,30 @@ import { Text } from '../components/text';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
 
-type FoldArrowProps = { readonly open: boolean };
+type FoldArrowProps = { readonly open: boolean; readonly beside?: boolean };
 
-export function FoldArrow({ open }: FoldArrowProps) {
+const turns = { below: '180deg', right: '90deg', left: '-90deg' } as const;
+
+export function FoldArrow({ open, beside = false }: FoldArrowProps) {
+  const side = useDirection() === 'rtl' ? 'left' : 'right';
+  const Beside = side === 'left' ? ChevronLeft : ChevronRight;
   const isCalm = useReducedMotion();
   return (
     <Animated.View
       aria-hidden
       style={{
         flexShrink: 0,
-        transform: [{ rotate: open ? '180deg' : '0deg' }],
+        transform: [{ rotate: open ? turns[beside ? side : 'below'] : '0deg' }],
         transitionProperty: 'transform',
         transitionDuration: isCalm ? 0 : motion.standard,
         transitionTimingFunction: settleCurve,
       }}
     >
-      <ChevronDown size="$icon.standard" color="$textMuted" />
+      {beside ? (
+        <Beside size="$icon.small" color="$textFaint" />
+      ) : (
+        <ChevronDown size="$icon.standard" color="$textMuted" />
+      )}
     </Animated.View>
   );
 }
