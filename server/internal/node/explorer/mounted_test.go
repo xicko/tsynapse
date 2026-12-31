@@ -3,6 +3,7 @@
 package explorer
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,11 +28,13 @@ func hasOwnMounts(t *testing.T) bool {
 		UidMappings: []syscall.SysProcIDMap{{HostID: os.Getuid(), Size: 1}},
 		GidMappings: []syscall.SysProcIDMap{{HostID: os.Getgid(), Size: 1}},
 	}
+	var printed bytes.Buffer
+	again.Stdout, again.Stderr = &printed, &printed
 	if err := again.Start(); err != nil {
 		t.Skipf("this computer gives a test no mounts of its own: %v", err)
 	}
 	if err := again.Wait(); err != nil {
-		t.Error(err)
+		t.Errorf("%v: %s", err, printed.String())
 	}
 	return false
 }

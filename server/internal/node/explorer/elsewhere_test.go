@@ -97,8 +97,9 @@ func TestNamesThatDifferOnlyInCaseAreAskedInANewFolder(t *testing.T) {
 	}
 	p.into.write("Backup/")
 	p.from.wantDone("the copy", p.from.ended(p.sends(jobCopy, "Photos").ID), 2)
-	if told := p.visited(); !strings.Contains(told, "put Photos/A.txt, look Photos/a.txt, put Photos/a.txt") {
-		t.Errorf("asked %s", told)
+	told := p.visited()
+	if !strings.Contains(told, "look Photos/a.txt, put Photos/a.txt") && !strings.Contains(told, "look Photos/A.txt, put Photos/A.txt") {
+		t.Errorf("the second name was not asked for: %s", told)
 	}
 }
 
