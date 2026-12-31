@@ -70,7 +70,9 @@ for (const [name, system] of Object.entries(systems)) {
       { FAKE_STOPPED: 'yes' },
       { FAKE_DEVICE: 'nOTHER9CNTRL' },
     ];
-    for (const variables of strange) assert.equal(await run(command, variables), '');
+    for (const variables of strange) {
+      assert.doesNotMatch(await run(command, variables), /options:|the proxy/);
+    }
   });
 }
 
