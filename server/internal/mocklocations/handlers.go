@@ -63,6 +63,9 @@ func (s *Service) change(ctx context.Context, input *ChangeInput) (*core.Output[
 	if wanted == (core.MockLocationChange{}) {
 		return nil, errNoChange
 	}
+	if wanted.Lasts != nil && (wanted.IsPaused != nil || wanted.MetersPerSecond != nil) {
+		return nil, errMixed
+	}
 	if err := s.phone(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
@@ -115,7 +118,7 @@ func (s *Service) report(ctx context.Context, input *ReportInput) (*core.Output[
 			row.State = stateRunning
 			return nil
 		}
-		if told.Problem == problemNotAllowed {
+		if told.Problem == problemNotAllowed && row.State == stateAsked {
 			before := s.allowed[row.DeviceID]
 			if before.startedWith != row.FirstRevision {
 				s.allowed[row.DeviceID], asksForHelp = allowance{startedWith: row.FirstRevision}, true

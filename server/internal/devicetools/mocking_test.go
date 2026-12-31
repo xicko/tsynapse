@@ -20,7 +20,7 @@ import (
 type movers struct {
 	isHeld   bool
 	problem  string
-	replaces string
+	replaces core.ReplacedMockLocation
 	away     []float64
 	searches []string
 	wishes   []core.MockLocationWish
@@ -30,7 +30,7 @@ type movers struct {
 
 func (m *movers) Holds(context.Context, uuid.UUID, string) (bool, error) { return m.isHeld, nil }
 
-func (m *movers) CanStart(context.Context, uuid.UUID, string) (string, error) {
+func (m *movers) CanStart(context.Context, uuid.UUID, string) (core.ReplacedMockLocation, error) {
 	return m.replaces, nil
 }
 
@@ -151,16 +151,21 @@ func TestWhatIsNoWayAsksNobody(t *testing.T) {
 func TestTheOwnerSeesWhatAnAgentWouldReplace(t *testing.T) {
 	t.Parallel()
 	fake, service := newMovers(t)
-	fake.isHeld, fake.replaces = true, "laptop\nlasts: 1 min"
+	fake.isHeld, fake.replaces = true, core.ReplacedMockLocation{Revision: 7, Starter: "laptop\nlasts: 1 min"}
 	const there = `{"device":"phone","stops":[{"latitude":0,"longitude":0}]}`
 	asked, err := service.Use(t.Context(), mockAsk(nodelink.DeviceMock, there, nil))
-	if err != nil || asked.Question == nil || !strings.Contains(asked.Question.Text, `replaces: the mock location of "laptop\nlasts: 1 min"`) || len(fake.wishes) != 0 {
+	if err != nil || asked.Question == nil || !strings.Contains(asked.Question.Text, `replaces: the mock location of "laptop\nlasts: 1 min", number 7`) || len(fake.wishes) != 0 {
 		t.Fatalf("on a phone that is held, the owner is asked %+v, %v", asked.Question, err)
 	}
-	if _, err := service.Use(t.Context(), mockAsk(nodelink.DeviceMock, there, asked.Question)); err != nil || len(fake.wishes) != 1 || fake.wishes[0].Replaces != fake.replaces || fake.wishes[0].WhileHeld {
+	fake.replaces.Revision = 9
+	if again, err := service.Use(t.Context(), mockAsk(nodelink.DeviceMock, there, asked.Question)); err != nil || again.Question == nil || len(fake.wishes) != 0 {
+		t.Fatalf("a yes counts for a later one of the same starter: %+v, %v", again, err)
+	}
+	fake.replaces.Revision = 7
+	if _, err := service.Use(t.Context(), mockAsk(nodelink.DeviceMock, there, asked.Question)); err != nil || len(fake.wishes) != 1 || fake.wishes[0].Replaces != 7 || fake.wishes[0].WhileHeld {
 		t.Fatalf("after the yes: %+v, %v", fake.wishes, err)
 	}
-	fake.replaces = ""
+	fake.replaces = core.ReplacedMockLocation{}
 	if again, err := service.Use(t.Context(), mockAsk(nodelink.DeviceMock, there, nil)); err != nil || again.Question != nil {
 		t.Errorf("without one to replace, the owner is asked %+v, %v", again.Question, err)
 	}

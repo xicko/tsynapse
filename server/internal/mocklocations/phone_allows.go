@@ -46,7 +46,7 @@ func (s *Service) needPhoneToChange(ctx context.Context, running store.MockLocat
 	name := s.nameOf(ctx, running.DeviceID)
 	if wanted.Lasts != nil {
 		return s.dependencies.Consents.Need(ctx, core.Consent{
-			Kind: longerConsent, Subject: []any{running.DeviceID, running.FirstRevision, wanted},
+			Kind: longerConsent, Subject: []any{running.DeviceID, running.FirstRevision, *wanted.Lasts},
 			Says: wording.Say("Change how long the mock location of %s lasts", name), Detail: wanted.Lasts.String(),
 		})
 	}

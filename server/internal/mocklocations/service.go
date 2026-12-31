@@ -46,6 +46,7 @@ var (
 	errNoneNow    = huma.Error409Conflict("this phone has no mock location now")
 	errNotYours   = core.AgentRefusalError("You did not start the mock location of this phone, so you cannot change it.")
 	errReplaced   = core.AgentRefusalError("Another mock location began on this phone in the meantime. Ask again if yours should replace it.")
+	errMixed      = huma.Error422UnprocessableEntity("change minutes alone, without the speed and the pause")
 	errNoChange   = huma.Error422UnprocessableEntity("send what should change")
 )
 
@@ -95,19 +96,19 @@ func (s *Service) phone(ctx context.Context, deviceID string) error {
 	}
 }
 
-func (s *Service) CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (replaces string, err error) {
+func (s *Service) CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (core.ReplacedMockLocation, error) {
 	if err := s.canStart(ctx, deviceID); err != nil {
-		return "", err
+		return core.ReplacedMockLocation{}, err
 	}
 	running, err := s.find(ctx, deviceID)
 	return s.replacedBy(running, sessionID), err
 }
 
-func (s *Service) replacedBy(running store.MockLocation, sessionID uuid.UUID) string {
+func (s *Service) replacedBy(running store.MockLocation, sessionID uuid.UUID) core.ReplacedMockLocation {
 	if !isGoing(running) || !s.now().Before(running.EndsAt) || startedIn(sessionID)(running) {
-		return ""
+		return core.ReplacedMockLocation{}
 	}
-	return running.StarterName
+	return core.ReplacedMockLocation{Revision: running.FirstRevision, Starter: running.StarterName}
 }
 
 func (s *Service) canStart(ctx context.Context, deviceID string) error {
@@ -129,7 +130,7 @@ type wish struct {
 	starter         string
 	sessionID       *uuid.UUID
 	whileHeld       bool
-	replaces        string
+	replaces        int64
 }
 
 func (s *Service) begin(ctx context.Context, deviceID string, wanted wish) (store.MockLocation, error) {
@@ -138,7 +139,7 @@ func (s *Service) begin(ctx context.Context, deviceID string, wanted wish) (stor
 		return store.MockLocation{}, fmt.Errorf("write down a route: %w", err)
 	}
 	return s.alter(ctx, deviceID, func(row *store.MockLocation, now time.Time) error {
-		if wanted.sessionID != nil && s.replacedBy(*row, *wanted.sessionID) != wanted.replaces {
+		if wanted.sessionID != nil && s.replacedBy(*row, *wanted.sessionID).Revision != wanted.replaces {
 			return errReplaced
 		}
 		next := row.Revision + 1

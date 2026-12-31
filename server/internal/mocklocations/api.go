@@ -67,7 +67,7 @@ type ChangeInput struct {
 	Body struct {
 		MetersPerSecond *float64 `json:"metersPerSecond,omitempty" minimum:"0.1" maximum:"300"`
 		IsPaused        *bool    `json:"isPaused,omitempty"`
-		Minutes         *int     `json:"minutes,omitempty" minimum:"1" maximum:"1440" doc:"How long it lasts from now"`
+		Minutes         *int     `json:"minutes,omitempty" minimum:"1" maximum:"1440" doc:"How long it lasts from now. Send it without the other fields"`
 	}
 }
 

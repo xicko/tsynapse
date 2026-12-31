@@ -76,7 +76,7 @@ func (s *Service) mock(ctx context.Context, asked core.DeviceAsk, wanted nodelin
 	}
 	question := nodelink.AgentCrewQuestion{Title: mockTitle, Text: strings.Join(describeMock(wanted, device, replaces), "\n")}
 	isAllowed := isApproved(asked, question)
-	if !isAllowed && replaces == "" {
+	if !isAllowed && replaces.Revision == 0 {
 		if isAllowed, err = s.movers.Held.Holds(ctx, asked.SessionID, device.ID); err != nil {
 			return core.DeviceAnswer{}, err
 		}
@@ -96,7 +96,7 @@ func (s *Service) mock(ctx context.Context, asked core.DeviceAsk, wanted nodelin
 	}
 	started, err := s.movers.Locations.StartForAgent(ctx, device.ID, core.MockLocationWish{
 		SessionID: asked.SessionID, Points: way.points, MetersPerSecond: wanted.SpeedKmh / kmhPerMeters, Repeat: wanted.Repeat,
-		Lasts: time.Duration(wanted.Minutes) * time.Minute, WhileHeld: !isApproved(asked, question), Replaces: replaces,
+		Lasts: time.Duration(wanted.Minutes) * time.Minute, WhileHeld: !isApproved(asked, question), Replaces: replaces.Revision,
 	})
 	s.recordMock(ctx, mockAction, device.ID, err == nil && started.Problem == "")
 	if err != nil {
@@ -204,7 +204,7 @@ func nameOfStop(stop nodelink.MockStop) string {
 	return degrees(*stop.Latitude) + ", " + degrees(*stop.Longitude)
 }
 
-func describeMock(wanted nodelink.DeviceMockAsk, device core.Device, replaces string) []string {
+func describeMock(wanted nodelink.DeviceMockAsk, device core.Device, replaces core.ReplacedMockLocation) []string {
 	lines := []string{"device: " + titled(device)}
 	last := len(wanted.Stops) - 1
 	for index, stop := range wanted.Stops {
@@ -227,8 +227,8 @@ func describeMock(wanted nodelink.DeviceMockAsk, device core.Device, replaces st
 		lines = append(lines, "way: "+way, "speed: "+speed(wanted.SpeedKmh), "repeat: "+wanted.Repeat)
 	}
 	lines = append(lines, fmt.Sprintf("lasts: %d min", wanted.Minutes))
-	if replaces != "" {
-		lines = append(lines, "replaces: the mock location of "+plain(replaces))
+	if replaces.Revision != 0 {
+		lines = append(lines, fmt.Sprintf("replaces: the mock location of %s, number %d", plain(replaces.Starter), replaces.Revision))
 	}
 	return append(lines, "afterwards: tsynapse stays the app for mock locations on this phone")
 }

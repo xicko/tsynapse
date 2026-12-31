@@ -69,6 +69,7 @@
   "agent needs the folders where agents may work: --agent-roots /path/to/code": "agent-д агентууд ажиллаж болох фолдерууд хэрэгтэй: --agent-roots /path/to/code",
   "an administrator of the tailnet has to approve this computer in Tailscale": "tailnet-ийн админ Tailscale дотор энэ компьютерийг зөвшөөрөх ёстой",
   "an agent is working there. Nothing was deleted": "тэнд агент ажиллаж байна. Юу ч устгаагүй",
+  "change minutes alone, without the speed and the pause": "minutes-ийг дангаар нь, хурд болон түр зогсоолтгүйгээр өөрчилнө үү",
   "clone a project": "төсөл clone хийх",
   "files needs the folder for received files: --receive-dir /path/to/folder": "files-д хүлээн авсан файлын фолдер хэрэгтэй: --receive-dir /path/to/folder",
   "Git could not clone the repository": "Git repository-г clone хийж чадсангүй",

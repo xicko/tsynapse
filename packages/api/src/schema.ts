@@ -8506,7 +8506,7 @@ export interface components {
       readonly metersPerSecond?: number;
       /**
        * Format: int64
-       * @description How long it lasts from now
+       * @description How long it lasts from now. Send it without the other fields
        */
       readonly minutes?: number;
     };

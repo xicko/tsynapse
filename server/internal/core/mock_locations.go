@@ -16,7 +16,7 @@ type MockLocationWish struct {
 	Repeat          string
 	Lasts           time.Duration
 	WhileHeld       bool
-	Replaces        string
+	Replaces        int64
 }
 
 type MockLocationChange struct {
@@ -25,13 +25,18 @@ type MockLocationChange struct {
 	Lasts           *time.Duration
 }
 
+type ReplacedMockLocation struct {
+	Revision int64
+	Starter  string
+}
+
 type StartedMockLocation struct {
 	EndsAt  time.Time
 	Problem string
 }
 
 type MockLocations interface {
-	CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (replaces string, err error)
+	CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (ReplacedMockLocation, error)
 	StartForAgent(ctx context.Context, deviceID string, wish MockLocationWish) (StartedMockLocation, error)
 	ChangeForAgent(ctx context.Context, sessionID uuid.UUID, deviceID string, change MockLocationChange) error
 	StopForAgent(ctx context.Context, sessionID uuid.UUID, deviceID string) error

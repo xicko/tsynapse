@@ -175,7 +175,8 @@ func TestAPhoneNeverJumpsWhenSomethingChanges(t *testing.T) {
 	b.now = b.now.Add(10 * time.Second)
 	paused := b.wants(b.desk.Patch(path, map[string]any{"isPaused": true}))
 	b.now = b.now.Add(10 * time.Minute)
-	resumed := b.wants(b.desk.Patch(path, map[string]any{"isPaused": false, "minutes": 5}))
+	b.wants(b.desk.Patch(path, map[string]any{"isPaused": false}))
+	resumed := b.wants(b.desk.Patch(path, map[string]any{"minutes": 5}))
 	if paused.Travelled != 500 || resumed.Travelled != 500 || !resumed.EndsAt.Equal(b.now.Add(5*time.Minute)) {
 		t.Fatalf("a pause goes from %+v to %+v", paused, resumed)
 	}
@@ -279,6 +280,16 @@ func TestTheHubAllowsItOnceOverADB(t *testing.T) {
 	b.wantsRecorded(startAction+" succeeded", allowAction+" succeeded", startAction+" succeeded", allowAction+" failed")
 }
 
+func TestARightThatIsTakenAwayWhileItRunsStaysAway(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	b.reports(started.Revision, stateRunning, "")
+	wantState(t, b.reports(started.Revision, stateFailed, problemNotAllowed), stateFailed, problemNotAllowed)
+	b.service.allowing.Wait()
+	b.wantsRecorded(startAction + " succeeded")
+}
+
 func TestAPhoneThatStillSaysNoHasFailed(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
@@ -310,6 +321,7 @@ func TestAComputerNeedsThePhoneToMoveIt(t *testing.T) {
 	b.fixture.Consents.Lasts = true
 	b.wants(b.desk.Patch(path, map[string]any{"isPaused": true}))
 	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 1440}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 1440, "metersPerSecond": 300}).Code, http.StatusUnprocessableEntity)
 	wantState(t, b.wants(b.desk.Delete(path)), stateStopped, "")
 	b.wantsRecorded(startAction+" refused", startAction+" refused", startAction+" succeeded", stopAction+" succeeded")
 }
@@ -360,17 +372,22 @@ func TestAnAgentReplacesOnlyWhatTheOwnerSaw(t *testing.T) {
 	running := b.start()
 	b.reports(running.Revision, stateRunning, "")
 	replaces, err := b.service.CanStart(t.Context(), agent, phoneID)
-	if err != nil || replaces != "laptop" {
-		t.Fatalf("it would replace %q, %v", replaces, err)
+	if err != nil || replaces != (core.ReplacedMockLocation{Revision: running.Revision, Starter: "laptop"}) {
+		t.Fatalf("it would replace %+v, %v", replaces, err)
 	}
 	wanted := core.MockLocationWish{SessionID: agent, Points: route, MetersPerSecond: 10, Repeat: repeatOnce, Lasts: time.Hour, WhileHeld: true}
 	if _, err := b.service.StartForAgent(t.Context(), phoneID, wanted); !errors.Is(err, errReplaced) || b.state().Revision != running.Revision {
 		t.Fatalf("an agent replaces it without a word: %v", err)
 	}
+	wanted.Replaces = replaces.Revision
+	b.start()
+	if _, err := b.service.StartForAgent(t.Context(), phoneID, wanted); !errors.Is(err, errReplaced) {
+		t.Fatalf("a yes for one counts for the next of the same starter: %v", err)
+	}
 	b.wants(b.desk.Delete(path))
 	b.begins(false)
-	if replaces, err := b.service.CanStart(t.Context(), agent, phoneID); err != nil || replaces != "" {
-		t.Errorf("its own counts as %q, %v", replaces, err)
+	if replaces, err := b.service.CanStart(t.Context(), agent, phoneID); err != nil || replaces.Revision != 0 {
+		t.Errorf("its own counts as %+v, %v", replaces, err)
 	}
 }
 

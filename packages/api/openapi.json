@@ -6994,7 +6994,7 @@
             "type": "number"
           },
           "minutes": {
-            "description": "How long it lasts from now",
+            "description": "How long it lasts from now. Send it without the other fields",
             "format": "int64",
             "maximum": 1440,
             "minimum": 1,
