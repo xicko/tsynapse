@@ -23,12 +23,17 @@ func (e notApproverError) Error() string {
 }
 
 func (s *Service) checkApprover(ctx context.Context, caller identity.Caller, asked store.AgentApproval, given answer) error {
-	if !given.allow || asked.Kind == kindQuestion {
-		return nil
-	}
 	session, err := s.find(ctx, asked.SessionID)
 	if err != nil {
 		return err
+	}
+	if given.reason != "" || given.allow && asked.Kind == kindQuestion {
+		if err := s.mayWrite(ctx, caller, session); err != nil {
+			return err
+		}
+	}
+	if !given.allow || asked.Kind == kindQuestion {
+		return nil
 	}
 	if asked.Kind == kindPlan && reachOf(session.ApprovalPolicy) <= reachOf(askPolicy) {
 		return nil

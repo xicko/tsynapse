@@ -140,6 +140,19 @@ func TestOnlyItsOwnerWritesToAnAgentWithoutChecks(t *testing.T) {
 	coretest.WantStatus(t, say("after"), http.StatusAccepted)
 }
 
+func TestOnlyItsOwnerAnswersAnAgentWithoutChecks(t *testing.T) {
+	t.Parallel()
+	b := newChecksBench(t)
+	b.skips()
+	b.deliver(b.id, state(3, 1, stateWorking))
+	asked := b.request(b.id, kindQuestion, "Which?", secretQuestions...)
+	*b.givers = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, b.reply(b.laptop, asked.id, "allow", inWords("my own"), picked(0)), http.StatusForbidden)
+	coretest.WantStatus(t, b.decide(b.laptop, asked.id, "deny", "do this instead"), http.StatusForbidden)
+	*b.givers = ""
+	coretest.WantStatus(t, b.reply(b.phone, asked.id, "allow", inWords("my own"), picked(0)), http.StatusOK)
+}
+
 func TestOnlyWhoMayTrustAComputerLetsAnAgentSkipChecks(t *testing.T) {
 	t.Parallel()
 	b := newChecksBench(t)
@@ -185,6 +198,9 @@ func TestWhatIsNotSureIsShown(t *testing.T) {
 	coretest.WantStatus(t, response.Code, http.StatusBadGateway)
 	if told := coretest.Decode[huma.ErrorModel](t, response.Body.Bytes()); told.Detail != errMaySkipChecks.Error() || !b.isWithout() {
 		t.Fatalf("the phone got %q", told.Detail)
+	}
+	if sent := b.fixture.Push.Sent(); !slices.ContainsFunc(sent, func(message core.Message) bool { return message.Urgent && message.ExcludeDeviceID == phone.DeviceID }) {
+		t.Fatalf("the other devices got %+v", sent)
 	}
 	coretest.WantStatus(t, b.laptop.Delete("/agent-sessions/"+b.id+"/without-checks").Code, http.StatusBadGateway)
 	if !b.isWithout() {

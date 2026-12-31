@@ -88,10 +88,13 @@ func (s *Service) letSkipChecks(ctx context.Context, input *SkipChecksInput) (*c
 	ctx = context.WithoutCancel(ctx)
 	session, err = s.skipChecks(ctx, session, input.Body.Signature)
 	s.recordOutcome(ctx, skipChecksAction, session.ID, err)
-	if err != nil {
+	if err != nil && !errors.Is(err, errMaySkipChecks) {
 		return nil, problem(whyNoChange(err))
 	}
 	s.pushChecks(ctx, session, wording.Say("%s on %s may do everything without asking now, allowed from %s", nameOf(session.Provider), s.computerInWords(ctx, session.NodeID), s.nameOfCaller(ctx)))
+	if err != nil {
+		return nil, problem(whyNoChange(err))
+	}
 	return s.answerWith(ctx, session)
 }
 
