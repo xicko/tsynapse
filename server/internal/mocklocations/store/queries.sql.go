@@ -13,7 +13,7 @@ import (
 )
 
 const findMockLocation = `-- name: FindMockLocation :one
-SELECT device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled, since, asked_at, ends_at, starter_name, session_id FROM mock_locations WHERE device_id = $1
+SELECT device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled, since, asked_at, ends_at, starter_name, session_id, while_held FROM mock_locations WHERE device_id = $1
 `
 
 func (q *Queries) FindMockLocation(ctx context.Context, deviceID string) (MockLocation, error) {
@@ -36,12 +36,13 @@ func (q *Queries) FindMockLocation(ctx context.Context, deviceID string) (MockLo
 		&i.EndsAt,
 		&i.StarterName,
 		&i.SessionID,
+		&i.WhileHeld,
 	)
 	return i, err
 }
 
 const listMockLocations = `-- name: ListMockLocations :many
-SELECT device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled, since, asked_at, ends_at, starter_name, session_id FROM mock_locations WHERE state <> 'stopped' ORDER BY device_id
+SELECT device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled, since, asked_at, ends_at, starter_name, session_id, while_held FROM mock_locations WHERE state <> 'stopped' ORDER BY device_id
 `
 
 func (q *Queries) ListMockLocations(ctx context.Context) ([]MockLocation, error) {
@@ -70,6 +71,7 @@ func (q *Queries) ListMockLocations(ctx context.Context) ([]MockLocation, error)
 			&i.EndsAt,
 			&i.StarterName,
 			&i.SessionID,
+			&i.WhileHeld,
 		); err != nil {
 			return nil, err
 		}
@@ -84,9 +86,9 @@ func (q *Queries) ListMockLocations(ctx context.Context) ([]MockLocation, error)
 const saveMockLocation = `-- name: SaveMockLocation :exec
 INSERT INTO mock_locations (
     device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled,
-    since, asked_at, ends_at, starter_name, session_id
+    since, asked_at, ends_at, starter_name, session_id, while_held
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 ON CONFLICT (device_id) DO UPDATE SET
     revision = EXCLUDED.revision,
     first_revision = EXCLUDED.first_revision,
@@ -102,7 +104,8 @@ ON CONFLICT (device_id) DO UPDATE SET
     asked_at = EXCLUDED.asked_at,
     ends_at = EXCLUDED.ends_at,
     starter_name = EXCLUDED.starter_name,
-    session_id = EXCLUDED.session_id
+    session_id = EXCLUDED.session_id,
+    while_held = EXCLUDED.while_held
 `
 
 type SaveMockLocationParams struct {
@@ -122,6 +125,7 @@ type SaveMockLocationParams struct {
 	EndsAt          time.Time
 	StarterName     string
 	SessionID       *uuid.UUID
+	WhileHeld       bool
 }
 
 func (q *Queries) SaveMockLocation(ctx context.Context, arg SaveMockLocationParams) error {
@@ -142,6 +146,7 @@ func (q *Queries) SaveMockLocation(ctx context.Context, arg SaveMockLocationPara
 		arg.EndsAt,
 		arg.StarterName,
 		arg.SessionID,
+		arg.WhileHeld,
 	)
 	return err
 }

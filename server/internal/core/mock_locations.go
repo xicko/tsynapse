@@ -15,6 +15,8 @@ type MockLocationWish struct {
 	MetersPerSecond float64
 	Repeat          string
 	Lasts           time.Duration
+	WhileHeld       bool
+	Replaces        string
 }
 
 type MockLocationChange struct {
@@ -29,7 +31,7 @@ type StartedMockLocation struct {
 }
 
 type MockLocations interface {
-	CanStart(ctx context.Context, deviceID string) error
+	CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (replaces string, err error)
 	StartForAgent(ctx context.Context, deviceID string, wish MockLocationWish) (StartedMockLocation, error)
 	ChangeForAgent(ctx context.Context, sessionID uuid.UUID, deviceID string, change MockLocationChange) error
 	StopForAgent(ctx context.Context, sessionID uuid.UUID, deviceID string) error
@@ -48,7 +50,12 @@ type FoundPlace struct {
 	GeoPoint
 }
 
+type RoadWay struct {
+	Points     []GeoPoint
+	MetersAway []float64
+}
+
 type Maps interface {
 	FindPlace(ctx context.Context, words string) (FoundPlace, error)
-	FollowRoads(ctx context.Context, points []GeoPoint, by string) ([]GeoPoint, error)
+	FollowRoads(ctx context.Context, points []GeoPoint, by string) (RoadWay, error)
 }

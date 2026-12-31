@@ -25,7 +25,7 @@ var deviceTools = []tool{
 		"Run what belongs on your own computer yourself. For a task of its own on another computer, a manager starts a worker instead."),
 	acting[nodelink.DeviceRuleAsk](nodelink.DeviceRule, "Suggest a rule", "Suggests a rule: when this happens, do that. The owner reads it as one sentence and turns it on with a yes. "+
 		"When something in it does not exist, you are told what there is. Something that a rule cannot do needs a job or a task of your own."),
-	acting[nodelink.DeviceMockAsk](nodelink.DeviceMock, "Set a mock location", "Gives an Android phone of the owner a mock location, or a way along which it moves, and waits up to 2 minutes until the phone does it. All apps of the phone see that place instead of the real one. "+
-		"The owner is not asked for a phone that you hold for tests. It ends by itself after its time, when you give the phone back and when this session ends."),
+	acting[nodelink.DeviceMockAsk](nodelink.DeviceMock, "Set a mock location", "Gives an Android phone of the owner a mock location, or a way along which it moves, and waits up to 3 minutes until the phone does it. All apps of the phone see that place instead of the real one. "+
+		"The owner is asked first, with the places as you wrote them, and the hub searches for them after the yes. For a phone that you hold for tests nobody is asked, unless somebody else set a mock location there. It ends by itself after its time, when you give the phone back and when this session ends."),
 	acting[nodelink.DeviceMockChangeAsk](nodelink.DeviceMockChange, "Change a mock location", "Changes the speed of the mock location that you started on a phone, pauses it, resumes it or stops it."),
 }

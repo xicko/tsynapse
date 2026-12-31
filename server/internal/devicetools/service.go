@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -38,6 +40,7 @@ type Service struct {
 	reader    core.NotificationReader
 	rules     core.RuleSuggestions
 	movers    Movers
+	searches  searches
 	now       func() time.Time
 	pace      pace
 }
@@ -60,6 +63,7 @@ func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.
 		reader:    reader,
 		rules:     rules,
 		movers:    movers,
+		searches:  searches{made: map[uuid.UUID][]time.Time{}},
 		now:       dependencies.Now,
 		pace:      defaultPace,
 	}

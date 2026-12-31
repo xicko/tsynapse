@@ -244,6 +244,7 @@ func (s *Service) forbid(ctx context.Context, input *PathInput) (*core.Empty, er
 	}
 	if isUsed {
 		s.grips.loosen(use.ID)
+		s.tellEnded(use)
 	}
 	if removed > 0 {
 		s.record(ctx, "forbid", input.DeviceID, core.Succeeded)

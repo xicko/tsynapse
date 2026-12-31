@@ -85,6 +85,21 @@ func (c *cache) keep(name string, content []byte) error {
 	return c.cut()
 }
 
+func (c *cache) tidy() error {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.folder == "" {
+		return nil
+	}
+	if _, err := os.Stat(c.folder); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err := c.open(); err != nil {
+		return err
+	}
+	return c.cut()
+}
+
 func (c *cache) open() error {
 	if c.root != nil {
 		return nil

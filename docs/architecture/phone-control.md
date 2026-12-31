@@ -54,13 +54,15 @@ app or agent  -- PUT /devices/{id}/mock-location -->  hub  -- sealed push, NUDGE
 - **`now` in the answer is the clock of the hub.** A client takes the difference to its own clock into account.
 - **A change of the speed, a pause or a resume continues from the same place.** The hub writes down how far the phone is, and raises `revision`. (`TestAPhoneNeverJumpsWhenSomethingChanges`)
 - **It always ends,** after an hour if nobody says otherwise and after a day at the latest. The phone ends it by itself, also without a connection. Then the hub forgets the route. (`TestAMockLocationEndsAndItsRouteIsForgotten`)
-- **A phone that does not answer within 60 seconds has failed,** and does not begin when it hears of it later. (`TestAPhoneThatDoesNotAnswerHasFailed`)
-- **Android wants tsynapse chosen as the app for mock locations.** When the phone says that it is not, and a trusted computer reaches the phone over ADB, the hub allows it with one fixed command and asks the phone again, once for each start. (`TestTheHubAllowsItOnceOverADB`)
+- **A phone that does not answer within 60 seconds has failed,** and does not begin when it hears of it later. The hub, the agent and the phone get the same answer. (`TestAPhoneThatDoesNotAnswerHasFailed`)
+- **A report about an older revision than the last one is ignored.** (`TestTheHubAllowsItOnceOverADB`)
+- **Android wants tsynapse chosen as the app for mock locations.** When the phone says that it is not, and a trusted computer reaches the phone over ADB, the hub allows it with one fixed command and asks the phone again for the newest revision, once for each start. The phone keeps tsynapse as this app afterwards. (`TestTheHubAllowsItOnceOverADB`, `TestAPhoneThatStillSaysNoHasFailed`)
+- **A computer needs the approval of a phone** to start or change one, and none to stop it. See [What a computer needs the phone for](../security-of-agents.md#what-a-computer-needs-the-phone-for).
 
 **The map** (`internal/maps`) comes through the hub, so a phone or a browser asks no other server. The tiles are from [OpenFreeMap](https://openfreemap.org), the places from [Nominatim](https://nominatim.org) and the routes from the [OSRM of FOSSGIS](https://routing.openstreetmap.de/about.html).
 
 - **The hub asks for places and for routes at most once a second each,** keeps the answers for a day, and names the sources in each answer. An app asks for a place when a person submits the words, never while they type. The two servers can be replaced or turned off in the [settings](../settings.md). (`TestAPlaceIsAskedForOnce`, `TestAServerCanBeTurnedOff`)
-- **Tiles are kept on the disk,** at most 100 MB, and until 30 days after the last look. (`TestTheKeptMapStaysSmall`)
+- **Tiles are kept on the disk,** at most 100 MB, and until 30 days after the last look. The hub removes old ones once a day. (`TestTheKeptMapStaysSmall`, `TestOldPartsOfTheMapGoWithoutALook`)
 
 ## Test phones for agents
 

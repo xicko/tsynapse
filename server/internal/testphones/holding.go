@@ -87,14 +87,18 @@ func (s *Service) hasEnded(use store.TestPhoneUse, ended int64, err error) error
 	if ended > 0 {
 		s.grips.loosen(use.ID)
 		s.changed()
-		if s.ended != nil && !use.IsSimulated {
-			go s.ended(context.Background(), use.SessionID, use.DeviceID)
-		}
+		s.tellEnded(use)
 		if use.IsSimulated {
 			go s.users.EndSimulated(context.Background(), use.ID, use.DeviceID)
 		}
 	}
 	return nil
+}
+
+func (s *Service) tellEnded(use store.TestPhoneUse) {
+	if s.ended != nil && !use.IsSimulated {
+		go s.ended(context.Background(), use.SessionID, use.DeviceID)
+	}
 }
 
 func (s *Service) useOf(ctx context.Context, sessionID uuid.UUID) (store.TestPhoneUse, error) {

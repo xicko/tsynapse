@@ -1,13 +1,13 @@
 package mocklocations
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/mocklocations/store"
@@ -36,12 +36,23 @@ func (s *Service) get(ctx context.Context, input *PathInput) (*core.Output[MockL
 
 func (s *Service) start(ctx context.Context, input *StartInput) (*core.Output[MockLocation], error) {
 	caller, _ := identity.FromContext(ctx)
-	row, err := s.begin(ctx, input.DeviceID, wish{
+	wanted := wish{
 		points: input.Body.Points, metersPerSecond: input.Body.MetersPerSecond, repeat: input.Body.Repeat,
 		lasts: time.Duration(input.Body.Minutes) * time.Minute, starter: core.CallerName(ctx, s.dependencies.Devices, caller),
-	})
+	}
+	row, err := s.startFor(ctx, input.DeviceID, wanted)
 	s.record(ctx, startAction, input.DeviceID, err)
 	return s.shown(row, err)
+}
+
+func (s *Service) startFor(ctx context.Context, deviceID string, wanted wish) (store.MockLocation, error) {
+	if err := s.canStart(ctx, deviceID); err != nil {
+		return store.MockLocation{}, err
+	}
+	if err := s.needPhoneToStart(ctx, deviceID, wanted); err != nil {
+		return store.MockLocation{}, err
+	}
+	return s.begin(ctx, deviceID, wanted)
 }
 
 func (s *Service) change(ctx context.Context, input *ChangeInput) (*core.Output[MockLocation], error) {
@@ -55,7 +66,17 @@ func (s *Service) change(ctx context.Context, input *ChangeInput) (*core.Output[
 	if err := s.phone(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
-	return s.shown(s.alterRunning(ctx, input.DeviceID, wanted, anyone))
+	running, err := s.find(ctx, input.DeviceID)
+	switch {
+	case err != nil:
+		return nil, err
+	case !isUnderway(running, s.now()):
+		return nil, errNoneNow
+	}
+	if err := s.needPhoneToChange(ctx, running, wanted); err != nil {
+		return nil, err
+	}
+	return s.shown(s.alterRunning(ctx, input.DeviceID, wanted, func(row store.MockLocation) bool { return row.FirstRevision == running.FirstRevision }))
 }
 
 func (s *Service) stop(ctx context.Context, input *PathInput) (*core.Output[MockLocation], error) {
@@ -75,29 +96,37 @@ func (s *Service) report(ctx context.Context, input *ReportInput) (*core.Output[
 	}
 	told, asksForHelp, hasEnded := input.Body, false, false
 	row, err := s.alter(ctx, input.DeviceID, func(row *store.MockLocation, now time.Time) error {
-		if told.Revision > row.Revision {
+		if told.Revision > row.Revision || told.Revision < row.PhoneRevision {
 			return nil
 		}
-		row.PhoneRevision = max(row.PhoneRevision, told.Revision)
+		row.PhoneRevision = told.Revision
 		if !isGoing(*row) || told.Revision < row.FirstRevision {
 			return nil
 		}
-		switch told.State {
-		case stateRunning:
-			row.State, row.Problem = stateRunning, ""
-		case stateStopped:
+		if told.State == stateStopped {
 			stopAt(row, now)
 			row.PhoneRevision, hasEnded = row.Revision, true
-		case stateFailed:
-			row.State, row.Problem = stateFailed, told.Problem
-			if row.Problem == "" {
-				row.Problem = problemOther
+			return nil
+		}
+		if !isUnderway(*row, now) {
+			return nil
+		}
+		if told.State == stateRunning {
+			row.State = stateRunning
+			return nil
+		}
+		if told.Problem == problemNotAllowed {
+			before := s.allowed[row.DeviceID]
+			if before.startedWith != row.FirstRevision {
+				s.allowed[row.DeviceID], asksForHelp = allowance{startedWith: row.FirstRevision}, true
+				row.State, row.AskedAt = stateAsked, now
+				return nil
 			}
-			if row.Problem == problemNotAllowed && s.allowed[row.DeviceID] != row.FirstRevision {
-				s.allowed[row.DeviceID], asksForHelp = row.FirstRevision, true
-				row.State, row.Problem, row.AskedAt = stateAsked, "", now
+			if before.askedWith == 0 || told.Revision < before.askedWith {
+				return nil
 			}
 		}
+		row.State, row.Problem = stateFailed, cmp.Or(told.Problem, problemOther)
 		return nil
 	})
 	if err == nil && asksForHelp {
@@ -149,9 +178,12 @@ func (s *Service) StartForAgent(ctx context.Context, deviceID string, wanted cor
 	if err != nil {
 		return core.StartedMockLocation{}, err
 	}
+	if err := s.canStart(ctx, deviceID); err != nil {
+		return core.StartedMockLocation{}, err
+	}
 	row, err := s.begin(ctx, deviceID, wish{
 		points: wanted.Points, metersPerSecond: wanted.MetersPerSecond, repeat: wanted.Repeat, lasts: wanted.Lasts,
-		starter: user.Title, sessionID: &wanted.SessionID,
+		starter: user.Title, sessionID: &wanted.SessionID, whileHeld: wanted.WhileHeld, replaces: wanted.Replaces,
 	})
 	if err != nil {
 		return core.StartedMockLocation{}, err
@@ -161,17 +193,17 @@ func (s *Service) StartForAgent(ctx context.Context, deviceID string, wanted cor
 }
 
 func (s *Service) awaitPhone(ctx context.Context, deviceID string, firstRevision int64) (store.MockLocation, error) {
-	ctx, cancel := context.WithTimeout(ctx, 2*answersWithin)
-	defer cancel()
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
-		row, err := s.find(ctx, deviceID)
-		if err != nil || row.State != stateAsked || row.FirstRevision != firstRevision {
+		row, err := s.settleOne(ctx, deviceID, 0, false)
+		switch {
+		case err != nil:
 			return row, err
-		}
-		if clock.Since(row.AskedAt) > answersWithin+looksAgain {
-			row.Problem = problemNoAnswer
+		case row.FirstRevision != firstRevision || row.State == stateStopped:
+			row.Problem = problemReplaced
+			return row, nil
+		case row.State != stateAsked:
 			return row, nil
 		}
 		select {

@@ -11,9 +11,9 @@ import (
 var asksThePhone = []string{
 	"add-explorer-server", "answer-explorer-job", "ask-to-open-explorer-files", "change-explorer-server", "check-explorer-server",
 	"expect-explorer-files", "make-explorer-folder", "rename-explorer-entry", "retry-explorer-job", "start-explorer-job", "undo-explorer-job",
-	"change-agent-project", "change-agent-settings", "clone-agent-projects", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
+	"change-agent-project", "change-agent-settings", "change-mock-location", "clone-agent-projects", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
 	"decide-agent-approval", "join-terminal", "make-agent-project", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
-	"update-folder", "update-job", "update-rule", "update-settings",
+	"start-mock-location", "update-folder", "update-job", "update-rule", "update-settings",
 }
 
 var onlyFromThePhone = []string{
@@ -48,7 +48,6 @@ var openToComputers = map[string][]string{
 	"a phone allowed ADB on the computer that reaches the phone": {
 		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "send-device-input", "unlock-device",
 	},
-	"the phone chose tsynapse as its mock location app, and shows it with a button that stops it": {"change-mock-location", "start-mock-location"},
 	"it only looks something up":                         {"check-folder", "find-map-route"},
 	"the only phone may be the one that lost its access": {"give-device-access"},
 	"it sends or shows something": {

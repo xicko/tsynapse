@@ -108,6 +108,7 @@ var titles = map[string]wording.Text{
 	"device.agent_use.allow":             wording.Say("Let agents use a device without a question"),
 	"device.agent_use.ask":               wording.Say("Let agents ask before they use a device"),
 	"device.agent_use.never":             wording.Say("Let no agent use a device"),
+	"device.mock_location.allow":         wording.Say("Let tsynapse set a mock location over ADB"),
 	"device.mock_location.start":         wording.Say("Start a mock location"),
 	"device.mock_location.stop":          wording.Say("Stop a mock location"),
 	"device.power.lock":                  wording.Say("Lock a computer"),

@@ -27,4 +27,5 @@ type MockLocation struct {
 	EndsAt          time.Time
 	StarterName     string
 	SessionID       *uuid.UUID
+	WhileHeld       bool
 }

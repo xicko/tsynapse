@@ -129,7 +129,7 @@ func (h *Hub) build() *modules {
 	dependencies.Phones = m.adb
 	m.testPhones = testphones.New(dependencies, m.adb, m.agents)
 	m.maps = maps.New(dependencies)
-	m.mockLocations = mocklocations.New(dependencies, m.push, m.adb, m.agents)
+	m.mockLocations = mocklocations.New(dependencies, m.push, m.adb, m.agents, m.testPhones)
 	m.terminals = terminals.New(dependencies)
 	m.folders = folders.New(dependencies)
 	m.fileRequests = filerequests.New(dependencies)

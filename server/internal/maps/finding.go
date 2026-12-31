@@ -79,24 +79,32 @@ func isOnEarth(point core.GeoPoint) bool {
 	return point.Latitude >= -90 && point.Latitude <= 90 && point.Longitude >= -180 && point.Longitude <= 180
 }
 
-func (s *Service) findRoute(ctx context.Context, input *RouteInput) (*core.Output[MapRoute], error) {
-	route, err := s.followRoads(ctx, input.Body.Points, input.Body.By)
-	return &core.Output[MapRoute]{Body: route}, err
+type road struct {
+	route      MapRoute
+	metersAway []float64
 }
 
-func (s *Service) followRoads(ctx context.Context, points []core.GeoPoint, by string) (MapRoute, error) {
+func (s *Service) findRoute(ctx context.Context, input *RouteInput) (*core.Output[MapRoute], error) {
+	found, err := s.followRoads(ctx, input.Body.Points, input.Body.By)
+	return &core.Output[MapRoute]{Body: found.route}, err
+}
+
+func (s *Service) followRoads(ctx context.Context, points []core.GeoPoint, by string) (road, error) {
 	server := s.dependencies.Config.MapRoutesURL
 	if server == config.NoMapServer || server == "" {
-		return MapRoute{}, errRoutesOff
+		return road{}, errRoutesOff
 	}
 	written := make([]string, 0, len(points))
 	for _, point := range points {
 		written = append(written, coordinate(point.Longitude)+","+coordinate(point.Latitude))
 	}
 	path := "/routed-" + by + "/route/v1/driving/" + strings.Join(written, ";")
-	return s.routes.ask(ctx, path, func(ctx context.Context) (MapRoute, error) {
+	return s.routes.ask(ctx, path, func(ctx context.Context) (road, error) {
 		var found struct {
-			Code   string `json:"code"`
+			Code      string `json:"code"`
+			Waypoints []struct {
+				Distance float64 `json:"distance"`
+			} `json:"waypoints"`
 			Routes []struct {
 				Geometry struct {
 					Coordinates [][]json.Number `json:"coordinates"`
@@ -104,16 +112,20 @@ func (s *Service) followRoads(ctx context.Context, points []core.GeoPoint, by st
 			} `json:"routes"`
 		}
 		if _, err := s.ask(ctx, strings.TrimSuffix(server, "/")+path+"?overview=full&geometries=geojson", nil, &found); err != nil {
-			return MapRoute{}, err
+			return road{}, err
 		}
 		if found.Code != "Ok" || len(found.Routes) == 0 {
-			return MapRoute{}, errNoRoute
+			return road{}, errNoRoute
 		}
 		way, err := wayOf(found.Routes[0].Geometry.Coordinates)
 		if err != nil {
-			return MapRoute{}, s.silent(ctx, err)
+			return road{}, s.silent(ctx, err)
 		}
-		return MapRoute{Points: way, Meters: geography.Length(way), Credit: routesCredit}, nil
+		answer := road{route: MapRoute{Points: way, Meters: geography.Length(way), Credit: routesCredit}}
+		for _, point := range found.Waypoints {
+			answer.metersAway = append(answer.metersAway, point.Distance)
+		}
+		return answer, nil
 	})
 }
 
@@ -157,7 +169,7 @@ func (s *Service) FindPlace(ctx context.Context, words string) (core.FoundPlace,
 	return core.FoundPlace(found.Items[0]), nil
 }
 
-func (s *Service) FollowRoads(ctx context.Context, points []core.GeoPoint, by string) ([]core.GeoPoint, error) {
-	route, err := s.followRoads(ctx, points, by)
-	return route.Points, err
+func (s *Service) FollowRoads(ctx context.Context, points []core.GeoPoint, by string) (core.RoadWay, error) {
+	found, err := s.followRoads(ctx, points, by)
+	return core.RoadWay{Points: found.route.Points, MetersAway: found.metersAway}, err
 }

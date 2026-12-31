@@ -80,6 +80,12 @@ func (s *Service) isOver(ctx context.Context, row store.MockLocation) (bool, err
 	if row.SessionID == nil {
 		return false, nil
 	}
+	if row.WhileHeld {
+		isHeld, err := s.held.Holds(ctx, *row.SessionID, row.DeviceID)
+		if err != nil || !isHeld {
+			return err == nil, err
+		}
+	}
 	user, err := s.users.PhoneUser(ctx, *row.SessionID)
 	if errors.Is(err, core.ErrNotFound) {
 		return true, nil
@@ -88,7 +94,8 @@ func (s *Service) isOver(ctx context.Context, row store.MockLocation) (bool, err
 }
 
 func (s *Service) settleOne(ctx context.Context, deviceID string, seen int64, isOver bool) (store.MockLocation, error) {
-	return s.alter(ctx, deviceID, func(row *store.MockLocation, now time.Time) error {
+	hasLostItsSession := false
+	settled, err := s.alter(ctx, deviceID, func(row *store.MockLocation, now time.Time) error {
 		switch {
 		case !isGoing(*row):
 		case !now.Before(row.EndsAt):
@@ -96,40 +103,57 @@ func (s *Service) settleOne(ctx context.Context, deviceID string, seen int64, is
 			row.PhoneRevision = row.Revision
 		case isOver && row.Revision == seen:
 			stopAt(row, now)
+			hasLostItsSession = true
 		case row.State == stateAsked && now.Sub(row.AskedAt) >= answersWithin:
 			row.State, row.Problem = stateFailed, problemNoAnswer
 		}
 		return nil
 	})
+	if hasLostItsSession {
+		s.record(ctx, stopAction, deviceID, err)
+	}
+	return settled, err
 }
 
 func (s *Service) EndOfSession(ctx context.Context, sessionID uuid.UUID, deviceID string) {
-	if _, _, err := s.end(ctx, deviceID, startedIn(sessionID)); err != nil {
+	_, hasEnded, err := s.end(ctx, deviceID, startedIn(sessionID))
+	if hasEnded || err != nil {
+		s.record(ctx, stopAction, deviceID, err)
+	}
+	if err != nil {
 		s.dependencies.Logger.Error("end the mock location of an agent", "device", deviceID, "error", err)
 	}
 }
 
-func (s *Service) allow(ctx context.Context, row store.MockLocation) {
+func (s *Service) allow(ctx context.Context, asked store.MockLocation) {
 	s.allowing.Go(func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), longestAllowed)
-		defer cancel()
-		problem := s.allower.AllowMockLocation(ctx, row.DeviceID)
-		if problem != nil {
-			s.dependencies.Logger.Info("a phone does not let tsynapse set a mock location", "device", row.DeviceID, "error", problem)
-		}
-		_, err := s.alter(context.WithoutCancel(ctx), row.DeviceID, func(now *store.MockLocation, at time.Time) error {
+		ctx := context.WithoutCancel(ctx)
+		problem := s.allowOverADB(ctx, asked.DeviceID)
+		_, err := s.alter(ctx, asked.DeviceID, func(row *store.MockLocation, now time.Time) error {
 			switch {
-			case now.Revision != row.Revision || now.State != stateAsked:
+			case row.FirstRevision != asked.FirstRevision || row.State != stateAsked:
 			case problem != nil:
-				now.State, now.Problem = stateFailed, problemNotAllowed
+				row.State, row.Problem = stateFailed, problemNotAllowed
 			default:
-				now.Revision++
-				now.AskedAt = at
+				row.Revision++
+				row.AskedAt = now
+				s.allowed[row.DeviceID] = allowance{startedWith: row.FirstRevision, askedWith: row.Revision}
 			}
 			return nil
 		})
 		if err != nil {
-			s.dependencies.Logger.Error("ask a phone again for its mock location", "device", row.DeviceID, "error", err)
+			s.dependencies.Logger.Error("ask a phone again for its mock location", "device", asked.DeviceID, "error", err)
 		}
 	})
+}
+
+func (s *Service) allowOverADB(ctx context.Context, deviceID string) error {
+	ctx, cancel := context.WithTimeout(ctx, longestAllowed)
+	defer cancel()
+	problem := s.allower.AllowMockLocation(ctx, deviceID)
+	s.record(ctx, allowAction, deviceID, problem)
+	if problem != nil {
+		s.dependencies.Logger.Info("a phone does not let tsynapse set a mock location", "device", deviceID, "error", problem)
+	}
+	return problem
 }

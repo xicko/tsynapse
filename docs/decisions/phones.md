@@ -49,6 +49,7 @@ What would open a phone to others, or take it out of the hands of its owner, whe
 | The map comes through the hub, not straight from its servers | Otherwise they would see the address of every phone and browser. The content policy of the web app stays closed |
 | The hub thins out a long route with 40 lines of its own | `orb` (0.15.0) does it too, and brings the driver of MongoDB and Protocol Buffers along |
 | An agent asks for each mock location, also with `allow` | The owner allowed waking and files. A wrong place reaches all apps of the phone |
+| The owner sees the words of an agent, and the hub searches after the approval. So the request has no length of the way | A search before it would send the words of an agent to a server on the internet without the owner |
 
 ## The screen, and agents on a phone
 

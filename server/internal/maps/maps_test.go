@@ -2,6 +2,7 @@ package maps
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -165,6 +167,23 @@ func TestTheKeptMapStaysSmall(t *testing.T) {
 	}
 }
 
+func TestOldPartsOfTheMapGoWithoutALook(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, nil)
+	if err := b.service.kept.keep("old", []byte("part")); err != nil {
+		t.Fatal(err)
+	}
+	b.now = b.now.Add(31 * 24 * time.Hour)
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+	if err := b.service.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(filepath.Join(b.folder, folderOfTiles)); err != nil || len(entries) != 0 {
+		t.Errorf("the hub still keeps %v, %v", entries, err)
+	}
+}
+
 func TestAPlaceIsAskedForOnce(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, map[string]string{"/search": `[{"lat":"52.5","lon":"13.4","display_name":"Old Mill,\nMill Street"},{"lat":"x","lon":"1","display_name":"broken"},{"lat":"95","lon":"1","display_name":"nowhere"}]`})
@@ -205,13 +224,17 @@ func TestALongRouteKeepsItsShape(t *testing.T) {
 		}
 		fmt.Fprintf(&written, "[%f,%f]", 13+float64(index)*0.0005, 52+0.01*math.Sin(float64(index)/90))
 	}
-	b := newBench(t, map[string]string{"/routed-bike/route/v1/driving/13.000000,52.000000;17.500000,52.000000": `{"code":"Ok","routes":[{"geometry":{"coordinates":[` + written.String() + `]}}]}`})
+	b := newBench(t, map[string]string{"/routed-bike/route/v1/driving/13.000000,52.000000;17.500000,52.000000": `{"code":"Ok","routes":[{"geometry":{"coordinates":[` + written.String() + `]}}],"waypoints":[{"distance":12.5},{"distance":700}]}`})
 	api := coretest.Serve(t, b.service, identity.Caller{})
 	answered := api.Post("/map/route", map[string]any{"by": "bike", "points": []core.GeoPoint{{Latitude: 52, Longitude: 13}, {Latitude: 52, Longitude: 17.5}}})
 	coretest.WantStatus(t, answered.Code, http.StatusOK)
 	route := coretest.Decode[MapRoute](t, answered.Body.Bytes())
 	if last := route.Points[len(route.Points)-1]; len(route.Points) > longestRoute || len(route.Points) < 100 || last.Longitude != 17.4995 || math.Abs(route.Meters-geography.Length(route.Points)) > 0.01 || route.Meters < 305_000 {
 		t.Errorf("the route has %d points and %f m, and ends at %+v", len(route.Points), route.Meters, last)
+	}
+	way, err := b.service.FollowRoads(t.Context(), []core.GeoPoint{{Latitude: 52, Longitude: 13}, {Latitude: 52, Longitude: 17.5}}, "bike")
+	if err != nil || !slices.Equal(way.MetersAway, []float64{12.5, 700}) || b.server.count() != 1 {
+		t.Errorf("the roads are %v m away, %v, after %d questions", way.MetersAway, err, b.server.count())
 	}
 }
 

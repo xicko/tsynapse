@@ -28,9 +28,11 @@ const (
 	problemNotAllowed = "not-allowed"
 	problemNoAnswer   = "no-answer"
 	problemOther      = "other"
+	problemReplaced   = "replaced"
 
 	startAction = "device.mock_location.start"
 	stopAction  = "device.mock_location.stop"
+	allowAction = "device.mock_location.allow"
 
 	answersWithin = time.Minute
 	phoneSystem   = "android"
@@ -43,6 +45,7 @@ var (
 	errNoApp      = huma.Error409Conflict("the phone needs the tsynapse app, opened there once")
 	errNoneNow    = huma.Error409Conflict("this phone has no mock location now")
 	errNotYours   = core.AgentRefusalError("You did not start the mock location of this phone, so you cannot change it.")
+	errReplaced   = core.AgentRefusalError("Another mock location began on this phone in the meantime. Ask again if yours should replace it.")
 	errNoChange   = huma.Error422UnprocessableEntity("send what should change")
 )
 
@@ -52,22 +55,29 @@ type Service struct {
 	apps         core.AppsReached
 	allower      core.MockLocationAllower
 	users        core.PhoneUsers
+	held         core.HeldPhones
 
 	changing sync.Mutex
 	changed  chan struct{}
 	allowing sync.WaitGroup
-	allowed  map[string]int64
+	allowed  map[string]allowance
 }
 
-func New(dependencies core.Dependencies, apps core.AppsReached, allower core.MockLocationAllower, users core.PhoneUsers) *Service {
+type allowance struct {
+	startedWith int64
+	askedWith   int64
+}
+
+func New(dependencies core.Dependencies, apps core.AppsReached, allower core.MockLocationAllower, users core.PhoneUsers, held core.HeldPhones) *Service {
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		apps:         apps,
 		allower:      allower,
 		users:        users,
+		held:         held,
 		changed:      make(chan struct{}, 1),
-		allowed:      map[string]int64{},
+		allowed:      map[string]allowance{},
 	}
 }
 
@@ -85,7 +95,22 @@ func (s *Service) phone(ctx context.Context, deviceID string) error {
 	}
 }
 
-func (s *Service) CanStart(ctx context.Context, deviceID string) error {
+func (s *Service) CanStart(ctx context.Context, sessionID uuid.UUID, deviceID string) (replaces string, err error) {
+	if err := s.canStart(ctx, deviceID); err != nil {
+		return "", err
+	}
+	running, err := s.find(ctx, deviceID)
+	return s.replacedBy(running, sessionID), err
+}
+
+func (s *Service) replacedBy(running store.MockLocation, sessionID uuid.UUID) string {
+	if !isGoing(running) || !s.now().Before(running.EndsAt) || startedIn(sessionID)(running) {
+		return ""
+	}
+	return running.StarterName
+}
+
+func (s *Service) canStart(ctx context.Context, deviceID string) error {
 	if err := s.phone(ctx, deviceID); err != nil {
 		return err
 	}
@@ -103,22 +128,24 @@ type wish struct {
 	lasts           time.Duration
 	starter         string
 	sessionID       *uuid.UUID
+	whileHeld       bool
+	replaces        string
 }
 
 func (s *Service) begin(ctx context.Context, deviceID string, wanted wish) (store.MockLocation, error) {
-	if err := s.CanStart(ctx, deviceID); err != nil {
-		return store.MockLocation{}, err
-	}
 	points, err := json.Marshal(wanted.points)
 	if err != nil {
 		return store.MockLocation{}, fmt.Errorf("write down a route: %w", err)
 	}
 	return s.alter(ctx, deviceID, func(row *store.MockLocation, now time.Time) error {
+		if wanted.sessionID != nil && s.replacedBy(*row, *wanted.sessionID) != wanted.replaces {
+			return errReplaced
+		}
 		next := row.Revision + 1
 		*row = store.MockLocation{
 			DeviceID: deviceID, Revision: next, FirstRevision: next, PhoneRevision: row.PhoneRevision, State: stateAsked,
 			Points: points, MetersPerSecond: wanted.metersPerSecond, Repeat: wanted.repeat,
-			Since: now, AskedAt: now, EndsAt: now.Add(wanted.lasts), StarterName: wanted.starter, SessionID: wanted.sessionID,
+			Since: now, AskedAt: now, EndsAt: now.Add(wanted.lasts), StarterName: wanted.starter, SessionID: wanted.sessionID, WhileHeld: wanted.whileHeld,
 		}
 		return nil
 	})
@@ -126,7 +153,7 @@ func (s *Service) begin(ctx context.Context, deviceID string, wanted wish) (stor
 
 func (s *Service) alterRunning(ctx context.Context, deviceID string, wanted core.MockLocationChange, isWanted func(store.MockLocation) bool) (store.MockLocation, error) {
 	return s.alter(ctx, deviceID, func(row *store.MockLocation, now time.Time) error {
-		if row.State != stateAsked && row.State != stateRunning {
+		if !isUnderway(*row, now) {
 			return errNoneNow
 		}
 		if !isWanted(*row) {
@@ -170,6 +197,10 @@ func startedIn(sessionID uuid.UUID) func(store.MockLocation) bool {
 	return func(row store.MockLocation) bool { return row.SessionID != nil && *row.SessionID == sessionID }
 }
 
+func isUnderway(row store.MockLocation, now time.Time) bool {
+	return (row.State == stateAsked || row.State == stateRunning) && now.Before(row.EndsAt)
+}
+
 func isGoing(row store.MockLocation) bool {
 	return row.State != "" && row.State != stateStopped
 }
@@ -206,7 +237,7 @@ func (s *Service) alter(ctx context.Context, deviceID string, change func(row *s
 }
 
 func isSame(one, other store.MockLocation) bool {
-	return one.Revision == other.Revision && one.PhoneRevision == other.PhoneRevision && one.State == other.State && one.Problem == other.Problem
+	return one.Revision == other.Revision && one.PhoneRevision == other.PhoneRevision && one.State == other.State && one.Problem == other.Problem && one.AskedAt.Equal(other.AskedAt)
 }
 
 func (s *Service) find(ctx context.Context, deviceID string) (store.MockLocation, error) {

@@ -2,10 +2,12 @@ package testphones
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
@@ -37,5 +39,10 @@ func TestWhatASessionLeftOnAPhoneIsEndedWithItsUse(t *testing.T) {
 	}
 	if holds(session, bench) {
 		t.Error("a phone that was given back is still held")
+	}
+	r.does(session, nodelink.PhoneTake, "")
+	coretest.WantStatus(t, r.desk.Delete("/test-phones/"+bench).Code, http.StatusNoContent)
+	if got := until.Received(t, ended); got != session.String()+" "+bench {
+		t.Errorf("after a no of the owner, ended is %q", got)
 	}
 }

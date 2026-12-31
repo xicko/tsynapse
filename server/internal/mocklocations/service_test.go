@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -41,18 +42,25 @@ type bench struct {
 	now      time.Time
 	hasApp   bool
 	isActive bool
+	isHeld   bool
 	refusal  error
 	allowed  int
+	atPhone  chan struct{}
 }
 
 func (b *bench) ReachesApp(context.Context, string) (bool, error) { return b.hasApp, nil }
 
 func (b *bench) AllowMockLocation(context.Context, string) error {
+	if b.atPhone != nil {
+		<-b.atPhone
+	}
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	b.allowed++
 	return b.refusal
 }
+
+func (b *bench) Holds(context.Context, uuid.UUID, string) (bool, error) { return b.isHeld, nil }
 
 type users struct {
 	core.PhoneUsers
@@ -74,7 +82,7 @@ func newBench(t *testing.T) *bench {
 	}
 	b.fixture.Devices.Items = []core.Device{{ID: phoneID, Name: "phone.example.ts.net", OS: "android"}, {ID: "laptop", Name: "laptop.example.ts.net", OS: "linux"}}
 	b.fixture.Dependencies.Now = func() time.Time { return b.now }
-	b.service = New(b.fixture.Dependencies, b, b, users{bench: b})
+	b.service = New(b.fixture.Dependencies, b, b, users{bench: b}, b)
 	b.desk, b.phone = coretest.Serve(t, b.service, laptop), coretest.Serve(t, b.service, itself)
 	return b
 }
@@ -117,6 +125,25 @@ func (b *bench) settle() MockLocation {
 		b.t.Fatal(err)
 	}
 	return b.state()
+}
+
+func (b *bench) wantsRecorded(wanted ...string) {
+	b.t.Helper()
+	recorded := []string{}
+	for _, entry := range b.fixture.Audit.Entries() {
+		recorded = append(recorded, entry.Action+" "+string(entry.Outcome))
+	}
+	if !slices.Equal(recorded, wanted) {
+		b.t.Fatalf("recorded %q, want %q", recorded, wanted)
+	}
+}
+
+func (b *bench) begins(whileHeld bool) {
+	b.t.Helper()
+	id := agent
+	if _, err := b.service.begin(b.t.Context(), phoneID, wish{points: route, metersPerSecond: 10, repeat: repeatOnce, lasts: time.Hour, starter: "Try the map", sessionID: &id, whileHeld: whileHeld}); err != nil {
+		b.t.Fatal(err)
+	}
 }
 
 func (b *bench) nudges() int { return len(b.fixture.Push.Nudged(core.NudgeMockLocation)) }
@@ -163,7 +190,8 @@ func TestAPhoneThatDoesNotAnswerHasFailed(t *testing.T) {
 	b.now = b.now.Add(time.Second)
 	wantState(t, b.settle(), stateFailed, problemNoAnswer)
 	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"isPaused": true}).Code, http.StatusConflict)
-	wantState(t, b.reports(started.Revision, stateRunning, ""), stateRunning, "")
+	wantState(t, b.reports(started.Revision, stateRunning, ""), stateFailed, problemNoAnswer)
+	wantState(t, b.state(), stateFailed, problemNoAnswer)
 }
 
 func TestAMockLocationEndsAndItsRouteIsForgotten(t *testing.T) {
@@ -173,6 +201,7 @@ func TestAMockLocationEndsAndItsRouteIsForgotten(t *testing.T) {
 	b.reports(started.Revision, stateRunning, "")
 	b.now = started.EndsAt
 	wantState(t, b.state(), stateStopped, "")
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 5}).Code, http.StatusConflict)
 	b.settle()
 	var points string
 	if err := b.fixture.Dependencies.Database.QueryRow(t.Context(), "SELECT points FROM mock_locations").Scan(&points); err != nil || points != "[]" {
@@ -228,35 +257,67 @@ func TestOnlyAnAndroidPhoneWithTheAppIsAsked(t *testing.T) {
 func TestTheHubAllowsItOnceOverADB(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
+	b.atPhone = make(chan struct{})
 	started := b.start()
 	wantState(t, b.reports(started.Revision, stateFailed, problemNotAllowed), stateAsked, "")
-	until.True(t, "the phone is asked again", func() bool { return b.state().Revision > started.Revision })
+	changed := b.wants(b.desk.Patch(path, map[string]any{"metersPerSecond": 20}))
+	wantState(t, b.reports(changed.Revision, stateFailed, problemNotAllowed), stateAsked, "")
+	close(b.atPhone)
+	until.True(t, "the phone is asked again after a change", func() bool { return b.state().Revision > changed.Revision })
 	again := b.state()
-	if again.State != stateAsked || b.nudges() != 2 {
+	if again.State != stateAsked || again.MetersPerSecond != 20 || b.nudges() != 3 {
 		t.Fatalf("it is %+v after %d nudges", again, b.nudges())
 	}
-	wantState(t, b.reports(again.Revision, stateFailed, problemNotAllowed), stateFailed, problemNotAllowed)
+	wantState(t, b.reports(changed.Revision, stateFailed, problemNotAllowed), stateAsked, "")
+	wantState(t, b.reports(again.Revision, stateRunning, ""), stateRunning, "")
+	wantState(t, b.reports(changed.Revision, stateFailed, "location-off"), stateRunning, "")
 	b.refusal = errors.New("no computer reaches the phone")
 	next := b.start()
 	b.reports(next.Revision, stateFailed, problemNotAllowed)
 	until.Equal(t, "what is wrong", problemNotAllowed, func() string { return b.state().Problem })
 	b.service.allowing.Wait()
-	if b.allowed != 2 {
+	b.wantsRecorded(startAction+" succeeded", allowAction+" succeeded", startAction+" succeeded", allowAction+" failed")
+}
+
+func TestAPhoneThatStillSaysNoHasFailed(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	b.reports(started.Revision, stateFailed, problemNotAllowed)
+	until.True(t, "the phone is asked again", func() bool { return b.state().Revision > started.Revision })
+	wantState(t, b.reports(b.state().Revision, stateFailed, problemNotAllowed), stateFailed, problemNotAllowed)
+	b.service.allowing.Wait()
+	if b.allowed != 1 {
 		t.Errorf("the hub tried it %d times", b.allowed)
 	}
+}
+
+func TestAComputerNeedsThePhoneToMoveIt(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.fixture.Consents.Phones = []string{"hand"}
+	body := map[string]any{"points": route, "metersPerSecond": 10}
+	coretest.WantStatus(t, b.desk.Put(path, body).Code, http.StatusForbidden)
+	coretest.WantStatus(t, b.phone.Put(path, body).Code, http.StatusForbidden)
+	wantState(t, b.state(), stateStopped, "")
+	hand := coretest.Serve(t, b.service, identity.Caller{Login: "me@example.com", DeviceID: "hand", DeviceName: "hand.example.ts.net"})
+	started := b.wants(hand.Put(path, body))
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"isPaused": true}).Code, http.StatusForbidden)
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 1440}).Code, http.StatusForbidden)
+	if now := b.state(); now.Revision != started.Revision || b.nudges() != 1 {
+		t.Fatalf("without a yes it changed to %+v", now)
+	}
+	b.fixture.Consents.Lasts = true
+	b.wants(b.desk.Patch(path, map[string]any{"isPaused": true}))
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 1440}).Code, http.StatusForbidden)
+	wantState(t, b.wants(b.desk.Delete(path)), stateStopped, "")
+	b.wantsRecorded(startAction+" refused", startAction+" refused", startAction+" succeeded", stopAction+" succeeded")
 }
 
 func TestAMockLocationOfAnAgentEndsWithItsSession(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
-	begin := func() {
-		t.Helper()
-		id := agent
-		if _, err := b.service.begin(t.Context(), phoneID, wish{points: route, metersPerSecond: 10, repeat: repeatOnce, lasts: time.Hour, starter: "Try the map", sessionID: &id}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	begin()
+	b.begins(false)
 	if state := b.settle(); state.State != stateAsked || state.StartedBy.Kind != "agent" || state.StartedBy.SessionID != agent.String() {
 		t.Fatalf("an agent starts %+v", state)
 	}
@@ -265,7 +326,7 @@ func TestAMockLocationOfAnAgentEndsWithItsSession(t *testing.T) {
 	if err := b.service.StopForAgent(t.Context(), agent, phoneID); !errors.Is(err, errNoneNow) {
 		t.Errorf("an agent stops what is over: %v", err)
 	}
-	begin()
+	b.begins(false)
 	other := uuid.New()
 	if err := b.service.StopForAgent(t.Context(), other, phoneID); !errors.Is(err, errNotYours) {
 		t.Errorf("another agent stops it: %v", err)
@@ -277,6 +338,40 @@ func TestAMockLocationOfAnAgentEndsWithItsSession(t *testing.T) {
 	wantState(t, b.state(), stateAsked, "")
 	b.service.EndOfSession(t.Context(), agent, phoneID)
 	wantState(t, b.state(), stateStopped, "")
+	b.wantsRecorded(stopAction+" succeeded", stopAction+" succeeded")
+}
+
+func TestAMockLocationWithoutAQuestionEndsWithTheHold(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.isHeld = true
+	b.begins(true)
+	wantState(t, b.settle(), stateAsked, "")
+	b.isHeld = false
+	wantState(t, b.settle(), stateStopped, "")
+	b.begins(false)
+	wantState(t, b.settle(), stateAsked, "")
+	b.wantsRecorded(stopAction + " succeeded")
+}
+
+func TestAnAgentReplacesOnlyWhatTheOwnerSaw(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	running := b.start()
+	b.reports(running.Revision, stateRunning, "")
+	replaces, err := b.service.CanStart(t.Context(), agent, phoneID)
+	if err != nil || replaces != "laptop" {
+		t.Fatalf("it would replace %q, %v", replaces, err)
+	}
+	wanted := core.MockLocationWish{SessionID: agent, Points: route, MetersPerSecond: 10, Repeat: repeatOnce, Lasts: time.Hour, WhileHeld: true}
+	if _, err := b.service.StartForAgent(t.Context(), phoneID, wanted); !errors.Is(err, errReplaced) || b.state().Revision != running.Revision {
+		t.Fatalf("an agent replaces it without a word: %v", err)
+	}
+	b.wants(b.desk.Delete(path))
+	b.begins(false)
+	if replaces, err := b.service.CanStart(t.Context(), agent, phoneID); err != nil || replaces != "" {
+		t.Errorf("its own counts as %q, %v", replaces, err)
+	}
 }
 
 func TestAnAgentLearnsWhetherThePhoneMoves(t *testing.T) {

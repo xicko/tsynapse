@@ -69,8 +69,8 @@ type DeviceDeed struct {
 
 type DeviceMockAsk struct {
 	Device      string     `json:"device" jsonschema:"the name of the Android phone, as list_devices or list_phones gives it"`
-	Stops       []MockStop `json:"stops" jsonschema:"one stop: the phone stays there. Several: it moves from the first to the last, up to 500"`
-	FollowRoads string     `json:"follow_roads,omitempty" jsonschema:"foot, bike or car: the way between up to 50 stops follows roads. Without it, straight lines"`
+	Stops       []MockStop `json:"stops" jsonschema:"one stop: the phone stays there. Several: it moves from the first to the last, up to 20"`
+	FollowRoads string     `json:"follow_roads,omitempty" jsonschema:"foot, bike or car: the way between the stops follows roads. Without it, straight lines"`
 	SpeedKmh    float64    `json:"speed_kmh,omitempty" jsonschema:"from 0.36 to 1080. Without it, 5, or 15 by bike and 50 by car"`
 	Repeat      string     `json:"repeat,omitempty" jsonschema:"once, loop or back-and-forth. once: it stays at the last stop. loop: it goes from the last stop straight to the first. Without it, once"`
 	Minutes     int        `json:"minutes,omitempty" jsonschema:"how long it lasts, up to 60. Without it, 15"`

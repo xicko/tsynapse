@@ -27,6 +27,7 @@ const (
 	largestAnswer  = 16 << 20
 	rememberedFor  = 24 * time.Hour
 	mostRemembered = 200
+	tidiedEvery    = 24 * time.Hour
 )
 
 var (
@@ -42,7 +43,7 @@ type Service struct {
 	client       *http.Client
 	tilesFrom    string
 	places       *asked[MapPlaceList]
-	routes       *asked[MapRoute]
+	routes       *asked[road]
 	kept         *cache
 	fetching     singleflight.Group
 	lines        chan struct{}
@@ -63,15 +64,25 @@ func New(dependencies core.Dependencies) *Service {
 		client:       &http.Client{Timeout: answersWithin, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		tilesFrom:    tilesHost,
 		places:       newAsked[MapPlaceList](dependencies.Now),
-		routes:       newAsked[MapRoute](dependencies.Now),
+		routes:       newAsked[road](dependencies.Now),
 		kept:         newCache(dependencies.Config.FilesDir, dependencies.Now),
 		lines:        make(chan struct{}, mostLines),
 	}
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	<-ctx.Done()
-	return nil
+	ticker := time.NewTicker(tidiedEvery)
+	defer ticker.Stop()
+	for {
+		if err := s.kept.tidy(); err != nil {
+			s.dependencies.Logger.Warn("remove old parts of the map", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-ticker.C:
+		}
+	}
 }
 
 func (a *asked[Answer]) ask(ctx context.Context, key string, fetch func(context.Context) (Answer, error)) (Answer, error) {
