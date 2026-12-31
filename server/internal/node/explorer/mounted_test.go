@@ -93,8 +93,9 @@ func TestAMoveToAnotherDiskKeepsMarksAndRulesOrSaysSo(t *testing.T) {
 			rules := "\x02\x00\x00\x00\x01\x00\x06\x00\xff\xff\xff\xff\x02\x00\x04\x00\x00\x00\x00\x00\x04\x00\x00\x00\xff\xff\xff\xff\x10\x00\x04\x00\xff\xff\xff\xff\x20\x00\x00\x00\xff\xff\xff\xff"
 			b.mark("one/a.txt", "user.note", "of the file")
 			b.mark("one/a.txt", linuxRules, rules)
+			b.write("far/probe.txt")
 			keeps := func(name string) bool {
-				return syscall.Setxattr(filepath.Join(b.home, "far"), name, []byte(rules), 0) == nil
+				return syscall.Setxattr(filepath.Join(b.home, "far", "probe.txt"), name, []byte(rules), 0) == nil
 			}
 			keepsNotes, keepsRules := keeps("user.note"), keeps(linuxRules)
 			var reasons []string

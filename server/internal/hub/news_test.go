@@ -292,7 +292,7 @@ func TestNewsStayWithThoseWhoMayUseTheHub(t *testing.T) {
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
 	var logs printedtest.Buffer
 	messages, _, _ := startNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs, http.NoBody)
-	until.True(t, "the guest is refused", func() bool { return strings.Contains(logs.String(), "does not allow the Tailscale login") })
+	until.TrueOr(t, func() bool { return strings.Contains(logs.String(), "does not allow the Tailscale login") }, logs.String)
 	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Not for guests"}`), http.StatusCreated)
 	select {
 	case message := <-messages:
