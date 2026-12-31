@@ -32,7 +32,7 @@ Build a release, install the hub, connect each computer, and then the phone.
 | --- | --- | --- |
 | Android | when the Android SDK and Java are installed | the same |
 | macOS | with `--desktop` | not possible. A Mac works without it, with the hub in its browser |
-| Windows, Linux | with `--desktop`, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). Linux only on Linux | the same |
+| Windows, Linux | with `--desktop`, see [updates.md](updates.md#the-desktop-app-for-linux-and-windows). Linux only on Linux, and only for the same processor | the same |
 
 ## 1. Build a release
 
@@ -74,7 +74,7 @@ mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
 
 The last command asks you to accept Google's license. The build downloads everything else. If the SDK is not in `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its location.
 
-Each release with the app opens every page once in Hermes, the JavaScript engine of the app, to find errors. The first time, this test builds Hermes, which takes some minutes and needs `sudo apt install build-essential cmake libicu-dev` on Linux. Without these packages the release is built without the test, and says so.
+Each release with the app opens every page once in Hermes, the JavaScript engine of the app, to find errors. The first time, this test builds Hermes, which takes some minutes. On Linux it needs `sudo apt install build-essential cmake libicu-dev`, on a Mac CMake. Without them the release is built without the test, and says so.
 
 ### Push messages for Android
 
@@ -102,7 +102,7 @@ If you have SSH access to the computer of the hub, continue with [step 2](#2-the
 pnpm release
 ```
 
-The first build takes about 15 minutes, and longer with the Android app. Later builds are faster. The command starts with a list of what the release will not contain. Cancel it with Ctrl+C if something is missing.
+The first build takes about 15 minutes, and longer with the Android app. Later builds are faster. The command starts with a list of the apps that the release will contain and those that it leaves out. Cancel it with Ctrl+C if something is missing.
 
 **The first run creates the signing keys** of your releases in `~/.tsynapse-release`. Your devices only install automatic updates that are signed with these keys. Keep a backup of the folder in a safe place, such as a password manager, and share it with nobody. [updates.md](updates.md#the-keys) describes its content, and how a spare key helps when you lose it.
 
@@ -110,7 +110,7 @@ At the end it prints the path of the archive, `deploy/dist/tsynapse-<version>.ta
 
 ## 2. The hub
 
-On the computer of the hub, install [Docker](https://docs.docker.com/engine/install/) 25 or newer. The packages from Docker include the Compose plugin. Then add your user to the group `docker`, and log in again:
+On the computer of the hub, install [Docker](https://docs.docker.com/engine/install/) 25 or newer, not in rootless mode. The packages from Docker include the Compose plugin. Then add your user to the group `docker`, and log in again:
 
 ```bash
 sudo usermod -aG docker $USER
@@ -139,9 +139,9 @@ tar -xzf "$archive"
 
 You can delete the unpacked folder afterwards. The hub is installed in `~/tsynapse`.
 
-**The command ends with the address of the hub,** such as `http://100.64.0.1:7420`. Open it in a browser on any of your devices. `~/tsynapse/hub.sh computer` prints it again.
+**At the end, the command prints the address of the hub,** such as `http://100.64.0.1:7420`, and the commands that add a computer. Open the address in a browser on any of your devices. `~/tsynapse/hub.sh computer` prints it again.
 
-**Access:** only the Tailscale login of that computer may use the hub. A computer that joined Tailscale with a tag has no login, so pass yours: `hub.sh install me@example.com`. The login is stored as `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To give more people access, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everyone in the list can run commands on your devices. [settings.md](settings.md) lists all other settings.
+**Access:** only the Tailscale login of that computer may use the hub. A computer that joined Tailscale with a tag has no login, so pass yours: `hub.sh install me@example.com`. `pnpm release --install` cannot pass a login, so install such a hub without SSH the first time. Later updates work both ways. The login is stored as `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To give more people access, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everyone in the list can run commands on your devices. [settings.md](settings.md) lists all other settings.
 
 ## 3. A computer
 
@@ -159,7 +159,7 @@ Run it in a terminal of the new computer as your own user, never with `sudo`. Ta
 **macOS 12 and newer.** The node starts when you log in.
 
 - macOS may ask whether `tsyn` may find devices on the local network: allow it.
-- If the release contains the desktop app, the command also installs it into **Applications**. `--without-app` skips it.
+- If the release contains the desktop app, the command also installs it into **Applications**, or into `~/Applications` if you may not write there. `--without-app` skips it.
 
 **Windows 10 and newer.** Open PowerShell with **Run as administrator**. The node itself runs without administrator rights.
 
@@ -184,7 +184,7 @@ On Windows it is in `%LOCALAPPDATA%\Programs\tsynapse`, which is not in the `PAT
 
 ### Capabilities
 
-A new node offers the capabilities `battery,wake,adb,power`. Terminals, AI agents, files and the others are disabled until you list them. Append options to the end of the command. On Linux and macOS, `| sh` becomes `| sh -s --`:
+A new node offers the capabilities `battery,wake,adb,power`. Terminals, AI agents, files and the others are disabled until you list them. Next to the command, the app has the switch **Offer its shell**, and **Offer the same as** when another computer already offers more. Both add the options for you. For anything else, append options to the end of the command. On Linux and macOS, `| sh` becomes `| sh -s --`:
 
 ```bash
 … | sh -s -- --capabilities battery,wake,adb,power,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
@@ -201,9 +201,9 @@ In PowerShell, the options go before the last `}`:
 | Capability | What it allows |
 | --- | --- |
 | `battery`, `wake` | show the battery level, and send Wake-on-LAN packets to other devices in the same network |
-| `power` | put the computer to sleep, shut it down, restart it or lock it. macOS only offers sleep and lock |
-| `adb` | control Android phones through this computer |
-| `terminal` | open a shell |
+| `power` | put the computer to sleep, shut it down, restart it or lock it. macOS only offers sleep and lock. A Linux server may need [a rule](computers.md#more-about-nodes) |
+| `adb` | control Android phones through this computer. It needs `adb` from the Android platform tools |
+| `terminal` | open a shell. With `tmux` 3.3 or newer it survives a restart of the node |
 | `agent` | run Claude Code and Codex, in the folders that `--agent-roots` names |
 | `files` | receive files into the folder that `--receive-dir` names |
 | `folders` | [sync folders](architecture/folders.md) between your computers |
@@ -265,7 +265,7 @@ Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `
 
 ## 5. First steps
 
-- **Send a file:** share it from any app of the phone to tsynapse and choose the computer. On a computer, run `tsyn send photo.jpg`.
+- **Send a file:** share it from any app of the phone to tsynapse and choose the computer. The computer needs the capability `files`. On a computer, run `tsyn send photo.jpg`.
 - **Open a shell:** open **Terminals** and choose the computer. The computer needs the capability `terminal`.
 - **Start an AI agent:** press the plus under **Agents**, choose the computer and a folder, and describe the task. The computer needs the capability `agent`. Install Claude Code or Codex there and log in once.
 - **See the notifications of your phone** on the computer, under **Notifications** in the browser or in the desktop app.

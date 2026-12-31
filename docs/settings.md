@@ -24,11 +24,11 @@ They are in `~/tsynapse/hub.env`. After a change run `~/tsynapse/hub.sh start`.
 
 `hub.sh` and the Docker image set these, and a hub from a release needs no other value: `TSYN_DATABASE_URL`, `TSYN_LISTEN`, `TSYN_FILES_DIR`, `TSYN_CREDENTIALS_DIR`, `TSYN_WEB_DIR`, `TSYN_PROGRAMS_DIR` and `TSYN_MAC_APPS_DIR`. `TSYN_ENV=development` is for a hub that only listens on localhost, as `pnpm server:hub` starts it.
 
-`hub.sh` itself reads `TSYNAPSE_HOME` from the environment, for an installation outside of `~/tsynapse`. If the Tailscale socket is not in `/var/run/tailscale`, set its directory as `TSYNAPSE_TAILSCALE_DIR` in `~/tsynapse/.env`. `hub.sh` manages the rest of that file.
+`hub.sh` itself reads `TSYNAPSE_HOME` from the environment, for an installation outside of `~/tsynapse`. Set it for the first installation and for every update, otherwise the update goes to `~/tsynapse`. `pnpm release --install` does not pass it on. If the Tailscale socket is not in `/var/run/tailscale`, set its directory as `TSYNAPSE_TAILSCALE_DIR` in `~/tsynapse/.env`. `hub.sh` manages the rest of that file.
 
 ## The node
 
-The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux, `~/Library/Application Support/tsynapse` on macOS and `%APPDATA%\tsynapse` on Windows. To change a setting that has an option, run `tsyn install` with it. All other settings stay. After you edit the file, run `tsyn install` without options. The desktop app has switches instead and does not read this file.
+The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux, `~/Library/Application Support/tsynapse` on macOS and `%APPDATA%\tsynapse` on Windows. To change a setting that has an option, run `tsyn install` with it. All other settings stay. Only when `--hub` names another hub, every capability except `battery` is turned off, and you have to list them again. After you edit the file, run `tsyn install` without options. The desktop app has switches instead and does not read this file.
 
 | Setting | Option | What it does | Default |
 | --- | --- | --- | --- |
@@ -44,13 +44,13 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | `TSYN_NODE_LIMIT_AGENTS` | | Apply the resource limits for agents that the app sets, and run them with a lower priority than other programs | `true` |
 | `TSYN_NODE_HEAVY_PLACES` | | How many commands of `tsyn heavy` may run in parallel while the computer has enough free resources. Only for a computer that is dedicated to agents: leave it at 1 where you work yourself. It takes effect immediately, without `tsyn install` | `1` |
 | `TSYN_RELEASE_KEY` | `--release-key` | The public keys that may sign an update | the keys of the hub at the time of the installation |
-| `TSYN_NODE_SHELL` | | The program that a terminal starts | the login shell |
+| `TSYN_NODE_SHELL` | | The program that a terminal starts | the login shell, on Windows PowerShell |
 | `TSYN_NODE_PATH` | | The `PATH` of the node. On Linux and macOS each `tsyn install` overwrites it with the `PATH` of its shell | the `PATH` of the system |
 | `TSYN_ADB_PATH`, `TSYN_CLAUDE_PATH`, `TSYN_CODEX_PATH` | | The full path of a program that is not detected automatically | detected |
 | `TSYN_LOG_LEVEL` | | `debug`, `info`, `warn` or `error` | `info` |
 | `TSYN_LOG_FILE` | | The path of the log file | `node.log` next to the settings |
-| `TSYN_TAILSCALE_SOCKET` | | The Tailscale socket, also for the hub | detected |
+| `TSYN_TAILSCALE_SOCKET` | | The Tailscale socket. For the hub in Docker, set `TSYNAPSE_TAILSCALE_DIR` instead | detected |
 
-The desktop app starts its own node with `TSYN_NODE_STOP_WITH_INPUT`, `TSYN_NOTIFICATION_READER`, `TSYN_NEWS_SILENT` and `TSYN_NEWS_CLIPBOARD`. They are internal.
+The desktop app sets `TSYN_NODE_STOP_WITH_INPUT`, `TSYN_NOTIFICATION_READER`, `TSYN_NEWS_SILENT` and `TSYN_NEWS_CLIPBOARD` for the programs that it starts. They are internal.
 
 `pnpm release` reads `TSYN_RELEASE_DIR` and `TSYN_RELEASE_HOST`, see [updates.md](updates.md).

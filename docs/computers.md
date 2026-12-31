@@ -13,7 +13,7 @@ tsyn send *.log
 pg_dump notes | tsyn send - --name notes.sql --keep 7d
 ```
 
-A folder keeps its structure and appears as one entry in the app. It can hold up to 500 files, so pack a larger one first. More than 3 files are one entry, too. Without `--to`, every device can download the file from the hub. `--to` takes the name of a device in the app, or its first letters. A file goes directly to an Android phone or a computer that is online, and otherwise waits on the hub. After an interruption, run the same command again to resume. The exit code is 0 only when everything has arrived. On a computer with only the desktop app, set the hub with `--hub` or `TSYN_HUB_URL`.
+A folder keeps its structure and appears as one entry in the app. It can hold up to 500 files, so pack a larger one first. More than 3 files are one entry, too. Without `--to`, every device can download the file from the hub. `--to` takes the name of a device in the app, or its first letters. A computer needs the capability `files` for it. A file goes directly to an Android phone or a computer that is online, and otherwise waits on the hub. After an interruption, run the same command again to resume. The exit code is 0 only when everything has arrived. On a computer with only the desktop app, `tsyn` is inside the app, on a Mac in `/Applications/tsynapse.app/Contents/MacOS/tsyn`. Set the hub with `--hub` or `TSYN_HUB_URL`.
 
 **From Windows Explorer:** select files or folders, then **Send to > tsynapse** in their menu. On Windows 11 it is under **Show more options**. The desktop app opens its upload dialog with the files. On a computer without the app, a console window lists your devices and preselects the last one. It closes when everything has arrived, and stays open after an error. `tsyn send --ask` asks the same in any terminal.
 
@@ -34,7 +34,7 @@ The command runs as usual. Afterwards you get one message with its result, its d
 tsyn watch-agents on
 ```
 
-Or press **Tell me when they wait** in the app, next to the agents in tmux, or use the switch in the settings of the computer. From then on, your devices get a message when a Claude Code or Codex session that you started yourself on this computer waits for your answer or has finished. The message is only sent if nobody answers there within some seconds. The command adds hooks to the settings of both programs. Codex asks once at its next start whether to trust them. `tsyn watch-agents off` removes the hooks. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
+Or press **Tell me when they wait** in the app, next to the agents in tmux, or use the switch **Tell when agents wait** in the settings of the computer. The app needs the capability `terminal` for both. From then on, your devices get a message when a Claude Code or Codex session that you started yourself on this computer waits for your answer or has finished. The message is only sent if nobody answers there: after some seconds for a question, and after a minute when the agent has finished. Codex on Windows is not supported. The command adds hooks to the settings of both programs. Codex asks once at its next start whether to trust them. `tsyn watch-agents off` removes the hooks. [More about it](architecture/terminals.md#an-agent-that-somebody-started-by-hand).
 
 ## More about nodes
 
@@ -48,7 +48,7 @@ polkit.addRule(function (action, subject) {
 });
 ```
 
-**Reinstalling restarts the node.** This would interrupt active work, so the command checks the node first. If there are active agents, terminals or transfers, it lists them and asks whether to wait, to stop them or to cancel. It changes nothing before you answer. In a script it exits with code 75 and names the options:
+**Reinstalling restarts the node.** This would interrupt active work, so the command checks the node first. If there are active agents, terminals or transfers, it lists them and asks whether to wait, to stop them or to cancel. It changes nothing before you answer. In a script it exits with code 75 and names the options. On Windows only `tsyn.exe install` returns this code, the full command ends with an error:
 
 | Option | What it does |
 |---|---|

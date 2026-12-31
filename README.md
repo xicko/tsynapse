@@ -90,7 +90,7 @@ an agent on one computer can use the others, build where there's room, and test 
 | **macOS** 12+ | used daily on apple silicon, tested on intel with macOS 12 | can't share its notifications, or be restarted or shut down remotely |
 | **windows** 10+ | tested | shells end when `tsyn` restarts |
 | **linux** | hub and computers used daily, desktop app untested | the desktop app shares the clipboard on x11 only |
-| **iphone** | untested | web app only, push through [bark](https://github.com/Finb/Bark) |
+| **iphone** | in use | web app only, push through [bark](https://github.com/Finb/Bark) |
 
 the desktop apps aren't signed by a known publisher, so macOS and windows may warn you.
 
@@ -98,7 +98,7 @@ the desktop apps aren't signed by a known publisher, so macOS and windows may wa
 
 ## try it on one computer
 
-works on linux or macOS, with docker running. you need git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), [docker](https://docs.docker.com/engine/install/) and `make`.
+works on linux or macOS, with docker running. you need git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24.11 or newer, [pnpm](https://pnpm.io), [docker](https://docs.docker.com/engine/install/) and `make`.
 
 ```bash
 git clone https://github.com/xicko/tsynapse.git tsynapse-source
@@ -118,7 +118,7 @@ open `http://localhost:8081` and enter `http://127.0.0.1:7420` as the hub addres
 
 this hub only listens on your computer, and trusts every program on it.
 
-to stop, press ctrl+c in both, then run `docker compose -f server/compose.dev.yml down`. add `--volumes` to delete the data too.
+to stop, press ctrl+c in both, then run `docker compose -f server/compose.dev.yml down`. add `--volumes` to delete the database too. uploaded files are in `server/data/files`.
 
 ---
 
@@ -129,7 +129,7 @@ to stop, press ctrl+c in both, then run `docker compose -f server/compose.dev.ym
 
 you need tailscale on every device, and one linux computer that's always on, with docker 25+ and the compose plugin.
 
-there are no downloads yet, so you build it yourself on linux or macOS. same tools as above, about 8 GB of free space, and the android sdk if you want the android app.
+there are no downloads yet, so you build it yourself on linux or macOS. same tools as above, about 8 GB of free space, and the android sdk with java 17 or newer if you want the android app. the desktop apps need [rust](https://rustup.rs) and `pnpm release --desktop`.
 
 1. **build a release**, about 15 minutes the first time
 
@@ -185,4 +185,4 @@ it connects all your devices, so whoever gets into one may reach the others. ter
 
 ## license
 
-[MIT](LICENSE). the font, the logos, the server part of scrcpy and the snapshot helper of agent-device [have their own licenses](THIRD_PARTY.md). not affiliated with tailscale, anthropic, openai or google.
+[MIT](LICENSE). the font, the logos, a few icons, the server part of scrcpy and the snapshot helper of agent-device [have their own licenses](THIRD_PARTY.md). not affiliated with tailscale, anthropic, openai or google.

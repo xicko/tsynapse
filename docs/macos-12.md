@@ -7,6 +7,7 @@ The node and the desktop app run on macOS 12 and newer, on Intel and Apple silic
 - **Its own `tsyn`.** The hub offers a Mac the newest build that its system can run, so a Mac on macOS 12 gets the one below. See [setup.md](setup.md).
 - **An older Go.** Programs built with Go 1.27 need macOS 13. The `tsyn` for macOS 12 and the one inside of the desktop app are therefore built with Go 1.26 and the last Tailscale library that Go 1.26 can build. The code is the same. Only `server/monterey/go.mod` and the `MONTEREY_` lines at the top of `server/Makefile` differ.
 - **Suspended pages.** macOS 12 suspends a page some minutes after its window is hidden, and an app cannot turn that off before macOS 14. So nothing in the page may depend on running in the background. Messages come from `tsyn news` instead.
+- **An older Syncthing.** Synced folders use version 2.1.3, which cannot accept connections here. So two Macs with macOS 12 cannot sync a folder directly with each other.
 - **An old WebKit.** The page runs in the WebKit of the system: Safari 15.6 on a Mac without later updates, up to 17.6 with them.
 
 ## Checks that fail when something is too new
@@ -33,7 +34,7 @@ After a change of `go.mod`, run `make -C server monterey-modules` and commit `mo
 
 **Go 1.26 gets no security fixes once Go 1.28 is out**, probably in February 2027. Then choose:
 
-1. Drop macOS 12: remove `monterey/go.mod`, `monterey/go.sum`, the `MONTEREY_` lines and the `monterey` targets, and set `minimumSystemVersion` to what the newest Go needs.
+1. Drop macOS 12: remove `monterey/go.mod`, `monterey/go.sum`, the `MONTEREY_` lines, the `monterey` targets and everything that uses them. `git grep -il -e monterey -e macos12` finds it. Then set `minimumSystemVersion` to what the newest Go needs.
 2. Keep it without fixes while `monterey-vuln` finds nothing. That check knows only published vulnerabilities in code that is in the program.
 
 A Mac on macOS 12 gets no security updates from Apple either.

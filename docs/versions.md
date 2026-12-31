@@ -33,7 +33,7 @@ Single fields have no such mark. Remove a field 90 days after the release in whi
 
 `pnpm check:last-release` builds and runs `tsyn` of the last release. It takes about a minute and needs `pnpm server:db`. Run it before each release, after `pnpm verify --all`. It checks that
 
-- the old node connects to the new hub and answers a request, and the new node does the same with the old hub,
+- the old node connects to the new hub and answers a request, and the new node does the same with the old hub, unless the old hub refuses the migrated database,
 - the old hub either refuses the migrated database, or answers every parameterless `GET` request of its own API without an error, and does not block an app of which this version blocks only some messages.
 
 This detects a column that was dropped without the declaration above. The database is nearly empty, and the check does not test writes of the old version.
