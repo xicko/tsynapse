@@ -54,6 +54,7 @@ type EventPayloads = {
   'agent.todos.updated': { readonly sessionId: string };
   'agent.artifacts.updated': { readonly sessionId: string };
   'test-phones.updated': undefined;
+  'mock-location.updated': { readonly deviceId: string };
   'app-trial.updated': undefined;
   'tags.updated': undefined;
   'rules.updated': undefined;
@@ -118,6 +119,7 @@ const eventTypes: Record<HubEventType, true> = {
   'agent.todos.updated': true,
   'agent.artifacts.updated': true,
   'test-phones.updated': true,
+  'mock-location.updated': true,
   'app-trial.updated': true,
   'tags.updated': true,
   'rules.updated': true,

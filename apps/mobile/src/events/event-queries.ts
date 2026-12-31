@@ -12,6 +12,7 @@ import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
 import { hubStatusKeys } from '@/features/hub-status/keys';
 import { jobKeys } from '@/features/jobs/keys';
+import { mockLocationKeys } from '@/features/mock-location/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
@@ -170,6 +171,8 @@ export function staleQueries(event: HubEvent, ownId?: string): readonly QueryKey
       return [agentKeys.loadLimits, agentKeys.load, agentKeys.questionChoices];
     case 'test-phones.updated':
       return [testPhoneKeys.list, approverKeys.all];
+    case 'mock-location.updated':
+      return [mockLocationKeys.list, mockLocationKeys.one(event.data.deviceId)];
     case 'app-trial.updated':
       return [hubStatusKeys.appTrial];
     case 'tags.updated':

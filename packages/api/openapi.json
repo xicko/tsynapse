@@ -6981,6 +6981,28 @@
         ],
         "type": "object"
       },
+      "ChangeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "isPaused": {
+            "type": "boolean"
+          },
+          "metersPerSecond": {
+            "format": "double",
+            "maximum": 300,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "minutes": {
+            "description": "How long it lasts from now",
+            "format": "int64",
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "ChangeLookoutInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -10526,6 +10548,28 @@
         ],
         "type": "object"
       },
+      "GeoPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "latitude": {
+            "format": "double",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
       "GitHubChangesInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -11561,6 +11605,104 @@
         ],
         "type": "object"
       },
+      "MapCredit": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "url"
+        ],
+        "type": "object"
+      },
+      "MapPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "latitude": {
+            "format": "double",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "name": {
+            "description": "The full name with its street, town and country",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "MapPlaceList": {
+        "additionalProperties": false,
+        "properties": {
+          "credit": {
+            "description": "Whom to name beside the places",
+            "items": {
+              "$ref": "#/components/schemas/MapCredit"
+            },
+            "type": "array"
+          },
+          "items": {
+            "description": "At most 5, the best one first",
+            "items": {
+              "$ref": "#/components/schemas/MapPlace"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "credit"
+        ],
+        "type": "object"
+      },
+      "MapRoute": {
+        "additionalProperties": false,
+        "properties": {
+          "credit": {
+            "description": "Whom to name beside the route",
+            "items": {
+              "$ref": "#/components/schemas/MapCredit"
+            },
+            "type": "array"
+          },
+          "meters": {
+            "description": "The length of the route",
+            "format": "double",
+            "type": "number"
+          },
+          "points": {
+            "description": "At most 2000 points that follow roads",
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "points",
+          "meters",
+          "credit"
+        ],
+        "type": "object"
+      },
       "Me": {
         "additionalProperties": false,
         "properties": {
@@ -11975,6 +12117,168 @@
         "required": [
           "action",
           "reason"
+        ],
+        "type": "object"
+      },
+      "MockLocation": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "endsAt": {
+            "description": "It ends by itself then, also when the phone does not reach the hub",
+            "format": "date-time",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "metersPerSecond": {
+            "format": "double",
+            "maximum": 300,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "now": {
+            "description": "The clock of the hub. The position belongs to this clock, so a client takes the difference to its own clock into account",
+            "format": "date-time",
+            "type": "string"
+          },
+          "phoneRevision": {
+            "description": "The last revision that the phone answered. While it is smaller than revision, the phone may still do what an earlier one said",
+            "format": "int64",
+            "type": "integer"
+          },
+          "points": {
+            "description": "The route. One point means that the phone stays there. Empty when stopped, because the hub forgets it",
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "description": "Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin",
+            "enum": [
+              "not-allowed",
+              "location-off",
+              "no-answer",
+              "other"
+            ],
+            "type": "string"
+          },
+          "repeat": {
+            "description": "once: the phone stays at the last point until the end. loop: it goes from the last point straight to the first one",
+            "enum": [
+              "once",
+              "loop",
+              "back-and-forth"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "description": "Grows with each change. 0 when this phone never had a mock location",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "since": {
+            "description": "The time to which travelled belongs. When stopped, the time at which it stopped",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "$ref": "#/components/schemas/Starter",
+            "description": "Missing when this phone never had a mock location"
+          },
+          "state": {
+            "description": "asked: the phone has not answered yet. A mock location that is over is stopped",
+            "enum": [
+              "stopped",
+              "asked",
+              "running",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "travelled": {
+            "description": "Meters along the route at the time since. With loop and back-and-forth it counts from the last time that the phone was at the first point and went forward",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "deviceId",
+          "revision",
+          "state",
+          "points",
+          "metersPerSecond",
+          "repeat",
+          "isPaused",
+          "travelled",
+          "since",
+          "endsAt",
+          "now",
+          "phoneRevision"
+        ],
+        "type": "object"
+      },
+      "MockLocationList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MockLocationNote"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "MockLocationNote": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "problem": {
+            "enum": [
+              "not-allowed",
+              "location-off",
+              "no-answer",
+              "other"
+            ],
+            "type": "string"
+          },
+          "startedBy": {
+            "$ref": "#/components/schemas/Starter"
+          },
+          "state": {
+            "enum": [
+              "asked",
+              "running",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "state",
+          "isPaused",
+          "endsAt",
+          "startedBy"
         ],
         "type": "object"
       },
@@ -14848,6 +15152,39 @@
         },
         "type": "object"
       },
+      "ReportInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "description": "With failed",
+            "enum": [
+              "not-allowed",
+              "location-off",
+              "other"
+            ],
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision that the phone has read",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "stopped",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "state"
+        ],
+        "type": "object"
+      },
       "ReportNeighboursInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -14985,6 +15322,33 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "RouteInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "by": {
+            "enum": [
+              "foot",
+              "bike",
+              "car"
+            ],
+            "type": "string"
+          },
+          "points": {
+            "description": "The places that the route leads through, in this order",
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "maxItems": 50,
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "points",
+          "by"
+        ],
         "type": "object"
       },
       "Rule": {
@@ -16147,6 +16511,73 @@
         "required": [
           "prompt",
           "targets"
+        ],
+        "type": "object"
+      },
+      "StartInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "metersPerSecond": {
+            "default": 1.4,
+            "format": "double",
+            "maximum": 300,
+            "minimum": 0.1,
+            "type": "number"
+          },
+          "minutes": {
+            "default": 60,
+            "description": "How long it lasts from now",
+            "format": "int64",
+            "maximum": 1440,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPoint"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "repeat": {
+            "default": "once",
+            "enum": [
+              "once",
+              "loop",
+              "back-and-forth"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "type": "object"
+      },
+      "Starter": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "device",
+              "agent"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The name of the device, or the title of the session of the agent",
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "For an agent",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
         ],
         "type": "object"
       },
@@ -27982,6 +28413,243 @@
         ]
       }
     },
+    "/devices/{deviceId}/mock-location": {
+      "delete": {
+        "operationId": "stop-mock-location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop the mock location of an Android phone",
+        "tags": [
+          "mock-locations"
+        ]
+      },
+      "get": {
+        "operationId": "get-mock-location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the mock location of an Android phone",
+        "tags": [
+          "mock-locations"
+        ]
+      },
+      "patch": {
+        "description": "The phone continues from where it is.",
+        "operationId": "change-mock-location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the speed, pause, continue, or change how long it lasts",
+        "tags": [
+          "mock-locations"
+        ]
+      },
+      "put": {
+        "description": "The phone needs tsynapse as its mock location app. When it is not and a computer reaches the phone over ADB, the hub allows it.",
+        "operationId": "start-mock-location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Start or replace the mock location of an Android phone",
+        "tags": [
+          "mock-locations"
+        ]
+      }
+    },
+    "/devices/{deviceId}/mock-location/report": {
+      "post": {
+        "description": "Only the phone itself. The answer is the state that counts now. A report about an earlier revision changes nothing, except that a stop on the phone also stops later changes of the same start.",
+        "operationId": "report-mock-location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say what the phone does with its mock location",
+        "tags": [
+          "mock-locations"
+        ]
+      }
+    },
     "/devices/{deviceId}/neighbours": {
       "get": {
         "operationId": "list-sought-computers",
@@ -32739,6 +33407,95 @@
         ]
       }
     },
+    "/map/places": {
+      "get": {
+        "description": "The hub asks Nominatim, at most once a second. An app asks when a person submits the words, never while they type.",
+        "operationId": "find-map-places",
+        "parameters": [
+          {
+            "description": "The name or the address of a place",
+            "explode": false,
+            "in": "query",
+            "name": "words",
+            "required": true,
+            "schema": {
+              "description": "The name or the address of a place",
+              "maxLength": 200,
+              "minLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapPlaceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find a place by its name",
+        "tags": [
+          "maps"
+        ]
+      }
+    },
+    "/map/route": {
+      "post": {
+        "description": "The hub asks the servers of FOSSGIS, at most once a second. They see the points and the address of the hub, so an app asks only when a person wants to follow roads.",
+        "operationId": "find-map-route",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapRoute"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Find a route that follows roads",
+        "tags": [
+          "maps"
+        ]
+      }
+    },
     "/me": {
       "get": {
         "operationId": "get-me",
@@ -32798,6 +33555,37 @@
         "summary": "List the computers that show messages, so that a page can be opened there",
         "tags": [
           "push"
+        ]
+      }
+    },
+    "/mock-locations": {
+      "get": {
+        "operationId": "list-mock-locations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MockLocationList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the phones that have a mock location now",
+        "tags": [
+          "mock-locations"
         ]
       }
     },

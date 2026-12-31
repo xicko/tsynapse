@@ -228,6 +228,8 @@ const (
 	NudgeOffers    NudgeAbout = "offers"
 	NudgeLock      NudgeAbout = "lock"
 	NudgeOnlookers NudgeAbout = "onlookers"
+
+	NudgeMockLocation NudgeAbout = "mock-location"
 )
 
 type Delivery struct {

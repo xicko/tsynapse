@@ -18,6 +18,7 @@ import { leftoverAnswers } from './leftovers.ts';
 import { answersOfLogin } from './login.ts';
 import { lookoutAnswers } from './lookout.ts';
 import { messageAnswers } from './messages.ts';
+import { mockLocationAnswers } from './mock-location.ts';
 import { newestAnswers } from './newest.ts';
 import { notBackAnswers } from './not-back.ts';
 import { oneAgentAnswers } from './one-agent.ts';
@@ -60,6 +61,7 @@ export const everyAnswer: EveryAnswer = {
   ...leftoverAnswers,
   ...lookoutAnswers,
   ...messageAnswers,
+  ...mockLocationAnswers,
   ...newestAnswers,
   ...notBackAnswers,
   ...oneAgentAnswers,

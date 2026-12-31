@@ -76,6 +76,7 @@ The data of each event is in `packages/api/src/events.ts`, and the queries that 
 | `agent.todos.updated` | an agent leaves something for the owner or removes it, or it is answered, done, postponed or due again |
 | `agent.artifacts.updated` | an agent made a page, a picture or a document, one is reviewed or gets a star, or its session gets another name or is archived |
 | `test-phones.updated` | a phone is given to agents for tests or taken from them, or a session begins or ends its use |
+| `mock-location.updated` | the mock location of a phone starts, changes, ends or fails, or the phone answers |
 | `app-trial.updated` | a phone reports how the new app runs, or somebody releases it to all phones |
 | `tags.updated` | an NFC tag is made, changed, deleted or tapped |
 | `rules.updated` | a rule is made, changed or deleted, or it ran or was skipped. It has no data, because a rule belongs to one person |

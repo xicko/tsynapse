@@ -1,0 +1,646 @@
+[
+  {
+    "name": "one point stays",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      }
+    ],
+    "metersPerSecond": 1.4,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:10:00.000Z",
+    "length": 0,
+    "position": {
+      "latitude": 52.5,
+      "longitude": 13.4,
+      "bearing": 0,
+      "metersPerSecond": 0,
+      "travelled": 0,
+      "isAtEnd": true
+    }
+  },
+  {
+    "name": "one point on a loop stays",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      }
+    ],
+    "metersPerSecond": 50,
+    "repeat": "loop",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:10:00.000Z",
+    "length": 0,
+    "position": {
+      "latitude": 52.5,
+      "longitude": 13.4,
+      "bearing": 0,
+      "metersPerSecond": 0,
+      "travelled": 0,
+      "isAtEnd": true
+    }
+  },
+  {
+    "name": "a route begins at its first point",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:00:00.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.5,
+      "longitude": 13.4,
+      "bearing": 0.0,
+      "metersPerSecond": 10,
+      "travelled": 0,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "in the first leg",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:00:30.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.502697961,
+      "longitude": 13.4,
+      "bearing": 0.0,
+      "metersPerSecond": 10,
+      "travelled": 300,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "in the second leg",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:02:30.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.405733937,
+      "bearing": 89.992065,
+      "metersPerSecond": 10,
+      "travelled": 1500,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "between two seconds",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:00:30.250Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.502720444,
+      "longitude": 13.4,
+      "bearing": 0.0,
+      "metersPerSecond": 10,
+      "travelled": 302.5,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "goes on from what it travelled before",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 2.5,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 1000,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:01:40.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.402039858,
+      "bearing": 89.992065,
+      "metersPerSecond": 2.5,
+      "travelled": 1250.0,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "once stays at the last point",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:50:00.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.42,
+      "bearing": 89.992065,
+      "metersPerSecond": 0,
+      "travelled": 2465.468361,
+      "isAtEnd": true
+    }
+  },
+  {
+    "name": "paused stays where it was",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": true,
+    "travelled": 1200,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:08:20.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.401301043,
+      "bearing": 89.992065,
+      "metersPerSecond": 0,
+      "travelled": 1200,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "paused on a loop",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "loop",
+    "isPaused": true,
+    "travelled": 3000,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:08:20.000Z",
+    "length": 4217.284904,
+    "position": {
+      "latitude": 52.506948701,
+      "longitude": 13.413897402,
+      "bearing": 230.607114,
+      "metersPerSecond": 0,
+      "travelled": 3000.0,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "a loop goes back to the first point",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "loop",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:04:40.000Z",
+    "length": 4217.284904,
+    "position": {
+      "latitude": 52.508090373,
+      "longitude": 13.416180746,
+      "bearing": 230.607114,
+      "metersPerSecond": 10,
+      "travelled": 2800.0,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "a loop in its third round",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "loop",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:16:40.000Z",
+    "length": 4217.284904,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.406700754,
+      "bearing": 89.992065,
+      "metersPerSecond": 10,
+      "travelled": 1565.430192,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "back and forth on the way back",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "back-and-forth",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:05:00.000Z",
+    "length": 4930.936722,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.412101593,
+      "bearing": 270.007935,
+      "metersPerSecond": 10,
+      "travelled": 3000.0,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "back and forth in its second round",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "back-and-forth",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:09:20.000Z",
+    "length": 4930.936722,
+    "position": {
+      "latitude": 52.506017022,
+      "longitude": 13.4,
+      "bearing": 0.0,
+      "metersPerSecond": 10,
+      "travelled": 669.063278,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "the same point twice",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:02:30.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.51,
+      "longitude": 13.405733937,
+      "bearing": 89.992065,
+      "metersPerSecond": 10,
+      "travelled": 1500,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "only the same point",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "back-and-forth",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:01:00.000Z",
+    "length": 0,
+    "position": {
+      "latitude": 52.5,
+      "longitude": 13.4,
+      "bearing": 0,
+      "metersPerSecond": 0,
+      "travelled": 0,
+      "isAtEnd": true
+    }
+  },
+  {
+    "name": "to the south and west",
+    "points": [
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      },
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      }
+    ],
+    "metersPerSecond": 20,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:00:30.000Z",
+    "length": 1751.816543,
+    "position": {
+      "latitude": 52.506574984,
+      "longitude": 13.413149968,
+      "bearing": 230.607114,
+      "metersPerSecond": 20,
+      "travelled": 600,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "over the date line to the east",
+    "points": [
+      {
+        "latitude": -17,
+        "longitude": 179.9
+      },
+      {
+        "latitude": -17,
+        "longitude": -179.9
+      }
+    ],
+    "metersPerSecond": 100,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:02:30.000Z",
+    "length": 21267.27589,
+    "position": {
+      "latitude": -17.0,
+      "longitude": -179.95893821,
+      "bearing": 90.029237,
+      "metersPerSecond": 100,
+      "travelled": 15000,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "over the date line to the west",
+    "points": [
+      {
+        "latitude": -17,
+        "longitude": -179.9
+      },
+      {
+        "latitude": -17,
+        "longitude": 179.9
+      }
+    ],
+    "metersPerSecond": 100,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T15:02:30.000Z",
+    "length": 21267.27589,
+    "position": {
+      "latitude": -17.0,
+      "longitude": 179.95893821,
+      "bearing": 269.970763,
+      "metersPerSecond": 100,
+      "travelled": 15000,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "a clock that is behind",
+    "points": [
+      {
+        "latitude": 52.5,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.4
+      },
+      {
+        "latitude": 52.51,
+        "longitude": 13.42
+      }
+    ],
+    "metersPerSecond": 10,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 100,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T14:59:55.000Z",
+    "length": 2465.468361,
+    "position": {
+      "latitude": 52.50089932,
+      "longitude": 13.4,
+      "bearing": 0.0,
+      "metersPerSecond": 10,
+      "travelled": 100,
+      "isAtEnd": false
+    }
+  },
+  {
+    "name": "as fast as it can be",
+    "points": [
+      {
+        "latitude": 0,
+        "longitude": 0
+      },
+      {
+        "latitude": 0,
+        "longitude": 10
+      }
+    ],
+    "metersPerSecond": 300,
+    "repeat": "once",
+    "isPaused": false,
+    "travelled": 0,
+    "since": "2026-01-02T15:00:00.000Z",
+    "now": "2026-01-02T16:00:00.000Z",
+    "length": 1111950.802335,
+    "position": {
+      "latitude": 0.0,
+      "longitude": 9.712659928,
+      "bearing": 90.0,
+      "metersPerSecond": 300,
+      "travelled": 1080000,
+      "isAtEnd": false
+    }
+  }
+]

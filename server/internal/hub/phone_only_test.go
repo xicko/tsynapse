@@ -28,7 +28,7 @@ var openToComputers = map[string][]string{
 		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-consent", "end-tmux-session", "forbid-test-phone",
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "lock-device-app", "merge-agent-project-pull-request-by-hand", "pause-all-agents",
 		"remove-agent-approval-rule", "remove-agent-goal", "remove-agent-worktree", "remove-explorer-server", "remove-folder", "remove-node", "remove-notifications",
-		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-explorer-job", "stop-job-run", "stop-ringing",
+		"repair-agent-project-pull-request-by-hand", "stop-agent-loop", "stop-agent-session", "stop-all-agents", "stop-explorer-job", "stop-job-run", "stop-mock-location", "stop-ringing",
 		"stop-running-program", "stop-simulated-phone", "take-back-agent-answer", "take-back-agent-message", "take-back-test-phone", "take-device-access", "unpin-clip",
 		"withdraw-file-offer", "withdraw-node",
 	},
@@ -48,7 +48,8 @@ var openToComputers = map[string][]string{
 	"a phone allowed ADB on the computer that reaches the phone": {
 		"act-on-device-app", "check-adb-cables", "connect-adb", "open-screen", "pair-adb", "prove-adb-cable", "send-device-input", "unlock-device",
 	},
-	"it only looks at a place for a synced folder":       {"check-folder"},
+	"the phone chose tsynapse as its mock location app, and shows it with a button that stops it": {"change-mock-location", "start-mock-location"},
+	"it only looks something up":                         {"check-folder", "find-map-route"},
 	"the only phone may be the one that lost its access": {"give-device-access"},
 	"it sends or shows something": {
 		"answer-notification", "ask-wireless-debugging", "broadcast", "change-device-power", "create-note", "export-agent-session", "mirror-notification", "mirror-notifications",
@@ -60,7 +61,7 @@ var openToComputers = map[string][]string{
 		"answer-device-app-lock", "append-upload", "change-agent-artifact", "change-agent-session", "change-agent-todo", "change-terminal", "check-agent-accounts",
 		"choose-notification-summary-app", "create-backup", "create-notification-rule", "create-tag", "create-upload", "give-app-to-all", "introduce-upload", "keep-notification-kind",
 		"leave-off", "note-received", "put-activity", "put-bark", "put-file-thumbnail", "put-push-token", "report-adb-port", "report-app-run",
-		"report-battery", "report-delivery", "report-facts", "report-neighbours", "report-phone-state", "review-agent-artifacts", "see-agent-session",
+		"report-battery", "report-delivery", "report-facts", "report-mock-location", "report-neighbours", "report-phone-state", "review-agent-artifacts", "see-agent-session",
 		"settle-notification-answer", "settle-problem", "take-notification-answers", "update-backup-settings", "update-bark", "update-place",
 		"update-presence", "update-problem-kind", "update-security-kind", "update-tag",
 	},

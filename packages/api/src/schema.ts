@@ -2842,6 +2842,52 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the mock location of an Android phone */
+    readonly get: operations['get-mock-location'];
+    /**
+     * Start or replace the mock location of an Android phone
+     * @description The phone needs tsynapse as its mock location app. When it is not and a computer reaches the phone over ADB, the hub allows it.
+     */
+    readonly put: operations['start-mock-location'];
+    readonly post?: never;
+    /** Stop the mock location of an Android phone */
+    readonly delete: operations['stop-mock-location'];
+    readonly options?: never;
+    readonly head?: never;
+    /**
+     * Change the speed, pause, continue, or change how long it lasts
+     * @description The phone continues from where it is.
+     */
+    readonly patch: operations['change-mock-location'];
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/mock-location/report': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Say what the phone does with its mock location
+     * @description Only the phone itself. The answer is the state that counts now. A report about an earlier revision changes nothing, except that a stop on the phone also stops later changes of the same start.
+     */
+    readonly post: operations['report-mock-location'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/neighbours': {
     readonly parameters: {
       readonly query?: never;
@@ -4244,6 +4290,46 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/map/places': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Find a place by its name
+     * @description The hub asks Nominatim, at most once a second. An app asks when a person submits the words, never while they type.
+     */
+    readonly get: operations['find-map-places'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/map/route': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Find a route that follows roads
+     * @description The hub asks the servers of FOSSGIS, at most once a second. They see the points and the address of the hub, so an app asks only when a person wants to follow roads.
+     */
+    readonly post: operations['find-map-route'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/me': {
     readonly parameters: {
       readonly query?: never;
@@ -4270,6 +4356,23 @@ export interface paths {
     };
     /** List the computers that show messages, so that a page can be opened there */
     readonly get: operations['list-message-computers'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/mock-locations': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the phones that have a mock location now */
+    readonly get: operations['list-mock-locations'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -8397,6 +8500,16 @@ export interface components {
       readonly model?: string;
       readonly target: string;
     };
+    readonly ChangeInputBody: {
+      readonly isPaused?: boolean;
+      /** Format: double */
+      readonly metersPerSecond?: number;
+      /**
+       * Format: int64
+       * @description How long it lasts from now
+       */
+      readonly minutes?: number;
+    };
     readonly ChangeLookoutInputBody: {
       /** @description Absent lets the hub find a computer that is always on */
       readonly chosenId?: string;
@@ -9784,6 +9897,12 @@ export interface components {
        */
       readonly sizeBytes?: number;
     };
+    readonly GeoPoint: {
+      /** Format: double */
+      readonly latitude: number;
+      /** Format: double */
+      readonly longitude: number;
+    };
     readonly GitHubChangesInputBody: {
       /** @description Only a device that may trust computers can turn this on, usually a phone */
       readonly allowed: boolean;
@@ -10248,6 +10367,36 @@ export interface components {
       /** @description Begin a Git repository in the new folder */
       readonly repository?: boolean;
     };
+    readonly MapCredit: {
+      readonly text: string;
+      /** Format: uri */
+      readonly url: string;
+    };
+    readonly MapPlace: {
+      /** Format: double */
+      readonly latitude: number;
+      /** Format: double */
+      readonly longitude: number;
+      /** @description The full name with its street, town and country */
+      readonly name: string;
+    };
+    readonly MapPlaceList: {
+      /** @description Whom to name beside the places */
+      readonly credit: readonly components['schemas']['MapCredit'][];
+      /** @description At most 5, the best one first */
+      readonly items: readonly components['schemas']['MapPlace'][];
+    };
+    readonly MapRoute: {
+      /** @description Whom to name beside the route */
+      readonly credit: readonly components['schemas']['MapCredit'][];
+      /**
+       * Format: double
+       * @description The length of the route
+       */
+      readonly meters: number;
+      /** @description At most 2000 points that follow roads */
+      readonly points: readonly components['schemas']['GeoPoint'][];
+    };
     readonly Me: {
       readonly deviceId: string;
       readonly deviceName: string;
@@ -10422,6 +10571,75 @@ export interface components {
       readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
       /** @description Why this computer cannot do it */
       readonly reason: string;
+    };
+    readonly MockLocation: {
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description It ends by itself then, also when the phone does not reach the hub
+       */
+      readonly endsAt: string;
+      readonly isPaused: boolean;
+      /** Format: double */
+      readonly metersPerSecond: number;
+      /**
+       * Format: date-time
+       * @description The clock of the hub. The position belongs to this clock, so a client takes the difference to its own clock into account
+       */
+      readonly now: string;
+      /**
+       * Format: int64
+       * @description The last revision that the phone answered. While it is smaller than revision, the phone may still do what an earlier one said
+       */
+      readonly phoneRevision: number;
+      /** @description The route. One point means that the phone stays there. Empty when stopped, because the hub forgets it */
+      readonly points: readonly components['schemas']['GeoPoint'][];
+      /**
+       * @description Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin
+       * @enum {string}
+       */
+      readonly problem?: 'not-allowed' | 'location-off' | 'no-answer' | 'other';
+      /**
+       * @description once: the phone stays at the last point until the end. loop: it goes from the last point straight to the first one
+       * @enum {string}
+       */
+      readonly repeat: 'once' | 'loop' | 'back-and-forth';
+      /**
+       * Format: int64
+       * @description Grows with each change. 0 when this phone never had a mock location
+       */
+      readonly revision: number;
+      /**
+       * Format: date-time
+       * @description The time to which travelled belongs. When stopped, the time at which it stopped
+       */
+      readonly since: string;
+      /** @description Missing when this phone never had a mock location */
+      readonly startedBy?: components['schemas']['Starter'];
+      /**
+       * @description asked: the phone has not answered yet. A mock location that is over is stopped
+       * @enum {string}
+       */
+      readonly state: 'stopped' | 'asked' | 'running' | 'failed';
+      /**
+       * Format: double
+       * @description Meters along the route at the time since. With loop and back-and-forth it counts from the last time that the phone was at the first point and went forward
+       */
+      readonly travelled: number;
+    };
+    readonly MockLocationList: {
+      readonly items: readonly components['schemas']['MockLocationNote'][];
+    };
+    readonly MockLocationNote: {
+      readonly deviceId: string;
+      /** Format: date-time */
+      readonly endsAt: string;
+      readonly isPaused: boolean;
+      /** @enum {string} */
+      readonly problem?: 'not-allowed' | 'location-off' | 'no-answer' | 'other';
+      readonly startedBy: components['schemas']['Starter'];
+      /** @enum {string} */
+      readonly state: 'asked' | 'running' | 'failed';
     };
     readonly NetworkCard: {
       /** Format: date-time */
@@ -11460,6 +11678,20 @@ export interface components {
       /** @description Why the device could not take the file, if it could not. It is shown to the owner. Without it the device has the file */
       readonly problem?: string;
     };
+    readonly ReportInputBody: {
+      /**
+       * @description With failed
+       * @enum {string}
+       */
+      readonly problem?: 'not-allowed' | 'location-off' | 'other';
+      /**
+       * Format: int64
+       * @description The revision that the phone has read
+       */
+      readonly revision: number;
+      /** @enum {string} */
+      readonly state: 'running' | 'stopped' | 'failed';
+    };
     readonly ReportNeighboursInputBody: {
       readonly items: readonly components['schemas']['FoundCard'][];
     };
@@ -11515,6 +11747,12 @@ export interface components {
     readonly RingDeviceInputBody: {
       /** @description Let the light of the camera blink and make no sound */
       readonly silently?: boolean;
+    };
+    readonly RouteInputBody: {
+      /** @enum {string} */
+      readonly by: 'foot' | 'bike' | 'car';
+      /** @description The places that the route leads through, in this order */
+      readonly points: readonly components['schemas']['GeoPoint'][];
     };
     readonly Rule: {
       /** @description Done in this order. When one fails, the others still run */
@@ -12005,6 +12243,36 @@ export interface components {
       /** @description One session starts for each target */
       readonly targets: readonly components['schemas']['AgentTarget'][] | null;
       readonly title?: string;
+    };
+    readonly StartInputBody: {
+      /**
+       * Format: double
+       * @default 1.4
+       */
+      readonly metersPerSecond: number;
+      /**
+       * Format: int64
+       * @description How long it lasts from now
+       * @default 60
+       */
+      readonly minutes: number;
+      readonly points: readonly components['schemas']['GeoPoint'][];
+      /**
+       * @default once
+       * @enum {string}
+       */
+      readonly repeat: 'once' | 'loop' | 'back-and-forth';
+    };
+    readonly Starter: {
+      /** @enum {string} */
+      readonly kind: 'device' | 'agent';
+      /** @description The name of the device, or the title of the session of the agent */
+      readonly name: string;
+      /**
+       * Format: uuid
+       * @description For an agent
+       */
+      readonly sessionId?: string;
     };
     readonly Statement: {
       /** @description The same in words that the phone shows */
@@ -12962,6 +13230,7 @@ export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSet
 export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
 export type ChangeArtifactInputBody = components['schemas']['ChangeArtifactInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
+export type ChangeInputBody = components['schemas']['ChangeInputBody'];
 export type ChangeLookoutInputBody = components['schemas']['ChangeLookoutInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBody'];
@@ -13068,6 +13337,7 @@ export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type FoundFile = components['schemas']['FoundFile'];
+export type GeoPoint = components['schemas']['GeoPoint'];
 export type GitHubChangesInputBody = components['schemas']['GitHubChangesInputBody'];
 export type GiveAppInputBody = components['schemas']['GiveAppInputBody'];
 export type GivenTrust = components['schemas']['GivenTrust'];
@@ -13099,6 +13369,10 @@ export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Lookout = components['schemas']['Lookout'];
 export type LookoutComputer = components['schemas']['LookoutComputer'];
 export type MakeProjectInputBody = components['schemas']['MakeProjectInputBody'];
+export type MapCredit = components['schemas']['MapCredit'];
+export type MapPlace = components['schemas']['MapPlace'];
+export type MapPlaceList = components['schemas']['MapPlaceList'];
+export type MapRoute = components['schemas']['MapRoute'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MemoryVitals = components['schemas']['MemoryVitals'];
@@ -13113,6 +13387,9 @@ export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type MirroredButton = components['schemas']['MirroredButton'];
 export type MissingPower = components['schemas']['MissingPower'];
+export type MockLocation = components['schemas']['MockLocation'];
+export type MockLocationList = components['schemas']['MockLocationList'];
+export type MockLocationNote = components['schemas']['MockLocationNote'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
 export type NewAgentFolder = components['schemas']['NewAgentFolder'];
@@ -13215,12 +13492,14 @@ export type RemovedWorktree = components['schemas']['RemovedWorktree'];
 export type RepairPullRequestInputBody = components['schemas']['RepairPullRequestInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
+export type ReportInputBody = components['schemas']['ReportInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type ReportPhoneStateInputBody = components['schemas']['ReportPhoneStateInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type ReviewArtifactsInputBody = components['schemas']['ReviewArtifactsInputBody'];
 export type RewindInputBody = components['schemas']['RewindInputBody'];
 export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
+export type RouteInputBody = components['schemas']['RouteInputBody'];
 export type Rule = components['schemas']['Rule'];
 export type RuleAction = components['schemas']['RuleAction'];
 export type RuleRun = components['schemas']['RuleRun'];
@@ -13256,6 +13535,8 @@ export type SkipChecksInputBody = components['schemas']['SkipChecksInputBody'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
+export type StartInputBody = components['schemas']['StartInputBody'];
+export type Starter = components['schemas']['Starter'];
 export type Statement = components['schemas']['Statement'];
 export type StoppedAgents = components['schemas']['StoppedAgents'];
 export type SummaryApp = components['schemas']['SummaryApp'];
@@ -19779,6 +20060,173 @@ export interface operations {
       };
     };
   };
+  readonly 'get-mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocation'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'start-mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['StartInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocation'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocation'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocation'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'report-mock-location': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ReportInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocation'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-sought-computers': {
     readonly parameters: {
       readonly query?: never;
@@ -23008,6 +23456,71 @@ export interface operations {
       };
     };
   };
+  readonly 'find-map-places': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The name or the address of a place */
+        readonly words: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MapPlaceList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'find-map-route': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RouteInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MapRoute'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'get-me': {
     readonly parameters: {
       readonly query?: never;
@@ -23053,6 +23566,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['MessageComputerList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-mock-locations': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MockLocationList'];
         };
       };
       /** @description Error */

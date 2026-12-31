@@ -10,6 +10,7 @@ import { fileKeys } from '@/features/files/keys';
 import { folderKeys } from '@/features/folders/keys';
 import { hubStatusKeys } from '@/features/hub-status/keys';
 import { jobKeys } from '@/features/jobs/keys';
+import { mockLocationKeys } from '@/features/mock-location/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
@@ -50,6 +51,9 @@ const everyKey = {
   job: jobKeys.detail('a'),
   otherJob: jobKeys.detail('b'),
   jobRuns: jobKeys.runs('a'),
+  mockLocations: mockLocationKeys.list,
+  mockLocation: mockLocationKeys.one('a'),
+  otherMockLocation: mockLocationKeys.one('b'),
   settings: settingsKeys.current,
   lookout: settingsKeys.lookout,
   handOvers: agentKeys.handOvers,
@@ -167,6 +171,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.todos.updated': ['todos', 'laterTodos', 'projects', 'hiddenProjects', 'project'],
   'agent.artifacts.updated': ['toReview', 'artifacts'],
   'test-phones.updated': ['testPhones'],
+  'mock-location.updated': ['mockLocations', 'mockLocation'],
   'app-trial.updated': ['appTrial'],
   'tags.updated': ['tags'],
   'rules.updated': ['happenings', 'happening', 'happeningRuns'],

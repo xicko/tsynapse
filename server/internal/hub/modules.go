@@ -26,6 +26,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/licenses"
 	"github.com/xicko/tsynapse/server/internal/load"
 	"github.com/xicko/tsynapse/server/internal/lookout"
+	"github.com/xicko/tsynapse/server/internal/maps"
+	"github.com/xicko/tsynapse/server/internal/mocklocations"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
@@ -66,6 +68,8 @@ type modules struct {
 	jobs          *jobs.Service
 	load          *load.Service
 	lookout       *lookout.Service
+	maps          *maps.Service
+	mockLocations *mocklocations.Service
 	nodes         *nodes.Service
 	notes         *notes.Service
 	notifications *notifications.Service
@@ -124,6 +128,8 @@ func (h *Hub) build() *modules {
 	m.adb = adb.New(dependencies)
 	dependencies.Phones = m.adb
 	m.testPhones = testphones.New(dependencies, m.adb, m.agents)
+	m.maps = maps.New(dependencies)
+	m.mockLocations = mocklocations.New(dependencies)
 	m.terminals = terminals.New(dependencies)
 	m.folders = folders.New(dependencies)
 	m.fileRequests = filerequests.New(dependencies)
@@ -225,6 +231,8 @@ func (m *modules) all() []core.Module {
 		m.nodes,
 		m.adb,
 		m.testPhones,
+		m.mockLocations,
+		m.maps,
 		m.notifications,
 		m.notes,
 		m.clipboard,
