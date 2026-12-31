@@ -136,6 +136,17 @@ func TestOnlyAFailedHealthCheckIsLogged(t *testing.T) {
 	}
 }
 
+func TestTheLogNeverSaysWhichPartOfTheMapWasShown(t *testing.T) {
+	for status, want := range map[int]int{http.StatusOK: 0, http.StatusBadGateway: 1} {
+		var logs bytes.Buffer
+		handler := logRequests(slog.New(slog.NewJSONHandler(&logs, nil)))(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { response.WriteHeader(status) }))
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, mapTiles+"planet/14/8800/5374.pbf", nil))
+		if strings.Count(logs.String(), "\n") != want || strings.Contains(logs.String(), "8800") {
+			t.Errorf("a tile with %d is logged as %s", status, logs.String())
+		}
+	}
+}
+
 func TestASlowRequestIsAWarningAndATransferIsNot(t *testing.T) {
 	for name, test := range map[string]struct {
 		took  time.Duration

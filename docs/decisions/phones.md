@@ -40,6 +40,16 @@ What would open a phone to others, or take it out of the hands of its owner, whe
 | Tailscale is brought back with its own command, not with "Always-on VPN" of Android | That would bring it back after **Disconnect**, and take the place of another VPN |
 | A Tailscale from a module is started only when there is exactly one such module that is not turned off. A daemon without an address is left alone | Somebody turned it off or logged out, and a start would work against that |
 
+## Mock locations
+
+| Decision | Why |
+| --- | --- |
+| Nobody reports the position. The hub keeps how far the phone was at one moment, and everybody calculates the rest | A report each second costs battery, and would be a history of places |
+| It always has an end, and the phone keeps it without a connection | A forgotten mock location leaves navigation, weather and alarms at the wrong place |
+| The map comes through the hub, not straight from its servers | Otherwise they would see the address of every phone and browser. The content policy of the web app stays closed |
+| The hub thins out a long route with 40 lines of its own | `orb` (0.15.0) does it too, and brings the driver of MongoDB and Protocol Buffers along |
+| An agent asks for each mock location, also with `allow` | The owner allowed waking and files. A wrong place reaches all apps of the phone |
+
 ## The screen, and agents on a phone
 
 | Decision | Why |

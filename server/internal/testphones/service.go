@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -42,6 +43,7 @@ type Service struct {
 	givers       core.Givers
 	grips        *grips
 	bell         *bell
+	ended        func(ctx context.Context, sessionID uuid.UUID, deviceID string)
 	pace         pace
 }
 
@@ -59,6 +61,21 @@ func New(dependencies core.Dependencies, hands core.PhoneHands, users core.Phone
 
 func (s *Service) UseGivers(givers core.Givers) {
 	s.givers = givers
+}
+
+func (s *Service) TellEnded(note func(ctx context.Context, sessionID uuid.UUID, deviceID string)) {
+	s.ended = note
+}
+
+func (s *Service) Holds(ctx context.Context, sessionID uuid.UUID, deviceID string) (bool, error) {
+	use, err := s.queries.FindUseOfSession(ctx, sessionID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("find the phone of a session: %w", err)
+	}
+	return use.DeviceID == deviceID && !use.IsSimulated, nil
 }
 
 func (s *Service) Run(ctx context.Context) error {

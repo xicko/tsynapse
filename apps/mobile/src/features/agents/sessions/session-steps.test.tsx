@@ -79,6 +79,7 @@ describe('what an agent did', () => {
       ['send_file', 'out/report.pdf', 'Sent out/report.pdf'],
       ['read_notifications', 'attic', 'Read notifications of attic'],
       ['run_command', 'make test', 'Ran on another computer: make test'],
+      ['mock_location', 'pocket', 'Set a mock location on pocket'],
       ['propose_rule', '', 'Suggested a rule'],
     ] as const;
     await show(
@@ -88,7 +89,7 @@ describe('what an agent did', () => {
         tool: index % 2 === 0 ? `mcp__tsynapse__${name}` : `tsynapse.${name}`,
       })),
     );
-    fireEvent.press(row(/^Used 10 other tools/));
+    fireEvent.press(row(/^Used 11 other tools/));
     for (const [, , title] of steps) expect(row(new RegExp(title))).toBeOnTheScreen();
   });
 

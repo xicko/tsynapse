@@ -28,7 +28,7 @@ func TestTheDevicesAreOffered(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	for _, provider := range []string{"claude", "codex"} {
-		b.waitForText(b.startWithDevices(provider, policyAsk, "crew"), "You can see list_devices propose_rule run_command send_file wake_device")
+		b.waitForText(b.startWithDevices(provider, policyAsk, "crew"), "You can see change_mock_location list_devices mock_location propose_rule run_command send_file wake_device")
 		b.waitForText(b.startWithDevices(provider, policyReadOnly, "crew"), "no tools")
 	}
 }

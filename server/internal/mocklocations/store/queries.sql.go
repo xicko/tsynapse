@@ -81,58 +81,6 @@ func (q *Queries) ListMockLocations(ctx context.Context) ([]MockLocation, error)
 	return items, nil
 }
 
-const listMockLocationsOfSession = `-- name: ListMockLocationsOfSession :many
-SELECT device_id FROM mock_locations WHERE session_id = $1 AND state <> 'stopped' ORDER BY device_id
-`
-
-func (q *Queries) ListMockLocationsOfSession(ctx context.Context, sessionID *uuid.UUID) ([]string, error) {
-	rows, err := q.db.Query(ctx, listMockLocationsOfSession, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var device_id string
-		if err := rows.Scan(&device_id); err != nil {
-			return nil, err
-		}
-		items = append(items, device_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const lockMockLocation = `-- name: LockMockLocation :one
-SELECT device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled, since, asked_at, ends_at, starter_name, session_id FROM mock_locations WHERE device_id = $1 FOR UPDATE
-`
-
-func (q *Queries) LockMockLocation(ctx context.Context, deviceID string) (MockLocation, error) {
-	row := q.db.QueryRow(ctx, lockMockLocation, deviceID)
-	var i MockLocation
-	err := row.Scan(
-		&i.DeviceID,
-		&i.Revision,
-		&i.FirstRevision,
-		&i.PhoneRevision,
-		&i.State,
-		&i.Problem,
-		&i.Points,
-		&i.MetersPerSecond,
-		&i.Repeat,
-		&i.IsPaused,
-		&i.Travelled,
-		&i.Since,
-		&i.AskedAt,
-		&i.EndsAt,
-		&i.StarterName,
-		&i.SessionID,
-	)
-	return i, err
-}
-
 const saveMockLocation = `-- name: SaveMockLocation :exec
 INSERT INTO mock_locations (
     device_id, revision, first_revision, phone_revision, state, problem, points, meters_per_second, repeat, is_paused, travelled,

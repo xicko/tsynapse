@@ -10606,7 +10606,7 @@ export interface components {
       readonly repeat: 'once' | 'loop' | 'back-and-forth';
       /**
        * Format: int64
-       * @description Grows with each change. 0 when this phone never had a mock location
+       * @description Grows with each change of what the phone has to do. 0 when this phone never had a mock location
        */
       readonly revision: number;
       /**

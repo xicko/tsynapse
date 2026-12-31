@@ -1,0 +1,2 @@
+#!/bin/sh
+[ "$*" = "set com.xicko.tsynapse android:mock_location allow" ] || echo "Error: Unknown operation"

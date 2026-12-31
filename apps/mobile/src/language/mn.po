@@ -5128,6 +5128,10 @@ msgstr "{time} өөрчлөгдсөн"
 msgid "Changed a file"
 msgstr "Файл өөрчилсөн"
 
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Changed a mock location"
+msgstr "Хуурамч байршлыг өөрчилсөн"
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "Changed again afterwards"
 msgstr "Дараа нь дахин өөрчлөгдсөн"
@@ -5135,6 +5139,10 @@ msgstr "Дараа нь дахин өөрчлөгдсөн"
 #: apps/mobile/src/features/agents/changes/range-text.ts
 msgid "Changed nothing · {time}"
 msgstr "Юу ч өөрчлөөгүй · {time}"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Changed the mock location of {device}"
+msgstr "{device}-ийн хуурамч байршлыг өөрчилсөн"
 
 #: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/beside/agent-beside.tsx
@@ -5189,6 +5197,14 @@ msgstr "{file} өөрчилж байна"
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Changing a file"
 msgstr "Файл өөрчилж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Changing a mock location"
+msgstr "Хуурамч байршлыг өөрчилж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Changing the mock location of {device}"
+msgstr "{device}-ийн хуурамч байршлыг өөрчилж байна"
 
 #: apps/mobile/src/features/devices/characters/character-sheet.tsx
 #: apps/mobile/src/features/devices/device-settings.tsx
@@ -17362,6 +17378,14 @@ msgstr "Үйлчилгээ"
 msgid "Session"
 msgstr "Session"
 
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Set a mock location"
+msgstr "Хуурамч байршил тогтоосон"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Set a mock location on {device}"
+msgstr "{device} дээр хуурамч байршил тогтоосон"
+
 #: apps/mobile/src/features/devices/adb-port-sheet.tsx
 msgid "Set ADB port"
 msgstr "ADB порт тохируулах"
@@ -17395,6 +17419,14 @@ msgstr "Өөр компьютер шиг болгох"
 #: apps/mobile/src/app/(hub)/_layout.tsx
 msgid "Set up this phone"
 msgstr "Энэ утсыг тохируулах"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Setting a mock location"
+msgstr "Хуурамч байршил тогтоож байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Setting a mock location on {device}"
+msgstr "{device} дээр хуурамч байршил тогтоож байна"
 
 #: apps/mobile/src/features/agents/start/standing-policy.ts
 #: apps/mobile/src/features/devices/left-by-agents/left-by-agents-screen.tsx
@@ -18068,6 +18100,14 @@ msgid "Started to change a file"
 msgstr "Файл өөрчилж эхэлсэн"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Started to change a mock location"
+msgstr "Хуурамч байршлыг өөрчилж эхэлсэн"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Started to change the mock location of {device}"
+msgstr "{device}-ийн хуурамч байршлыг өөрчилж эхэлсэн"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Started to leave for you: {entry}"
 msgstr "Танд үлдээж эхэлсэн: {entry}"
 
@@ -18170,6 +18210,14 @@ msgstr "{file} илгээж эхэлсэн"
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Started to send a file"
 msgstr "Файл илгээж эхэлсэн"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Started to set a mock location"
+msgstr "Хуурамч байршил тогтоож эхэлсэн"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Started to set a mock location on {device}"
+msgstr "{device} дээр хуурамч байршил тогтоож эхэлсэн"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Started to start a worker"
@@ -21643,6 +21691,14 @@ msgid "Tried to change a file"
 msgstr "Файл өөрчлөхийг оролдсон"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Tried to change a mock location"
+msgstr "Хуурамч байршлыг өөрчлөх гэж оролдсон"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Tried to change the mock location of {device}"
+msgstr "{device}-ийн хуурамч байршлыг өөрчлөх гэж оролдсон"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Tried to leave for you: {entry}"
 msgstr "Танд үлдээхийг оролдсон: {entry}"
 
@@ -21745,6 +21801,14 @@ msgstr "{file} илгээхийг оролдсон"
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Tried to send a file"
 msgstr "Файл илгээхийг оролдсон"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Tried to set a mock location"
+msgstr "Хуурамч байршил тогтоох гэж оролдсон"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Tried to set a mock location on {device}"
+msgstr "{device} дээр хуурамч байршил тогтоох гэж оролдсон"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Tried to start a worker"
@@ -23208,6 +23272,14 @@ msgid "Wants to change a file"
 msgstr "Файл өөрчлөхийг хүсэж байна"
 
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Wants to change a mock location"
+msgstr "Хуурамч байршлыг өөрчлөх гэж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Wants to change the mock location of {device}"
+msgstr "{device}-ийн хуурамч байршлыг өөрчлөх гэж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Wants to leave for you: {entry}"
 msgstr "Танд үлдээхийг хүсэж байна: {entry}"
 
@@ -23310,6 +23382,14 @@ msgstr "{file} илгээхийг хүсэж байна"
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Wants to send a file"
 msgstr "Файл илгээхийг хүсэж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Wants to set a mock location"
+msgstr "Хуурамч байршил тогтоох гэж байна"
+
+#: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
+msgid "Wants to set a mock location on {device}"
+msgstr "{device} дээр хуурамч байршил тогтоох гэж байна"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Wants to start a helper"

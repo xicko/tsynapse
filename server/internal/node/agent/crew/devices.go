@@ -12,6 +12,7 @@ const deviceWords = "You can see the devices of the owner with list_devices and 
 	"With send_file you put a file or a folder on one, for example a report or an app that you built and the owner wants there. " +
 	"With run_command you run one command on another computer, for example a build that needs its system. The owner is asked for each one. " +
 	"With propose_rule you suggest what the hub does by itself from then on, for example wake a computer when the phone comes home. Do it when the owner asks for that. " +
+	"With mock_location an Android phone tells its apps another place or a way that you name, for example to test an app. " +
 	"The owner may be asked first, and can take a long time to answer. When the owner says no, do not ask again. " +
 	"Use a device only when your task needs it."
 
@@ -24,4 +25,7 @@ var deviceTools = []tool{
 		"Run what belongs on your own computer yourself. For a task of its own on another computer, a manager starts a worker instead."),
 	acting[nodelink.DeviceRuleAsk](nodelink.DeviceRule, "Suggest a rule", "Suggests a rule: when this happens, do that. The owner reads it as one sentence and turns it on with a yes. "+
 		"When something in it does not exist, you are told what there is. Something that a rule cannot do needs a job or a task of your own."),
+	acting[nodelink.DeviceMockAsk](nodelink.DeviceMock, "Set a mock location", "Gives an Android phone of the owner a mock location, or a way along which it moves, and waits up to 2 minutes until the phone does it. All apps of the phone see that place instead of the real one. "+
+		"The owner is not asked for a phone that you hold for tests. It ends by itself after its time, when you give the phone back and when this session ends."),
+	acting[nodelink.DeviceMockChangeAsk](nodelink.DeviceMockChange, "Change a mock location", "Changes the speed of the mock location that you started on a phone, pauses it, resumes it or stops it."),
 }

@@ -117,6 +117,35 @@ const crewSentences: Readonly<Record<string, Sentences>> = {
         ? t`Tried to run on another computer: ${command}`
         : t`Tried to run a command on another computer`,
   },
+  mock_location: {
+    running: (device) =>
+      device ? t`Setting a mock location on ${device}` : t`Setting a mock location`,
+    done: (device) => (device ? t`Set a mock location on ${device}` : t`Set a mock location`),
+    waiting: (device) =>
+      device ? t`Wants to set a mock location on ${device}` : t`Wants to set a mock location`,
+    unknown: (device) =>
+      device ? t`Started to set a mock location on ${device}` : t`Started to set a mock location`,
+    failed: (device) =>
+      device ? t`Tried to set a mock location on ${device}` : t`Tried to set a mock location`,
+  },
+  change_mock_location: {
+    running: (device) =>
+      device ? t`Changing the mock location of ${device}` : t`Changing a mock location`,
+    done: (device) =>
+      device ? t`Changed the mock location of ${device}` : t`Changed a mock location`,
+    waiting: (device) =>
+      device
+        ? t`Wants to change the mock location of ${device}`
+        : t`Wants to change a mock location`,
+    unknown: (device) =>
+      device
+        ? t`Started to change the mock location of ${device}`
+        : t`Started to change a mock location`,
+    failed: (device) =>
+      device
+        ? t`Tried to change the mock location of ${device}`
+        : t`Tried to change a mock location`,
+  },
   propose_rule: {
     running: (rule) => (rule ? t`Suggesting a rule about ${rule}` : t`Suggesting a rule`),
     done: (rule) => (rule ? t`Suggested a rule about ${rule}` : t`Suggested a rule`),

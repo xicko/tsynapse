@@ -29,6 +29,10 @@ type TestPhones interface {
 	Use(ctx context.Context, asked PhoneAsk) (PhoneAnswer, error)
 }
 
+type HeldPhones interface {
+	Holds(ctx context.Context, sessionID uuid.UUID, deviceID string) (bool, error)
+}
+
 type PhoneTouch struct {
 	Kind         string
 	Key          string

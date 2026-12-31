@@ -1,0 +1,300 @@
+package mocklocations
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
+)
+
+const (
+	phoneID = "phone"
+	path    = "/devices/" + phoneID + "/mock-location"
+)
+
+var (
+	laptop = identity.Caller{Login: "me@example.com", DeviceID: "laptop", DeviceName: "laptop.example.ts.net"}
+	itself = identity.Caller{Login: "me@example.com", DeviceID: phoneID, DeviceName: "phone.example.ts.net"}
+	agent  = uuid.MustParse("0190a000-0000-7000-8000-000000000001")
+	route  = []core.GeoPoint{{Latitude: 52.5, Longitude: 13.4}, {Latitude: 52.51, Longitude: 13.4}, {Latitude: 52.51, Longitude: 13.42}}
+)
+
+type bench struct {
+	t       *testing.T
+	service *Service
+	fixture *coretest.Fixture
+	desk    humatest.TestAPI
+	phone   humatest.TestAPI
+
+	mutex    sync.Mutex
+	now      time.Time
+	hasApp   bool
+	isActive bool
+	refusal  error
+	allowed  int
+}
+
+func (b *bench) ReachesApp(context.Context, string) (bool, error) { return b.hasApp, nil }
+
+func (b *bench) AllowMockLocation(context.Context, string) error {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	b.allowed++
+	return b.refusal
+}
+
+type users struct {
+	core.PhoneUsers
+	bench *bench
+}
+
+func (u users) PhoneUser(_ context.Context, sessionID uuid.UUID) (core.PhoneUser, error) {
+	return core.PhoneUser{SessionID: sessionID, Title: "Try the map", IsActive: u.bench.isActive}, nil
+}
+
+func newBench(t *testing.T) *bench {
+	t.Helper()
+	pool := databasetest.New(t)
+	b := &bench{t: t, fixture: coretest.New(pool), now: time.Date(2026, 1, 2, 15, 0, 0, 0, time.UTC), hasApp: true, isActive: true}
+	for _, id := range []string{phoneID, laptop.DeviceID} {
+		if _, err := pool.Exec(t.Context(), "INSERT INTO devices (id, name, hostname, os, addresses, online) VALUES ($1, $1 || '.example.ts.net', $1, 'android', '{}', true)", id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.fixture.Devices.Items = []core.Device{{ID: phoneID, Name: "phone.example.ts.net", OS: "android"}, {ID: "laptop", Name: "laptop.example.ts.net", OS: "linux"}}
+	b.fixture.Dependencies.Now = func() time.Time { return b.now }
+	b.service = New(b.fixture.Dependencies, b, b, users{bench: b})
+	b.desk, b.phone = coretest.Serve(t, b.service, laptop), coretest.Serve(t, b.service, itself)
+	return b
+}
+
+func (b *bench) start() MockLocation {
+	b.t.Helper()
+	return b.wants(b.desk.Put(path, map[string]any{"points": route, "metersPerSecond": 10}))
+}
+
+type answer interface {
+	Result() *http.Response
+}
+
+func (b *bench) wants(response answer) MockLocation {
+	b.t.Helper()
+	result := response.Result()
+	coretest.WantStatus(b.t, result.StatusCode, http.StatusOK)
+	return b.state()
+}
+
+func (b *bench) state() MockLocation {
+	b.t.Helper()
+	read := b.desk.Get(path)
+	coretest.WantStatus(b.t, read.Code, http.StatusOK)
+	return coretest.Decode[MockLocation](b.t, read.Body.Bytes())
+}
+
+func (b *bench) reports(revision int64, state, problem string) MockLocation {
+	b.t.Helper()
+	body := map[string]any{"revision": revision, "state": state}
+	if problem != "" {
+		body["problem"] = problem
+	}
+	return b.wants(b.phone.Post(path+"/report", body))
+}
+
+func (b *bench) settle() MockLocation {
+	b.t.Helper()
+	if _, err := b.service.settle(b.t.Context()); err != nil {
+		b.t.Fatal(err)
+	}
+	return b.state()
+}
+
+func (b *bench) nudges() int { return len(b.fixture.Push.Nudged(core.NudgeMockLocation)) }
+
+func wantState(t *testing.T, got MockLocation, state, problem string) {
+	t.Helper()
+	if got.State != state || got.Problem != problem {
+		t.Fatalf("it is %s %s, want %s %s", got.State, got.Problem, state, problem)
+	}
+}
+
+func TestAPhoneNeverJumpsWhenSomethingChanges(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if none := b.state(); none.State != stateStopped || none.Revision != 0 || none.StartedBy != nil {
+		t.Fatalf("a phone without one has %+v", none)
+	}
+	started := b.start()
+	wantState(t, started, stateAsked, "")
+	if started.StartedBy.Name != "laptop" || !started.EndsAt.Equal(b.now.Add(time.Hour)) || b.nudges() != 1 {
+		t.Fatalf("it starts as %+v after %d nudges", started, b.nudges())
+	}
+	wantState(t, b.reports(started.Revision, stateRunning, ""), stateRunning, "")
+	b.now = b.now.Add(30 * time.Second)
+	faster := b.wants(b.desk.Patch(path, map[string]any{"metersPerSecond": 20}))
+	if faster.State != stateRunning || faster.Travelled != 300 || !faster.Since.Equal(b.now) || faster.Revision <= started.Revision || faster.PhoneRevision != started.Revision || b.nudges() != 2 {
+		t.Fatalf("after a change of the speed it is %+v", faster)
+	}
+	b.now = b.now.Add(10 * time.Second)
+	paused := b.wants(b.desk.Patch(path, map[string]any{"isPaused": true}))
+	b.now = b.now.Add(10 * time.Minute)
+	resumed := b.wants(b.desk.Patch(path, map[string]any{"isPaused": false, "minutes": 5}))
+	if paused.Travelled != 500 || resumed.Travelled != 500 || !resumed.EndsAt.Equal(b.now.Add(5*time.Minute)) {
+		t.Fatalf("a pause goes from %+v to %+v", paused, resumed)
+	}
+}
+
+func TestAPhoneThatDoesNotAnswerHasFailed(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	b.now = b.now.Add(answersWithin - time.Second)
+	wantState(t, b.settle(), stateAsked, "")
+	b.now = b.now.Add(time.Second)
+	wantState(t, b.settle(), stateFailed, problemNoAnswer)
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"isPaused": true}).Code, http.StatusConflict)
+	wantState(t, b.reports(started.Revision, stateRunning, ""), stateRunning, "")
+}
+
+func TestAMockLocationEndsAndItsRouteIsForgotten(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	b.reports(started.Revision, stateRunning, "")
+	b.now = started.EndsAt
+	wantState(t, b.state(), stateStopped, "")
+	b.settle()
+	var points string
+	if err := b.fixture.Dependencies.Database.QueryRow(t.Context(), "SELECT points FROM mock_locations").Scan(&points); err != nil || points != "[]" {
+		t.Fatalf("the hub keeps the route %s, %v", points, err)
+	}
+	if b.nudges() != 1 {
+		t.Error("the phone is woken although it ends by itself")
+	}
+	coretest.WantStatus(t, b.desk.Patch(path, map[string]any{"minutes": 5}).Code, http.StatusConflict)
+}
+
+func TestAStopOnThePhoneCounts(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	first := b.start()
+	b.reports(first.Revision, stateRunning, "")
+	b.wants(b.desk.Patch(path, map[string]any{"metersPerSecond": 20}))
+	stopped := b.reports(first.Revision, stateStopped, "")
+	if stopped.State != stateStopped || stopped.PhoneRevision != stopped.Revision || b.nudges() != 2 {
+		t.Fatalf("after a stop on the phone it is %+v with %d nudges", stopped, b.nudges())
+	}
+	b.start()
+	wantState(t, b.reports(first.Revision, stateStopped, ""), stateAsked, "")
+	wantState(t, b.reports(first.Revision, stateFailed, "location-off"), stateAsked, "")
+	wantState(t, b.wants(b.desk.Delete(path)), stateStopped, "")
+	if b.nudges() != 4 {
+		t.Errorf("the phone was woken %d times", b.nudges())
+	}
+	wantState(t, b.reports(first.Revision, stateRunning, ""), stateStopped, "")
+}
+
+func TestOnlyThePhoneSaysWhatItDoes(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	coretest.WantStatus(t, b.desk.Post(path+"/report", map[string]any{"revision": started.Revision, "state": stateRunning}).Code, http.StatusForbidden)
+	wantState(t, b.state(), stateAsked, "")
+}
+
+func TestOnlyAnAndroidPhoneWithTheAppIsAsked(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	body := map[string]any{"points": route}
+	coretest.WantStatus(t, b.desk.Put("/devices/laptop/mock-location", body).Code, http.StatusConflict)
+	coretest.WantStatus(t, b.desk.Put("/devices/nobody/mock-location", body).Code, http.StatusNotFound)
+	b.hasApp = false
+	coretest.WantStatus(t, b.desk.Put(path, body).Code, http.StatusConflict)
+	if b.nudges() != 0 {
+		t.Error("a phone was woken")
+	}
+}
+
+func TestTheHubAllowsItOnceOverADB(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	wantState(t, b.reports(started.Revision, stateFailed, problemNotAllowed), stateAsked, "")
+	until.True(t, "the phone is asked again", func() bool { return b.state().Revision > started.Revision })
+	again := b.state()
+	if again.State != stateAsked || b.nudges() != 2 {
+		t.Fatalf("it is %+v after %d nudges", again, b.nudges())
+	}
+	wantState(t, b.reports(again.Revision, stateFailed, problemNotAllowed), stateFailed, problemNotAllowed)
+	b.refusal = errors.New("no computer reaches the phone")
+	next := b.start()
+	b.reports(next.Revision, stateFailed, problemNotAllowed)
+	until.Equal(t, "what is wrong", problemNotAllowed, func() string { return b.state().Problem })
+	b.service.allowing.Wait()
+	if b.allowed != 2 {
+		t.Errorf("the hub tried it %d times", b.allowed)
+	}
+}
+
+func TestAMockLocationOfAnAgentEndsWithItsSession(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	begin := func() {
+		t.Helper()
+		id := agent
+		if _, err := b.service.begin(t.Context(), phoneID, wish{points: route, metersPerSecond: 10, repeat: repeatOnce, lasts: time.Hour, starter: "Try the map", sessionID: &id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	begin()
+	if state := b.settle(); state.State != stateAsked || state.StartedBy.Kind != "agent" || state.StartedBy.SessionID != agent.String() {
+		t.Fatalf("an agent starts %+v", state)
+	}
+	b.isActive = false
+	wantState(t, b.settle(), stateStopped, "")
+	if err := b.service.StopForAgent(t.Context(), agent, phoneID); !errors.Is(err, errNoneNow) {
+		t.Errorf("an agent stops what is over: %v", err)
+	}
+	begin()
+	other := uuid.New()
+	if err := b.service.StopForAgent(t.Context(), other, phoneID); !errors.Is(err, errNotYours) {
+		t.Errorf("another agent stops it: %v", err)
+	}
+	if err := b.service.ChangeForAgent(t.Context(), other, phoneID, core.MockLocationChange{IsPaused: new(true)}); !errors.Is(err, errNotYours) {
+		t.Errorf("another agent changes it: %v", err)
+	}
+	b.service.EndOfSession(t.Context(), other, phoneID)
+	wantState(t, b.state(), stateAsked, "")
+	b.service.EndOfSession(t.Context(), agent, phoneID)
+	wantState(t, b.state(), stateStopped, "")
+}
+
+func TestAnAgentLearnsWhetherThePhoneMoves(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.service.dependencies.Now = time.Now
+	type told struct {
+		started core.StartedMockLocation
+		err     error
+	}
+	ended := make(chan told, 1)
+	go func() {
+		started, err := b.service.StartForAgent(t.Context(), phoneID, core.MockLocationWish{SessionID: agent, Points: route, MetersPerSecond: 10, Repeat: repeatOnce, Lasts: 15 * time.Minute})
+		ended <- told{started, err}
+	}()
+	until.True(t, "the phone is asked", func() bool { return b.state().State == stateAsked })
+	b.reports(b.state().Revision, stateFailed, "location-off")
+	if got := until.Received(t, ended); got.err != nil || got.started.Problem != "location-off" {
+		t.Errorf("the agent learns %+v", got)
+	}
+}

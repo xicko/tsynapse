@@ -12177,7 +12177,7 @@
             "type": "string"
           },
           "revision": {
-            "description": "Grows with each change. 0 when this phone never had a mock location",
+            "description": "Grows with each change of what the phone has to do. 0 when this phone never had a mock location",
             "format": "int64",
             "minimum": 0,
             "type": "integer"

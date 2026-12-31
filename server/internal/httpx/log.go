@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -21,6 +22,7 @@ const (
 	longestAppName  = 60
 	livenessPath    = "/livez"
 	readinessPath   = "/readyz"
+	mapTiles        = BasePath + "/map/tiles/"
 	statusOfASocket = 0
 	statusOfALeaver = 499
 )
@@ -46,7 +48,7 @@ func logRequests(logger *slog.Logger) handlerFunc {
 			wrapped := middleware.NewWrapResponseWriter(response, request.ProtoMajor)
 			next.ServeHTTP(wrapped, request.WithContext(ctx))
 			took := clock.AwakeSince(started)
-			if isHealthCheck(request) && wrapped.Status() < http.StatusBadRequest {
+			if (isHealthCheck(request) || isMap(request)) && wrapped.Status() < http.StatusBadRequest {
 				return
 			}
 			level := slog.LevelInfo
@@ -56,7 +58,7 @@ func logRequests(logger *slog.Logger) handlerFunc {
 			fields := []any{
 				"id", middleware.GetReqID(request.Context()),
 				"method", request.Method,
-				"path", request.URL.Path,
+				"path", loggedPath(request),
 				"status", statusFor(request, wrapped),
 				"bytes", wrapped.BytesWritten(),
 				"duration", took,
@@ -81,6 +83,17 @@ func statusFor(request *http.Request, response middleware.WrapResponseWriter) in
 
 func isHealthCheck(request *http.Request) bool {
 	return request.URL.Path == livenessPath || request.URL.Path == readinessPath
+}
+
+func isMap(request *http.Request) bool {
+	return strings.HasPrefix(request.URL.Path, mapTiles)
+}
+
+func loggedPath(request *http.Request) string {
+	if isMap(request) {
+		return mapTiles
+	}
+	return request.URL.Path
 }
 
 func isTransfer(request *http.Request, response middleware.WrapResponseWriter) bool {

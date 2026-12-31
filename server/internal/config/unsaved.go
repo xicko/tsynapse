@@ -25,6 +25,8 @@ func (h Hub) Unsaved() []string {
 		"TSYN_NOTIFICATION_RETENTION":              h.NotificationRetention != usual.NotificationRetention,
 		"TSYN_ALLOWED_ORIGINS":                     !slices.Equal(h.AllowedOrigins, usual.AllowedOrigins),
 		"TSYN_LOG_LEVEL":                           h.LogLevel != usual.LogLevel,
+		"TSYN_MAP_PLACES_URL":                      h.MapPlacesURL != usual.MapPlacesURL,
+		"TSYN_MAP_ROUTES_URL":                      h.MapRoutesURL != usual.MapRoutesURL,
 		"the key for push messages in credentials": h.FCMCredentialsFile != "" || holdsKey(h.CredentialsDir),
 	} {
 		if isSet {

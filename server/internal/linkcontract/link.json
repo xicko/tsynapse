@@ -5749,6 +5749,61 @@
         ],
         "type": "object"
       },
+      "DeviceMockAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "follow_roads": {
+            "type": "string"
+          },
+          "minutes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "repeat": {
+            "type": "string"
+          },
+          "speed_kmh": {
+            "format": "double",
+            "type": "number"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/MockStop"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "device",
+          "stops"
+        ],
+        "type": "object"
+      },
+      "DeviceMockChangeAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "do": {
+            "type": "string"
+          },
+          "speed_kmh": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "device"
+        ],
+        "type": "object"
+      },
       "DeviceNotificationsAsk": {
         "additionalProperties": true,
         "properties": {
@@ -8202,6 +8257,23 @@
           "action",
           "reason"
         ],
+        "type": "object"
+      },
+      "MockStop": {
+        "additionalProperties": true,
+        "properties": {
+          "latitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "place": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "NetworkVitals": {
@@ -11023,6 +11095,32 @@
         }
       }
     },
+    "/agent.crew/change_mock_location": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceMockChangeAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/install_app": {
       "post": {
         "requestBody": {
@@ -11108,6 +11206,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrewMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.crew/mock_location": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceMockAsk"
               }
             }
           },
@@ -16023,6 +16147,7 @@
                   "camera",
                   "cargo",
                   "cask",
+                  "change_mock_location",
                   "changed_later",
                   "changes_wanted",
                   "clone",
@@ -16117,6 +16242,7 @@
                   "message_worker",
                   "messages",
                   "missing",
+                  "mock_location",
                   "model",
                   "moving",
                   "name_work",

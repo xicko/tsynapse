@@ -87,6 +87,9 @@ func (s *Service) hasEnded(use store.TestPhoneUse, ended int64, err error) error
 	if ended > 0 {
 		s.grips.loosen(use.ID)
 		s.changed()
+		if s.ended != nil && !use.IsSimulated {
+			go s.ended(context.Background(), use.SessionID, use.DeviceID)
+		}
 		if use.IsSimulated {
 			go s.users.EndSimulated(context.Background(), use.ID, use.DeviceID)
 		}

@@ -1,14 +1,8 @@
 -- name: FindMockLocation :one
 SELECT * FROM mock_locations WHERE device_id = $1;
 
--- name: LockMockLocation :one
-SELECT * FROM mock_locations WHERE device_id = $1 FOR UPDATE;
-
 -- name: ListMockLocations :many
 SELECT * FROM mock_locations WHERE state <> 'stopped' ORDER BY device_id;
-
--- name: ListMockLocationsOfSession :many
-SELECT device_id FROM mock_locations WHERE session_id = $1 AND state <> 'stopped' ORDER BY device_id;
 
 -- name: SaveMockLocation :exec
 INSERT INTO mock_locations (

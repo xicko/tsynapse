@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -15,6 +17,7 @@ const (
 )
 
 type DeviceAsk struct {
+	SessionID uuid.UUID
 	NodeID    string
 	Tool      string
 	Arguments json.RawMessage

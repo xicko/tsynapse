@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/netip"
+	"net/url"
 	"slices"
 	"time"
 
@@ -46,6 +47,8 @@ type Hub struct {
 	NtfyToken             string        `env:"NTFY_TOKEN,unset"`
 	NtfyMirrored          string        `env:"NTFY_MIRRORED" envDefault:"some"`
 	FCMCredentialsFile    string        `env:"FCM_CREDENTIALS_FILE"`
+	MapPlacesURL          string        `env:"MAP_PLACES_URL" envDefault:"https://nominatim.openstreetmap.org"`
+	MapRoutesURL          string        `env:"MAP_ROUTES_URL" envDefault:"https://routing.openstreetmap.de"`
 	CredentialsDir        string        `env:"CREDENTIALS_DIR"`
 }
 
@@ -93,6 +96,8 @@ const (
 	NtfySomeMirrored = "some"
 	NtfyAllMirrored  = "all"
 	NtfyNoMirrored   = "none"
+
+	NoMapServer = "none"
 
 	OwnTailnetAddress = "tailscale"
 )
@@ -144,6 +149,11 @@ func (h Hub) validate() error {
 	}
 	if !slices.Contains([]string{NtfySomeMirrored, NtfyAllMirrored, NtfyNoMirrored}, h.NtfyMirrored) {
 		return fmt.Errorf("TSYN_NTFY_MIRRORED must be %q, %q or %q", NtfySomeMirrored, NtfyAllMirrored, NtfyNoMirrored)
+	}
+	for name, address := range map[string]string{"TSYN_MAP_PLACES_URL": h.MapPlacesURL, "TSYN_MAP_ROUTES_URL": h.MapRoutesURL} {
+		if parsed, err := url.Parse(address); address != NoMapServer && (err != nil || parsed.Host == "" || parsed.Scheme != "https" && parsed.Scheme != "http") {
+			return fmt.Errorf("%s must be a web address or %q", name, NoMapServer)
+		}
 	}
 	return nil
 }

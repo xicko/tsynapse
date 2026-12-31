@@ -41,6 +41,27 @@ scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket --
 - **The phone shows that it is controlled,** also when [scrcpy runs by hand](operation.md#who-watches-or-controls-a-screen).
 - **One viewer at a time.** The socket closes with 4001 if the screen was opened elsewhere, and with 4004 if the view has ended.
 
+## Mock locations
+
+A device or an agent gives an Android phone another location, or a route along which it moves. All apps of the phone then see that place. It needs no root.
+
+```
+app or agent  -- PUT /devices/{id}/mock-location -->  hub  -- sealed push, NUDGE -->  phone
+                                                      hub  <-- GET, then POST /report --  phone
+```
+
+- **The hub keeps one state for each phone** (`internal/mocklocations`): the route, the speed, how many meters were travelled at one moment, and when it ends. Everybody calculates the position from that, so no position is ever sent. Go, Kotlin and TypeScript follow the same rule, and `testdata/movement.json` has examples that all three have to meet.
+- **`now` in the answer is the clock of the hub.** A client takes the difference to its own clock into account.
+- **A change of the speed, a pause or a resume continues from the same place.** The hub writes down how far the phone is, and raises `revision`. (`TestAPhoneNeverJumpsWhenSomethingChanges`)
+- **It always ends,** after an hour if nobody says otherwise and after a day at the latest. The phone ends it by itself, also without a connection. Then the hub forgets the route. (`TestAMockLocationEndsAndItsRouteIsForgotten`)
+- **A phone that does not answer within 60 seconds has failed,** and does not begin when it hears of it later. (`TestAPhoneThatDoesNotAnswerHasFailed`)
+- **Android wants tsynapse chosen as the app for mock locations.** When the phone says that it is not, and a trusted computer reaches the phone over ADB, the hub allows it with one fixed command and asks the phone again, once for each start. (`TestTheHubAllowsItOnceOverADB`)
+
+**The map** (`internal/maps`) comes through the hub, so a phone or a browser asks no other server. The tiles are from [OpenFreeMap](https://openfreemap.org), the places from [Nominatim](https://nominatim.org) and the routes from the [OSRM of FOSSGIS](https://routing.openstreetmap.de/about.html).
+
+- **The hub asks for places and for routes at most once a second each,** keeps the answers for a day, and names the sources in each answer. An app asks for a place when a person submits the words, never while they type. The two servers can be replaced or turned off in the [settings](../settings.md). (`TestAPlaceIsAskedForOnce`, `TestAServerCanBeTurnedOff`)
+- **Tiles are kept on the disk,** at most 100 MB, and until 30 days after the last look. (`TestTheKeptMapStaysSmall`)
+
 ## Test phones for agents
 
 The owner can turn on **For tests by agents** for a phone. It is off by default. Sessions that are not read-only then have tools to reserve it, install a build, look at it and control it.

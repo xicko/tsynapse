@@ -18,6 +18,8 @@ They are in `~/tsynapse/hub.env`. After a change run `~/tsynapse/hub.sh start`.
 | `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | Push messages through [ntfy](https://ntfy.sh): the server, and a long random topic | off |
 | `TSYN_NTFY_TOKEN` | The access token of the ntfy server, if it requires one | none |
 | `TSYN_NTFY_MIRRORED` | Which mirrored notifications go through ntfy: `some`, `all` or `none`. Choose `all` only for a server without a low daily limit | `some` |
+| `TSYN_MAP_PLACES_URL` | The server that finds a place by its name for the map: one with [Nominatim](https://nominatim.org), or `none` | `https://nominatim.openstreetmap.org` |
+| `TSYN_MAP_ROUTES_URL` | The server that finds a route along roads for the map: one with [OSRM](https://project-osrm.org) under `/routed-foot`, `/routed-bike` and `/routed-car`, or `none` | `https://routing.openstreetmap.de` |
 | `TSYN_LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 | `TSYN_ALLOWED_HOSTS` | Additional host names under which a browser may open the hub, for example your own DNS name. Its names and addresses in the tailnet always work | none |
 | `TSYN_ALLOWED_ORIGINS` | Additional origins that may call the API. A value replaces the default for the desktop app, so include it | `tauri://localhost,http://tauri.localhost` |

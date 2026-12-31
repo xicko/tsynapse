@@ -8,6 +8,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/geography"
 )
 
 func TestAPhoneMovesAsTheExamplesSay(t *testing.T) {
@@ -39,7 +40,7 @@ func TestAPhoneMovesAsTheExamplesSay(t *testing.T) {
 			travelled: example.Travelled, since: example.Since,
 		}
 		got, want := moving.at(example.Now), example.Position
-		if length := lengthOf(moving.way()); math.Abs(length-example.Length) > 0.01 {
+		if length := geography.Length(moving.way()); math.Abs(length-example.Length) > 0.01 {
 			t.Errorf("%s: the way is %f m long, want %f", example.Name, length, example.Length)
 		}
 		if math.Abs(got.Latitude-want.Latitude) > 1e-7 || math.Abs(got.Longitude-want.Longitude) > 1e-7 || math.Abs(got.Bearing-want.Bearing) > 0.001 ||

@@ -26,7 +26,7 @@ type TakenAccess struct {
 
 type Apps interface {
 	Clear(deviceID string)
-	ReachesApp(ctx context.Context, deviceID string) (bool, error)
+	core.AppsReached
 }
 
 type Sites interface {

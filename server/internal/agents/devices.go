@@ -38,7 +38,7 @@ func (s *Service) useDevice(ctx context.Context, session store.AgentSession, ask
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, err
 	}
-	answered, err := s.deviceTools.Use(ctx, core.DeviceAsk{NodeID: session.NodeID, Tool: ask.Tool, Arguments: ask.Arguments, Approved: approved, Asker: askerOf(session)})
+	answered, err := s.deviceTools.Use(ctx, core.DeviceAsk{SessionID: session.ID, NodeID: session.NodeID, Tool: ask.Tool, Arguments: ask.Arguments, Approved: approved, Asker: askerOf(session)})
 	if err == nil && ask.Tool == nodelink.DeviceSend && answered.Recipient != nil {
 		var sent nodelink.DeviceSendAsk
 		if err := json.Unmarshal(ask.Arguments, &sent); err != nil {

@@ -37,11 +37,18 @@ type Service struct {
 	computers core.Computers
 	reader    core.NotificationReader
 	rules     core.RuleSuggestions
+	movers    Movers
 	now       func() time.Time
 	pace      pace
 }
 
-func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader, rules core.RuleSuggestions) *Service {
+type Movers struct {
+	Maps      core.Maps
+	Locations core.MockLocations
+	Held      core.HeldPhones
+}
+
+func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader, rules core.RuleSuggestions, movers Movers) *Service {
 	return &Service{
 		devices:   dependencies.Devices,
 		nodes:     dependencies.Nodes,
@@ -52,6 +59,7 @@ func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.
 		computers: computers,
 		reader:    reader,
 		rules:     rules,
+		movers:    movers,
 		now:       dependencies.Now,
 		pace:      defaultPace,
 	}
@@ -96,6 +104,18 @@ func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAns
 			return core.DeviceAnswer{}, errBadArguments
 		}
 		return s.propose(ctx, asked, wanted)
+	case nodelink.DeviceMock:
+		var wanted nodelink.DeviceMockAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.mock(ctx, asked, wanted)
+	case nodelink.DeviceMockChange:
+		var wanted nodelink.DeviceMockChangeAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.changeMock(ctx, asked, wanted)
 	default:
 		return core.DeviceAnswer{}, errUnknownTool
 	}

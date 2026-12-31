@@ -18,7 +18,5 @@ CREATE TABLE mock_locations (
     session_id uuid
 );
 
-CREATE INDEX mock_locations_session_idx ON mock_locations (session_id) WHERE session_id IS NOT NULL;
-
 -- +goose Down
 DROP TABLE mock_locations;

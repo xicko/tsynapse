@@ -140,10 +140,11 @@ The hub stores the list of installed programs of each computer that allows termi
 
 ## Device tools for agents
 
-A session that is not read-only has tools to list devices, wake one, send a file to one, run one command on another computer, and suggest a [rule](rules.md). The setting `agentUse` of a device is `ask` (the default), `allow` or `never`. A command and a rule need permission also with `allow` and in `auto`.
+A session that is not read-only has tools to list devices, wake one, send a file to one, run one command on another computer, suggest a [rule](rules.md), and set a [mock location](phone-control.md#mock-locations) on an Android phone. The setting `agentUse` of a device is `ask` (the default), `allow` or `never`. A command, a rule and a mock location need permission also with `allow` and in `auto`.
 
 - **The hub decides that a permission is needed, and the node of the agent requests it,** like any other request of the session. An approval applies to exactly this request. For a command the owner can extend it to the same command until the process of the session ends.
 - **The owner is only asked if the action can work.** Otherwise the agent gets the error immediately.
+- **A mock location of an agent lasts at most 60 minutes.** It ends with the session, and when the agent gives the phone back. (`TestAMockLocationOfAnAgentEndsWithItsSession`)
 - **Claude Code has a default timeout of 5 minutes for a tool,** and Codex uses the one in its settings. The node configures a longer one for this server in both, because an answer may take hours.
 
 ## NFC tags

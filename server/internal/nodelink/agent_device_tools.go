@@ -9,11 +9,13 @@ const (
 	DeviceRun           = "run_command"
 	DeviceNotifications = "read_notifications"
 	DeviceRule          = "propose_rule"
+	DeviceMock          = "mock_location"
+	DeviceMockChange    = "change_mock_location"
 
 	MostNotificationsRead = 20
 )
 
-var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceRun, DeviceNotifications, DeviceRule}
+var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceRun, DeviceNotifications, DeviceRule, DeviceMock, DeviceMockChange}
 
 func IsDeviceTool(name string) bool {
 	return slices.Contains(deviceTools, name)
@@ -63,6 +65,27 @@ type DeviceDeed struct {
 	Device string `json:"device,omitempty" jsonschema:"for wake: the computer. For ring: the phone, which needs Android. For start-agent: the computer, or none for the one that it is about, or one with room"`
 	Job    string `json:"job,omitempty" jsonschema:"for run-job: the name of the job. A job can be a prompt for an agent"`
 	Text   string `json:"text,omitempty" jsonschema:"for message: what the owner reads. For start-agent: its task, as one would write it to an agent. It is told what happened"`
+}
+
+type DeviceMockAsk struct {
+	Device      string     `json:"device" jsonschema:"the name of the Android phone, as list_devices or list_phones gives it"`
+	Stops       []MockStop `json:"stops" jsonschema:"one stop: the phone stays there. Several: it moves from the first to the last, up to 500"`
+	FollowRoads string     `json:"follow_roads,omitempty" jsonschema:"foot, bike or car: the way between up to 50 stops follows roads. Without it, straight lines"`
+	SpeedKmh    float64    `json:"speed_kmh,omitempty" jsonschema:"from 0.36 to 1080. Without it, 5, or 15 by bike and 50 by car"`
+	Repeat      string     `json:"repeat,omitempty" jsonschema:"once, loop or back-and-forth. once: it stays at the last stop. loop: it goes from the last stop straight to the first. Without it, once"`
+	Minutes     int        `json:"minutes,omitempty" jsonschema:"how long it lasts, up to 60. Without it, 15"`
+}
+
+type MockStop struct {
+	Place     string   `json:"place,omitempty" jsonschema:"the name or the address of a place, with its town. Up to 10 stops can have one. Without it, latitude and longitude"`
+	Latitude  *float64 `json:"latitude,omitempty" jsonschema:"in degrees, from -90 to 90"`
+	Longitude *float64 `json:"longitude,omitempty" jsonschema:"in degrees, from -180 to 180"`
+}
+
+type DeviceMockChangeAsk struct {
+	Device   string  `json:"device" jsonschema:"the name of the phone"`
+	Do       string  `json:"do,omitempty" jsonschema:"pause, resume or stop"`
+	SpeedKmh float64 `json:"speed_kmh,omitempty" jsonschema:"the new speed, from 0.36 to 1080"`
 }
 
 type AgentRecipient struct {

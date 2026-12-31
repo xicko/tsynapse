@@ -1,7 +1,6 @@
 package maps
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -52,15 +51,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	route.Description = "The hub asks the servers of FOSSGIS, at most once a second. They see the points and the address of the hub, so an app asks only when a person wants to follow roads."
 	places := core.Operation("find-map-places", http.MethodGet, "/map/places", tag, "Find a place by its name", http.StatusOK)
 	places.Description = "The hub asks Nominatim, at most once a second. An app asks when a person submits the words, never while they type."
-	huma.Register(api, route, s.route)
-	huma.Register(api, places, s.places)
+	huma.Register(api, route, s.findRoute)
+	huma.Register(api, places, s.findPlaces)
 	sockets.Get(tilesPath+"*", s.serveTiles)
-}
-
-func (s *Service) route(context.Context, *RouteInput) (*core.Output[MapRoute], error) {
-	return nil, errComes
-}
-
-func (s *Service) places(context.Context, *PlacesInput) (*core.Output[MapPlaceList], error) {
-	return nil, errComes
 }

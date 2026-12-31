@@ -52,6 +52,7 @@ func TestEverySettingThatARestoreMissesIsNamed(t *testing.T) {
 		"ALLOWED_LOGINS": "me@example.com", "ALLOWED_TAGS": "tag:hub", "ALLOWED_HOSTS": "hub.example", "ALLOWED_ORIGINS": "https://app.example",
 		"APP_ALIASES": "org.example.other:org.example.app", "TRUSTED_NODES": "terminal:nTESTa1CNTRL", "TRUST_FROM": "phones", "NTFY_URL": "https://ntfy.example", "NTFY_TOPIC": "topic",
 		"NTFY_TOKEN": "a-secret", "NTFY_MIRRORED": NtfyAllMirrored, "NOTIFICATION_RETENTION": (365 * 24 * time.Hour).String(), "LOG_LEVEL": "debug",
+		"MAP_PLACES_URL": NoMapServer, "MAP_ROUTES_URL": NoMapServer,
 	}
 	named := hubWith(t, values).Unsaved()
 	for setting := range reflect.TypeFor[Hub]().Fields() {
