@@ -23,9 +23,10 @@ const (
 	partSuffix     = ".part"
 	damagedSuffix  = ".damaged"
 
-	nameTime     = "2006-01-02T150405Z"
-	wrongClock   = 24 * time.Hour
-	BeforeUpdate = "before-update"
+	nameTime      = "2006-01-02T150405Z"
+	wrongClock    = 24 * time.Hour
+	BeforeUpdate  = "before-update"
+	BeforeRestore = "before-restore"
 
 	looks = 20
 )

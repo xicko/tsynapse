@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -116,6 +117,26 @@ func TestANewBackupIsToldToTheComputersThatKeepCopies(t *testing.T) {
 	hub.look(t)
 	if !slices.Equal(told, []string{keeperID, otherID}) {
 		t.Fatalf("told %v", told)
+	}
+}
+
+func TestTheBackupFromBeforeARestoreIsNotTheNewest(t *testing.T) {
+	t.Parallel()
+	hub := newHarness(t)
+	err := hub.service.withVault(func(vault *backup.Vault) error {
+		_, err := vault.Save(t.Context(), hub.service.place, backup.Request{Version: "1", Now: hub.now, Reason: backup.BeforeRestore})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if newest := hub.newest(t); newest.Name != "" {
+		t.Fatalf("a computer would keep %+v", newest)
+	}
+	hub.passes(time.Minute)
+	hub.look(t)
+	if newest := hub.newest(t); !newest.CreatedAt.Equal(hub.now) {
+		t.Fatalf("after the restore the newest is %+v", newest)
 	}
 }
 

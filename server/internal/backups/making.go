@@ -71,7 +71,17 @@ func (s *Service) isDue(settings store.GetSettingsRow) (bool, error) {
 		s.dependencies.Logger.Warn("list the backups", "error", err)
 		return true, nil
 	}
-	return len(kept) == 0 || kept[0].CreatedAt.Before(previous), nil
+	last, isThere := newestOfUse(kept)
+	return !isThere || last.CreatedAt.Before(previous), nil
+}
+
+func newestOfUse(kept []backup.Kept) (backup.Kept, bool) {
+	for _, one := range kept {
+		if one.Reason != backup.BeforeRestore {
+			return one, true
+		}
+	}
+	return backup.Kept{}, false
 }
 
 func (s *Service) make(ctx context.Context, settings store.GetSettingsRow) error {

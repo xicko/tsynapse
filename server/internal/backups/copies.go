@@ -41,10 +41,11 @@ func (s *Service) newest(ctx context.Context) (backuplink.Newest, error) {
 		return backuplink.Newest{}, fmt.Errorf("read the id of the hub: %w", err)
 	}
 	kept, err := s.list()
-	if err != nil || len(kept) == 0 {
+	last, isThere := newestOfUse(kept)
+	if err != nil || !isThere {
 		return backuplink.Newest{HubID: hubID.String()}, err
 	}
-	return backuplink.Newest{HubID: hubID.String(), Name: kept[0].Name, Size: kept[0].Size, CreatedAt: kept[0].CreatedAt}, nil
+	return backuplink.Newest{HubID: hubID.String(), Name: last.Name, Size: last.Size, CreatedAt: last.CreatedAt}, nil
 }
 
 func (s *Service) reportCopy(ctx context.Context, nodeID string, body json.RawMessage) error {
