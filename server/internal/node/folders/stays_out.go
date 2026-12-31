@@ -24,7 +24,7 @@ var (
 	staysOut           = []string{
 		repository, "/" + ignoreFile, "/" + marker, "/.stversions",
 		"/bin", "/shims", "/PowerShell", "/WindowsPowerShell", "Documents/PowerShell", "Documents/WindowsPowerShell",
-		".ssh", ".gnupg", ".pki", ".aws", ".azure", ".kube", ".docker/config.json", ".password-store", ".netrc", ".git-credentials",
+		".ssh", ".gnupg", ".pki", ".aws", ".azure", ".kube", ".docker/config.json", ".password-store", ".netrc", ".git-credentials", "hub.env",
 		".config", ".local", ".cache", ".var",
 		".mozilla", ".thunderbird", "cookies.sqlite", "cookies.sqlite-wal", "key4.db", "logins.json", "logins-backup.json", "sessionstore-backups",
 		"Login Data", "Login Data For Account", "Web Data", "Network/Cookies", "Default/Cookies", "Profile */Cookies",

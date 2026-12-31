@@ -16,7 +16,7 @@ const (
 	unixCommand = `PATH="$PATH:/Applications/Tailscale.app/Contents/MacOS"; ` +
 		`if ! tailscale status >/dev/null; then echo 'tsynapse: {offline}' >&2; ` +
 		`elif ! tailscale whois --json {address} | grep -q '"StableID": *"{device}"'; then echo 'tsynapse: {stranger}' >&2; ` +
-		`elif command -v curl >/dev/null; then curl -fsS --noproxy '*' {hub}/api/v1/install.sh; else wget -qO- {hub}/api/v1/install.sh; fi | sh`
+		`elif command -v curl >/dev/null; then curl -fsS --noproxy '*' {hub}/api/v1/install.sh; else http_proxy='' wget -qO- {hub}/api/v1/install.sh; fi | sh`
 	windowsCommand = `tailscale status > $null; if (-not $?) { Write-Host 'tsynapse: {offline}' } ` +
 		`elseif (-not (tailscale whois --json {address} | Select-String '"StableID": *"{device}"' -Quiet)) { Write-Host 'tsynapse: {stranger}' } ` +
 		`else { $web = New-Object Net.WebClient; $web.Proxy = $null; & ([scriptblock]::Create($web.DownloadString('{hub}/api/v1/install.ps1'))) }`
