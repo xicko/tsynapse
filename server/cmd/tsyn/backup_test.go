@@ -96,7 +96,7 @@ func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
 	}
 	until.True(t, "the hub says what is allowed since the restore", func() bool {
 		problems := string(call(t, http.MethodGet, address+"/api/v1/problems", "", nil))
-		return strings.Contains(problems, "attic may run coding agents and offer a shell.") && strings.Contains(problems, `"endsByHand":true`)
+		return strings.Contains(problems, "attic may run AI agents and offer a shell.") && strings.Contains(problems, `"endsByHand":true`)
 	})
 	if jobs := call(t, http.MethodGet, address+"/api/v1/jobs", "", nil); !strings.Contains(string(jobs), `"waitsForYes":true`) {
 		t.Errorf("the saved command runs without a new yes: %s", jobs)

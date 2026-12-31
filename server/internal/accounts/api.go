@@ -61,7 +61,7 @@ type AgentAccountList struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("list-agent-accounts", http.MethodGet, "/agent-accounts", tag, "List the accounts of the coding agents with their limits, as the hub knows them", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-agent-accounts", http.MethodGet, "/agent-accounts", tag, "List the accounts of the AI agents with their limits, as the hub knows them", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("list-agent-limit-days", http.MethodGet, "/agent-limit-days", tag, "Read how much of each limit was used on each day, as far as the hub saw it", http.StatusOK), s.days)
 	huma.Register(api, core.Operation("check-agent-accounts", http.MethodPost, "/agent-account-checks", tag, "Ask every connected computer for the limits of its accounts, and list them. No agent does any work for it. A computer asks its agents at most once a minute", http.StatusOK), s.check)
 }

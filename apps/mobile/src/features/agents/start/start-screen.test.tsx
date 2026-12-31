@@ -301,7 +301,7 @@ describe('what is missing or wrong', () => {
       computer('attic', { capabilities: ['battery'] }),
       computer('bare', {
         capabilities: ['battery'],
-        unavailableCapabilities: [{ capability: 'agent', reason: 'no coding agent is installed' }],
+        unavailableCapabilities: [{ capability: 'agent', reason: 'no AI agent is installed' }],
       }),
       computer('empty'),
       computer('slow'),
@@ -316,7 +316,7 @@ describe('what is missing or wrong', () => {
       'Not connected',
       'Not trusted by the hub',
       'Run ~/tsynapse/hub.sh trust agent:server on the computer of the hub.',
-      'No coding agent is installed.',
+      'No AI agent is installed.',
       'No agent installed',
       'It said: the computer did not answer in time.',
     ]) {

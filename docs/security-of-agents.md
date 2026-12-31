@@ -1,4 +1,4 @@
-# Security of coding agents
+# Security of AI agents
 
 What an agent may do, what it is shown, and what it can show. The rest is in [security.md](security.md), how sessions work in [agents.md](architecture/agents.md).
 

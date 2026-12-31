@@ -798,7 +798,7 @@
   "redirected to an address that is not http or https": "http, https биш хаяг руу шилжүүлсэн",
   "ring %s": "%s-г дуугаргах",
   "run %s": "%s-г эхлүүлэх",
-  "run coding agents": "агент ажиллуулах",
+  "run AI agents": "агент ажиллуулах",
   "send %s": "%s-г илгээх",
   "send “%s”": "“%s” гэж илгээх",
   "show and change all its files": "бүх файлаа харуулах, өөрчлүүлэх",

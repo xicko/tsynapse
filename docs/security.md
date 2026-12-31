@@ -14,7 +14,7 @@ tsynapse has no accounts, passwords or tokens. Tailscale says who calls, and the
 | Any other device in the tailnet | Nothing, unless its tag is in `TSYN_ALLOWED_TAGS` (`TestPolicyAllows`, `TestGuards`) |
 | Everybody outside of the tailnet | Nothing. The hub listens only on its Tailscale addresses (`TestTheHubListensOnItsOwnTailnetAddress`) |
 | The hub, on a computer with `tsyn` | What the computer offers. ADB, a shell, agents, synced folders and copies of the backups also need a yes on another device (`TestANodeIsTrustedPerCapability`) |
-| A coding agent | What the user of that computer can do, within the policy of the session. No answer is a no (`TestThePolicyDecidesWhoIsAsked`, `TestARequestExpiresByItself`) |
+| An AI agent | What the user of that computer can do, within the policy of the session. No answer is a no (`TestThePolicyDecidesWhoIsAsked`, `TestARequestExpiresByItself`) |
 | Google, Apple, and the servers of Bark and ntfy | Read the push messages that pass through them |
 | Whoever has a backup | Read everything in it. Backups are not encrypted |
 
@@ -35,7 +35,7 @@ We recommend a second factor for the login of your tailnet, the app lock on phon
 - **Leave notifications, terminals and agents off** until you know what they reach. Notifications can hold codes and private messages, and a terminal is a shell.
 - **A command that you allow an agent runs as your own account.** It can read and delete everything that you can.
 
-The rest of this page has the details. Those about coding agents are in [security-of-agents.md](security-of-agents.md).
+The rest of this page has the details. Those about AI agents are in [security-of-agents.md](security-of-agents.md).
 
 A name in brackets is an automated test that fails when the main part of the sentence no longer holds: `Test…` in `server`, the others in the apps and in the scripts beside them. A list item or a row of a table without a name is advice or a limit, and `scripts/rules-without-test.json` says which.
 

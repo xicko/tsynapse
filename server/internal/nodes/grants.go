@@ -34,7 +34,7 @@ const (
 var permissions = map[nodelink.Capability]wording.Text{
 	nodelink.CapabilityADB:      wording.Say("control phones over ADB"),
 	nodelink.CapabilityTerminal: wording.Say("offer a shell"),
-	nodelink.CapabilityAgent:    wording.Say("run coding agents"),
+	nodelink.CapabilityAgent:    wording.Say("run AI agents"),
 	nodelink.CapabilityFolders:  wording.Say("sync folders with your other computers"),
 	nodelink.CapabilityExplorer: wording.Say("show and change all its files"),
 	backuplink.Capability:       wording.Say("keep copies of everything on the hub"),

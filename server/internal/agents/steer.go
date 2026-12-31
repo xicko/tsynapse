@@ -305,7 +305,7 @@ func explain(err error) string {
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions), errors.Is(err, errNothingToJudge), errors.Is(err, errNotYourAgent):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
-		return "this computer does not run coding agents"
+		return "this computer does not run AI agents"
 	case errors.As(err, &refused) && refused.Code != nodelink.CodeInternal:
 		return shorten.Line(refused.Message, detailLimit)
 	case errors.Is(err, nodelink.ErrDisconnected):

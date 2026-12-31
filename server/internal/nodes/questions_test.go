@@ -39,14 +39,14 @@ func TestAComputerAsksOnceForWhatItMayNotDoYet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const agents = "It wants to run coding agents."
+	const agents = "It wants to run AI agents."
 	h.wantAsked(agents)
 
 	h.trust("")
 	if err := h.dial(laptop).greet(everything...); err != nil {
 		t.Fatal(err)
 	}
-	const all = "It wants to control phones over ADB, run coding agents and offer a shell."
+	const all = "It wants to control phones over ADB, run AI agents and offer a shell."
 	h.wantAsked(agents, all)
 	h.restart()
 	if err := h.dial(laptop).greet(everything...); err != nil {

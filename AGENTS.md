@@ -1,6 +1,6 @@
 # tsynapse
 
-A self-hosted hub, mobile app and desktop app for every device on one person's tailnet. These rules are for people and coding agents. A rule that a tool checks is not listed here, because its message explains it.
+A self-hosted hub, mobile app and desktop app for every device on one person's tailnet. These rules are for people and AI agents. A rule that a tool checks is not listed here, because its message explains it.
 
 ```bash
 pnpm map <word>            # where a part is, what to read and keep

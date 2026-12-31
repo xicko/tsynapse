@@ -40,7 +40,7 @@ const (
 )
 
 var (
-	errNoAgent = errors.New("no coding agent is installed")
+	errNoAgent = errors.New("no AI agent is installed")
 )
 
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@\[\]-]*$`)

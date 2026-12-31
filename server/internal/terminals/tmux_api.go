@@ -28,7 +28,7 @@ type TmuxWindow struct {
 	Active    bool        `json:"active,omitempty" doc:"The window that the session shows"`
 	Running   string      `json:"running,omitempty" doc:"The program in its active pane"`
 	Directory string      `json:"directory,omitempty" doc:"The folder of its active pane"`
-	Agents    []TmuxAgent `json:"agents" nullable:"false" doc:"The coding agents that run in its panes. They are not sessions of tsynapse"`
+	Agents    []TmuxAgent `json:"agents" nullable:"false" doc:"The AI agents that run in its panes. They are not sessions of tsynapse"`
 }
 
 type TmuxAgent struct {

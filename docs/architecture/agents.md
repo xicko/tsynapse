@@ -1,4 +1,4 @@
-# Coding agents
+# AI agents
 
 How sessions of Claude Code and Codex run on a computer, ask the owner and are limited. The reasons are in [agents.md](../decisions/agents.md) of the decisions, the permissions in [security.md](../security-of-agents.md).
 

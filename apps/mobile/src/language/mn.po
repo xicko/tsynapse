@@ -3478,12 +3478,12 @@ msgid "Allow {name} to open a terminal?"
 msgstr "{name}-д терминал нээхийг зөвшөөрөх үү?"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "Allow {name} to run coding agents"
-msgstr "{name}-д код бичдэг агент ажиллуулахыг зөвшөөрөх"
+msgid "Allow {name} to run AI agents"
+msgstr "{name}-д AI агент ажиллуулахыг зөвшөөрөх"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "Allow {name} to run coding agents?"
-msgstr "{name}-д код бичдэг агент ажиллуулахыг зөвшөөрөх үү?"
+msgid "Allow {name} to run AI agents?"
+msgstr "{name}-д AI агент ажиллуулахыг зөвшөөрөх үү?"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Allow {name} to show all its files"
@@ -11930,8 +11930,8 @@ msgid "May open a terminal"
 msgstr "Терминал нээж болно"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "May run coding agents"
-msgstr "Код бичдэг агент ажиллуулж болно"
+msgid "May run AI agents"
+msgstr "AI агент ажиллуулж болно"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "May show all its files"
@@ -13259,8 +13259,8 @@ msgid "Not allowed to open a terminal yet"
 msgstr "Терминал нээхийг хараахан зөвшөөрөөгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "Not allowed to run coding agents yet"
-msgstr "Код бичдэг агент ажиллуулахыг хараахан зөвшөөрөөгүй"
+msgid "Not allowed to run AI agents yet"
+msgstr "AI агент ажиллуулахыг хараахан зөвшөөрөөгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Not allowed to show its files yet"
@@ -18375,11 +18375,11 @@ msgid "Stop allowing {name} to open a terminal?"
 msgstr "{name}-ийн shell ашиглах эрхийг буцааж авах уу?"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "Stop allowing {name} to run coding agents"
+msgid "Stop allowing {name} to run AI agents"
 msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж авах"
 
 #: apps/mobile/src/features/nodes/trust.tsx
-msgid "Stop allowing {name} to run coding agents?"
+msgid "Stop allowing {name} to run AI agents?"
 msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж авах уу?"
 
 #: apps/mobile/src/features/nodes/trust.tsx

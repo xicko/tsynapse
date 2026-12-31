@@ -88,7 +88,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the accounts of the coding agents with their limits, as the hub knows them */
+    /** List the accounts of the AI agents with their limits, as the hub knows them */
     readonly get: operations['list-agent-accounts'];
     readonly put?: never;
     readonly post?: never;
@@ -1068,7 +1068,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the coding agents installed on each node */
+    /** List the AI agents installed on each node */
     readonly get: operations['list-agent-providers'];
     readonly put?: never;
     readonly post?: never;
@@ -12239,7 +12239,7 @@ export interface components {
     readonly TmuxWindow: {
       /** @description The window that the session shows */
       readonly active?: boolean;
-      /** @description The coding agents that run in its panes. They are not sessions of tsynapse */
+      /** @description The AI agents that run in its panes. They are not sessions of tsynapse */
       readonly agents: readonly components['schemas']['TmuxAgent'][];
       /** @description The folder of its active pane */
       readonly directory?: string;

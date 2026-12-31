@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	opinionOpening = "You give a second opinion on the work of another coding agent"
+	opinionOpening = "You give a second opinion on the work of another AI agent"
 	opinionPrompt  = "opinion"
 
 	judgedLimit     = 40_000

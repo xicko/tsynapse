@@ -36,11 +36,11 @@ const said: Readonly<Record<TrustedCapability, Said>> = {
     takeBack: (name) => t`Stop allowing ${name} to open a terminal`,
   },
   agent: {
-    allow: (name) => t`Allow ${name} to run coding agents`,
-    ask: (name) => t`Allow ${name} to run coding agents?`,
-    allowed: t`May run coding agents`,
-    withheld: t`Not allowed to run coding agents yet`,
-    takeBack: (name) => t`Stop allowing ${name} to run coding agents`,
+    allow: (name) => t`Allow ${name} to run AI agents`,
+    ask: (name) => t`Allow ${name} to run AI agents?`,
+    allowed: t`May run AI agents`,
+    withheld: t`Not allowed to run AI agents yet`,
+    takeBack: (name) => t`Stop allowing ${name} to run AI agents`,
   },
   backup: {
     allow: (name) => t`Allow ${name} to keep copies of the backups`,
@@ -82,7 +82,7 @@ const endings: Readonly<Partial<Record<TrustedCapability, Ending>>> = {
     message: t`Every terminal on this computer ends immediately, with what runs in it.`,
   },
   agent: {
-    ask: (name) => t`Stop allowing ${name} to run coding agents?`,
+    ask: (name) => t`Stop allowing ${name} to run AI agents?`,
     message: t`Every agent on this computer ends immediately.`,
   },
 };

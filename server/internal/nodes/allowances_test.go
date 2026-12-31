@@ -19,7 +19,7 @@ func TestTheListOfWhatIsAllowedNamesGrantsAndTheSetting(t *testing.T) {
 	}
 	h.execute("INSERT INTO node_grants (node_id, capability, granted_by_login, granted_by_device, granted_by_name, granted_at) SELECT '" + server.DeviceID + "', unnest('{agent,adb}'::text[]), 'me@example.com', 'n2', 'phone', now()")
 	allowed, err = h.service.Allowances(t.Context())
-	if err != nil || len(allowed) != 1 || allowed[0].String() != "server may control phones over ADB, run coding agents and offer a shell." {
+	if err != nil || len(allowed) != 1 || allowed[0].String() != "server may control phones over ADB, run AI agents and offer a shell." {
 		t.Fatalf("allowed is %v, %v", allowed, err)
 	}
 }

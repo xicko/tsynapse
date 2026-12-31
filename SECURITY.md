@@ -8,4 +8,4 @@ Describe the affected component, the required access (a device in the tailnet, a
 
 **Only the newest `main` receives fixes.** The owner of a hub builds a release from it and installs it, see [updates.md](docs/updates.md). Nodes and apps then update from the hub, unless this is turned off or the system asks for a confirmation.
 
-The threat model is in [docs/security.md](docs/security.md), and for coding agents in [docs/security-of-agents.md](docs/security-of-agents.md). Please do not report the known limitations listed there, for example that everyone in `TSYN_ALLOWED_LOGINS` has full access.
+The threat model is in [docs/security.md](docs/security.md), and for AI agents in [docs/security-of-agents.md](docs/security-of-agents.md). Please do not report the known limitations listed there, for example that everyone in `TSYN_ALLOWED_LOGINS` has full access.

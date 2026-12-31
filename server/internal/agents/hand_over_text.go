@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	handOverOpening = "You take over a task in this folder from another coding agent"
+	handOverOpening = "You take over a task in this folder from another AI agent"
 
 	wordsLookedAt   = 200
 	requestsPassed  = 5

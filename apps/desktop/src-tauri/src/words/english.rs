@@ -87,7 +87,7 @@ pub const ENGLISH: Words = Words {
         title: "Allow agents on this computer?",
         text: |hub| {
             format!(
-                "Everyone who can use the hub at {hub} will be able to start coding agents on \
+                "Everyone who can use the hub at {hub} will be able to start AI agents on \
                  this computer. An agent works as you in the folders that you chose: it can read \
                  and change their files and run commands."
             )

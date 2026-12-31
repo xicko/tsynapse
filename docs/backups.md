@@ -11,7 +11,7 @@
 
 Store the last two in a safe place, such as a password manager. A restore lists the settings that you have to set again.
 
-**A backup is private and not encrypted.** It contains your chat and files, the notifications of your phones, your sessions with coding agents, and the tokens for push messages. The same applies to a copy on another computer: only your user account can read it, and an encrypted disk protects it when the computer is stolen.
+**A backup is private and not encrypted.** It contains your chat and files, the notifications of your phones, your sessions with AI agents, and the tokens for push messages. The same applies to a copy on another computer: only your user account can read it, and an encrypted disk protects it when the computer is stolen.
 
 ## The backups of the hub
 

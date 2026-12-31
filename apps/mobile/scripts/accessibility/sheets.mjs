@@ -41,7 +41,7 @@ export const sheets = [
   { on: 'computer', button: /^Sleep or shut down/ },
   { on: 'computer', button: 'Add a command' },
   { on: 'computer-settings', button: /^MAC address, / },
-  { on: 'computer-settings', button: /^Stop allowing .* to run coding agents/ },
+  { on: 'computer-settings', button: /^Stop allowing .* to run AI agents/ },
   { on: 'computer-settings', button: /^Dangerous steps/ },
   { on: 'copied', button: 'Delete all' },
   { on: 'copied', button: /^About / },

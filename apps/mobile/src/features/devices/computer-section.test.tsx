@@ -78,7 +78,7 @@ test('says what the hub does not trust a computer with and how to change it', as
     ],
   });
   show();
-  expect(await screen.findByText('Not allowed to run coding agents yet')).toBeOnTheScreen();
+  expect(await screen.findByText('Not allowed to run AI agents yet')).toBeOnTheScreen();
   expect(
     screen.getByText(
       `Run ~/tsynapse/hub.sh trust agent:node-1 on the computer of the hub. The hub says: ${reason}.`,
@@ -94,7 +94,7 @@ test('says why a computer cannot do something that its owner allowed', async () 
       {
         ...desktop,
         unavailableCapabilities: [
-          { capability: 'agent', reason: 'no coding agent is installed' },
+          { capability: 'agent', reason: 'no AI agent is installed' },
           { capability: 'files', reason: 'The disk is away.' },
         ],
       },
@@ -102,7 +102,7 @@ test('says why a computer cannot do something that its owner allowed', async () 
   });
   show();
   expect(await screen.findByText('Not available: agents')).toBeOnTheScreen();
-  expect(screen.getByText('No coding agent is installed.')).toBeOnTheScreen();
+  expect(screen.getByText('No AI agent is installed.')).toBeOnTheScreen();
   expect(screen.getByText('Not available: receiving files')).toBeOnTheScreen();
   expect(screen.getByText('The disk is away.')).toBeOnTheScreen();
 });

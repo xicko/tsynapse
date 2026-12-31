@@ -40,7 +40,7 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [explorer.md](architecture/explorer.md) | all files of a device, in one explorer |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
 | [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, and phones for tests by agents |
-| [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |
+| [agents.md](architecture/agents.md) | sessions of AI agents, their limits and the queue for heavy work |
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
@@ -67,7 +67,7 @@ Names that do not say what is inside:
 
 | Package | Job |
 | --- | --- |
-| `accounts`, `load` | the usage limits of the accounts of coding agents, and the limit for agents on a computer |
+| `accounts`, `load` | the usage limits of the accounts of AI agents, and the limit for agents on a computer |
 | `node`, `nodes`, `nodelink` | what runs on a computer, the list of these computers in the hub with what each may do, and the messages between both |
 | `vitals`, `packages` | CPU, memory, disk and temperature of a computer, and the programs that are installed on it |
 | `programs`, `release`, `installed` | downloads of `tsyn` and the apps, the signature of a release, and where the installed binary is |

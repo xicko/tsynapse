@@ -16798,7 +16798,7 @@
             "type": "boolean"
           },
           "agents": {
-            "description": "The coding agents that run in its panes. They are not sessions of tsynapse",
+            "description": "The AI agents that run in its panes. They are not sessions of tsynapse",
             "items": {
               "$ref": "#/components/schemas/TmuxAgent"
             },
@@ -18232,7 +18232,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the accounts of the coding agents with their limits, as the hub knows them",
+        "summary": "List the accounts of the AI agents with their limits, as the hub knows them",
         "tags": [
           "agents"
         ]
@@ -21695,7 +21695,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the coding agents installed on each node",
+        "summary": "List the AI agents installed on each node",
         "tags": [
           "agents"
         ]

@@ -13,7 +13,7 @@ self-hosted, made for one person.
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/agent-dark.webp" />
-  <img src="docs/pictures/agent-light.webp" width="19%" alt="a coding agent that asks before it adds a package" />
+  <img src="docs/pictures/agent-light.webp" width="19%" alt="an AI agent that asks before it adds a package" />
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/notifications-dark.webp" />
@@ -30,7 +30,7 @@ self-hosted, made for one person.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/desktop-dark.webp" />
-  <img src="docs/pictures/desktop-light.webp" width="97%" alt="projects of coding agents in a wide window" />
+  <img src="docs/pictures/desktop-light.webp" width="97%" alt="projects of AI agents in a wide window" />
 </picture>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
@@ -72,7 +72,7 @@ also in there: reminders, health checks, nightly backups and signed updates.
 
 ## why
 
-building for mobile, web or desktop means owning a bit of everything: a mac, a windows pc, a linux box, a few phones. each one is useful, but they don't work together. every device has its own files, its own notifications and its own way in, and a coding agent only sees the machine it runs on.
+building for mobile, web or desktop means owning a bit of everything: a mac, a windows pc, a linux box, a few phones. each one is useful, but they don't work together. every device has its own files, its own notifications and its own way in, and an AI agent only sees the machine it runs on.
 
 [tailscale](https://tailscale.com) already solves the hard part: it puts all of them on one private network, wherever they are. tsynapse builds on that and turns the network into one workspace.
 
@@ -168,7 +168,7 @@ it connects all your devices, so whoever gets into one may reach the others. ter
 | :--- | :--- | :--- |
 | **your tailscale login** | whoever has it, or holds your unlocked phone, can do nearly everything you can | turn on 2fa and the app lock. if you lose a phone, take its access away from another device and remove it from tailscale |
 | **terminals** | a shell can do everything your user can | enable them only where you need them |
-| **coding agents** | a web page or a package can trick them into running bad commands | keep the `ask` policy, and use folders you can restore |
+| **AI agents** | a web page or a package can trick them into running bad commands | keep the `ask` policy, and use folders you can restore |
 | **your data** | the hub can read your notifications, login codes, chat and files. so can whoever controls that computer | host it yourself on a computer you trust, and block apps you don't want stored |
 | **backups** | they aren't encrypted | encrypt the disk they're on |
 | **other services** | google, apple, bark or ntfy can read push messages. anthropic or openai get what your agents read | both are optional |

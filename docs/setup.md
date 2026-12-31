@@ -184,7 +184,7 @@ On Windows it is in `%LOCALAPPDATA%\Programs\tsynapse`, which is not in the `PAT
 
 ### Capabilities
 
-A new node offers the capabilities `battery,wake,adb,power`. Terminals, coding agents, files and the others are disabled until you list them. Append options to the end of the command. On Linux and macOS, `| sh` becomes `| sh -s --`:
+A new node offers the capabilities `battery,wake,adb,power`. Terminals, AI agents, files and the others are disabled until you list them. Append options to the end of the command. On Linux and macOS, `| sh` becomes `| sh -s --`:
 
 ```bash
 … | sh -s -- --capabilities battery,wake,adb,power,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
@@ -267,7 +267,7 @@ Alternatively, use the app of [ntfy](https://ntfy.sh). Set `TSYN_NTFY_URL` and `
 
 - **Send a file:** share it from any app of the phone to tsynapse and choose the computer. On a computer, run `tsyn send photo.jpg`.
 - **Open a shell:** open **Terminals** and choose the computer. The computer needs the capability `terminal`.
-- **Start a coding agent:** press the plus under **Agents**, choose the computer and a folder, and describe the task. The computer needs the capability `agent`. Install Claude Code or Codex there and log in once.
+- **Start an AI agent:** press the plus under **Agents**, choose the computer and a folder, and describe the task. The computer needs the capability `agent`. Install Claude Code or Codex there and log in once.
 - **See the notifications of your phone** on the computer, under **Notifications** in the browser or in the desktop app.
 
 **One-time codes that an iPhone gets by SMS** can go to your other devices at once. No app may read messages there, but an automation of the app Shortcuts may send them to the hub. The steps are on the page **Push messages** on the iPhone. The hub keeps only messages with a code. This is not tested on a real iPhone yet, and Apple does not document whether a message from an unknown sender starts the automation.

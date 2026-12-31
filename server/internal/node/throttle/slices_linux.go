@@ -66,7 +66,7 @@ func openSlices(ctx context.Context, name string, logger *slog.Logger) (*sliceWa
 	opened := &sliceWay{logger: logger, name: name, caps: newCaps(logger)}
 	opened.strays = newStrays(logger, opened.isLimitedInside)
 	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
-		if err := startSlice(ctx, conn, name+".slice", "The coding agents of tsynapse", weightOfAll); err != nil {
+		if err := startSlice(ctx, conn, name+".slice", "The AI agents of tsynapse", weightOfAll); err != nil {
 			return err
 		}
 		group, err := conn.GetUnitTypePropertyContext(ctx, name+".slice", "Slice", "ControlGroup")
@@ -115,14 +115,14 @@ func (s *sliceWay) enter(ctx context.Context, project, name string, process int)
 	slice := s.sliceOf(project)
 	scope := fmt.Sprintf("tsynapse-agent-%s-%d.scope", name, process)
 	properties := []dbus.Property{
-		dbus.PropDescription("A coding agent of tsynapse"),
+		dbus.PropDescription("An AI agent of tsynapse"),
 		dbus.PropSlice(slice.unit),
 		dbus.PropPids(uint32(process)),
 		property("CollectMode", "inactive-or-failed"),
 		property("Delegate", true),
 	}
 	err := systemd.OfUser(ctx, func(ctx context.Context, conn *dbus.Conn) error {
-		if err := startSlice(ctx, conn, slice.unit, "The coding agents of one project", weightOfProject); err != nil {
+		if err := startSlice(ctx, conn, slice.unit, "The AI agents of one project", weightOfProject); err != nil {
 			return err
 		}
 		err := start(ctx, conn, scope, append(properties, property("OOMPolicy", "continue"))...)
