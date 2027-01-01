@@ -49,7 +49,7 @@ export function RuleRow({ rule, now, shown }: RuleRowProps) {
   const sentence = sentenceOf(rule);
   const isNamedAfterIt = rule.name === asName(sentence);
   return (
-    <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
+    <XStack items="center" bg={shown ? '$control' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={rule.name}

@@ -6,6 +6,7 @@ import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { SendingLine, useIsSlow } from '@/components/sending-line';
 import {
   canReadClipboard,
@@ -50,12 +51,11 @@ function SendCopied({ busy, withPictures, onText, onPicture }: SendCopiedProps) 
     else if (found.text) onText(found.text);
   };
   return (
-    <Button
-      look="outline"
+    <QuietButton
       icon={ClipboardPaste}
       busy={busy}
       onPress={() => void read()}
-    >{t`Send what I copied here`}</Button>
+    >{t`Send what I copied here`}</QuietButton>
   );
 }
 
@@ -89,7 +89,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
           >{t`Send`}</Button>
         }
       />
-      <XStack items="center" gap="$2">
+      <XStack mx="$-2" items="center" gap="$2">
         <SendCopied
           busy={isPending || isSendingPicture}
           withPictures={withPictures}

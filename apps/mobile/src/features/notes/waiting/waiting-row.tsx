@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro';
-import { Pencil, Trash2 } from '@tamagui/lucide-icons';
+import { PenLine, Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, IconButton, Problem, showToast } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { CopyButton } from '@/components/copy-button';
 
 import { NoteBubble } from '../note-bubble';
@@ -67,9 +68,9 @@ export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
         <YStack items="flex-end" gap="$1">
           <Problem text="right">{t`Not sent. ${problem}`}</Problem>
           <XStack gap="$2">
-            <Button look="outline" onPress={edit}>
+            <QuietButton icon={PenLine} onPress={edit}>
               {t`Edit`}
-            </Button>
+            </QuietButton>
             <Button onPress={() => tryAgain(id)}>{t`Try again`}</Button>
           </XStack>
         </YStack>

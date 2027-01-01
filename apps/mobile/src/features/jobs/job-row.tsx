@@ -78,7 +78,7 @@ export function JobRow({ job, now, shown, isAtComputer = false }: JobRowProps) {
     ? [where, commandState(job, now)].filter(Boolean).join(' · ')
     : planOf(job, now);
   return (
-    <XStack items="center" bg={shown ? '$accentSurface' : '$surface'}>
+    <XStack items="center" bg={shown ? '$control' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={job.name}

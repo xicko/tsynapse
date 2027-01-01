@@ -20,7 +20,7 @@ test('shows a code and the address to copy', async () => {
   expect(await screen.findByText('Connect another device')).toBeOnTheScreen();
   expect(code()).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^Copy the address/ }));
-  expect(await screen.findByText('Address copied')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: /^Copied/ })).toBeOnTheScreen();
   expect(setStringAsync).toHaveBeenCalledWith(hub.url);
 });
 

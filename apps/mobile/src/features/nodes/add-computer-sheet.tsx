@@ -1,21 +1,11 @@
 import { t } from '@lingui/core/macro';
-import {
-  BottomSheet,
-  Button,
-  ChoiceGroup,
-  codeStyle,
-  Group,
-  Reveal,
-  SwitchRow,
-  Text,
-} from '@tsynapse/ui';
-import { Copy } from '@tamagui/lucide-icons';
+import { BottomSheet, ChoiceGroup, codeStyle, Group, SwitchRow, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
 
-import { copyText } from '@/components/copy-text';
+import { CopyButton } from '@/components/copy-button';
 import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
@@ -80,25 +70,16 @@ function Command({ commands, known, options }: CommandProps) {
           {command}
         </Text>
       </YStack>
-      <Button
-        look="primary"
-        icon={Copy}
-        onPress={() => void copyText(command, t`Command`)}
-      >{t`Copy the command`}</Button>
-      {options === undefined ? (
-        <LikeAnother examples={examples} chosen={like} onChoose={setLikeId} />
-      ) : null}
-      <Reveal open={!like && options === undefined} inGap="$4">
-        <Group>
-          <SwitchRow
-            label={t`Offer its shell`}
-            icon="shell"
-            hint={t`Then press Allow in its settings`}
-            value={allowsShell}
-            onChange={setAllowsShell}
-          />
-        </Group>
-      </Reveal>
+      <CopyButton label={t`Copy the command`} text={command} look="primary" />
+      <Group>
+        <SwitchRow
+          label={t`Offer its shell`}
+          icon="shell"
+          hint={t`Then press Allow in its settings`}
+          value={allowsShell}
+          onChange={setAllowsShell}
+        />
+      </Group>
       <Text color="$textMuted">
         {Platform.OS === 'web'
           ? t`Its page appears as soon as it runs.`

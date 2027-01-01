@@ -1,9 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { Job, JobCommand } from '@tsynapse/api';
 import { Button, Card, Group, Text } from '@tsynapse/ui';
+import { PenLine } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { QuietButton } from '@/components/quiet-button';
+import { useHasDetails } from '@/navigation/layout-store';
 import { PlainText } from '@/components/plain-text-view';
 import { TileChoice } from '@/components/tile-choice';
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
@@ -86,6 +89,7 @@ function CommandSubject({ command: { folder, line, waitHours }, computer }: Subj
 
 export function JobCard({ job, now, onDelete }: JobCardProps) {
   const { askAndDelete, deleting, run, running } = useJobActions(job);
+  const isBeside = useHasDetails();
   const { name } = job;
   const { command } = job.parameters;
   const { commandTile } = tsynapseNative;
@@ -128,6 +132,9 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         </Group>
       ) : null}
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
+        <QuietButton icon={PenLine} aria-label={t`Edit ${name}`} onPress={() => editJob(job)}>
+          {t`Edit`}
+        </QuietButton>
         <Button
           look="outline"
           px="$3"
@@ -137,12 +144,9 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         >
           {t`Delete`}
         </Button>
-        <Button look="outline" px="$3" aria-label={t`Edit ${name}`} onPress={() => editJob(job)}>
-          {t`Edit`}
-        </Button>
         {canRun(job) ? (
           <Button
-            look="primary"
+            look={isBeside ? 'outline' : 'primary'}
             px="$3"
             aria-label={t`Run ${name} now`}
             busy={running}

@@ -2,8 +2,10 @@ import { t } from '@lingui/core/macro';
 import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
 import { Smartphone } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
+import { ArrowUpRight, Eye } from '@tamagui/lucide-icons';
 import { View } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { ActionLine } from '@/components/action-line';
 import { columnWidths } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
@@ -47,9 +49,9 @@ function UsedPhone({ use, device, now }: UsedPhoneProps) {
   const title = revealHidden(use.title);
   return (
     <ActionLine title={t`An agent uses this phone`} detail={t`Since ${since}: ${title}`}>
-      <Button look="outline" height="$true" px="$3" onPress={() => openSession(use.sessionId)}>
+      <QuietButton icon={ArrowUpRight} onPress={() => openSession(use.sessionId)}>
         {t`Session`}
-      </Button>
+      </QuietButton>
       <StopUse deviceId={device.id} label={stopOn(device.displayName)} />
     </ActionLine>
   );
@@ -97,15 +99,13 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
   const name = useNameOfPhone(phone.deviceId);
   return (
     <ActionLine title={name ? t`Uses ${name}` : t`Uses a phone`}>
-      <Button
-        look="outline"
-        height="$true"
-        px="$3"
+      <QuietButton
+        icon={Eye}
         aria-label={name ? t`See the screen of ${name}` : t`See the screen of the phone`}
         onPress={() => openScreen(phone.deviceId)}
       >
         {t`Watch`}
-      </Button>
+      </QuietButton>
       <StopUse
         deviceId={phone.deviceId}
         label={name ? stopOn(name) : t`Stop the agent on the phone`}

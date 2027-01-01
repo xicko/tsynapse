@@ -28,9 +28,9 @@ const RowFrame = styled(XStack, {
   variants: {
     shown: {
       true: {
-        bg: '$accentSurface',
-        hoverStyle: { bg: '$accentSurface' },
-        pressStyle: { bg: '$accentSurface' },
+        bg: '$control',
+        hoverStyle: { bg: '$control' },
+        pressStyle: { bg: '$control' },
       },
     },
   } as const,

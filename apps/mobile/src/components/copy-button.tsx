@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, IconButton, QuietButton, Row, Spoken, SteadyCaption, Text } from '@tsynapse/ui';
+import { Button, type ButtonLook, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, Copy, X } from '@tamagui/lucide-icons';
 import { useEffect, useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -7,11 +7,11 @@ import { View, XStack } from 'tamagui';
 import { putInClipboard } from './copy-text';
 import { onlyHeard } from './only-heard';
 import { PlainText } from './plain-text-view';
+import { QuietButton } from './quiet-button';
 
 type Outcome = 'copied' | 'failed';
 
-const shownFor = 2_000;
-const shownInItsPlace = 1_600;
+const shownFor = 1_600;
 const icons = { copied: Check, failed: X };
 const results = { copied: t`Copied`, failed: t`Could not copy` };
 
@@ -20,6 +20,7 @@ type CopyButtonProps = {
   readonly text: string;
   readonly iconOnly?: boolean;
   readonly isSecret?: boolean;
+  readonly look?: Extract<ButtonLook, 'primary' | 'outline'>;
 };
 
 export function useCopy(label: string, text: string, isSecret = false, lasts = shownFor) {
@@ -44,18 +45,28 @@ export function useCopy(label: string, text: string, isSecret = false, lasts = s
   };
 }
 
-export function CopyRow({ label, text }: Pick<CopyButtonProps, 'label' | 'text'>) {
+type CopyRowProps = Pick<CopyButtonProps, 'label' | 'text'> & { readonly detail?: string };
+
+export function CopyRow({ label, text, detail }: CopyRowProps) {
   const { caption, icon, copy } = useCopy(label, text);
-  return <Row title={caption} icon={icon} trailing={null} onPress={copy} />;
+  return <Row title={caption} detail={detail} icon={icon} trailing={null} onPress={copy} />;
 }
 
-export function CopyButton({ label, text, iconOnly = false, isSecret }: CopyButtonProps) {
+export function CopyButton({ label, text, iconOnly = false, isSecret, look }: CopyButtonProps) {
   const { caption, icon, copy } = useCopy(label, text, isSecret);
   if (iconOnly) return <IconButton label={caption} icon={icon} onPress={copy} />;
+  const others = [label, results.copied];
+  if (look) {
+    return (
+      <Button look={look} aria-label={caption} onPress={copy}>
+        <SteadyCaption icon={icon} shown={caption} others={others} />
+      </Button>
+    );
+  }
   return (
-    <Button aria-label={caption} onPress={copy}>
-      <SteadyCaption icon={icon} shown={caption} others={[label, results.copied]} />
-    </Button>
+    <QuietButton icon={icon} others={others} aria-label={caption} onPress={copy}>
+      {caption}
+    </QuietButton>
   );
 }
 

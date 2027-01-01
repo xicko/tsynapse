@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { MessageCircleQuestion } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { addToDraft, useDraft } from '@/drafts/use-draft';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { useHub } from '@/hub/hub-session';
@@ -18,8 +18,8 @@ export function SayRuleButton() {
     openAskBox();
   };
   return (
-    <Button look="outline" icon={MessageCircleQuestion} onPress={() => void say()}>
+    <QuietButton icon={MessageCircleQuestion} onPress={() => void say()}>
       {t`Say it in a sentence`}
-    </Button>
+    </QuietButton>
   );
 }

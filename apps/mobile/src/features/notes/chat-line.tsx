@@ -56,8 +56,8 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
         p="$1.5"
         rounded="$round"
         borderWidth="$line.strong"
-        borderColor={shown ? '$accentText' : 'transparent'}
-        bg={shown ? '$accentSurface' : '$control'}
+        borderColor={shown ? '$borderStrong' : 'transparent'}
+        bg="$control"
       >
         <ChatFace place={place} size={chatFaceSize} />
         {isNew ? (
@@ -71,7 +71,7 @@ function ChatItem({ place, shown, onWidth, onPress }: ChatItemProps) {
         px="$1"
         fontSize="$1"
         fontWeight={shown ? '600' : '400'}
-        color={shown ? '$accentText' : '$textMuted'}
+        color={shown ? '$color' : '$textMuted'}
         numberOfLines={1}
       >
         {place.name}

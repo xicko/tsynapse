@@ -26,7 +26,7 @@ test('shows the command of each system and copies it', async () => {
   fireEvent.press(screen.getByRole('radio', { name: 'Windows' }));
   expect(screen.getByText(commands.windows)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Copy the command' }));
-  expect(await screen.findByText('Command copied')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
   expect(setStringAsync).toHaveBeenCalledWith(commands.windows);
 });
 

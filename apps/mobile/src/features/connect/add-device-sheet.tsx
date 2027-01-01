@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, Group, oneOff, Row, Text } from '@tsynapse/ui';
+import { BottomSheet, Group, oneOff, Text } from '@tsynapse/ui';
 import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { YStack } from 'tamagui';
 
-import { copyText } from '@/components/copy-text';
+import { CopyRow } from '@/components/copy-button';
 import { isLoopback } from '@/hub/address';
 import { useHub } from '@/hub/hub-session';
 
@@ -36,13 +36,7 @@ function Code({ hubUrl }: { readonly hubUrl: string }) {
       </YStack>
       <Text color="$textMuted">{t`Turn on Tailscale on the phone and scan this. The desktop app finds the hub by itself.`}</Text>
       <Group>
-        <Row
-          title={t`Copy the address`}
-          detail={hubUrl}
-          icon="copy"
-          trailing={null}
-          onPress={() => void copyText(hubUrl, t`Address`)}
-        />
+        <CopyRow label={t`Copy the address`} text={hubUrl} detail={hubUrl} />
       </Group>
     </>
   );

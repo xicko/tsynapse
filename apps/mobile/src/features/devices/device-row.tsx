@@ -50,7 +50,7 @@ export function DeviceLine({
     warning,
   ];
   return (
-    <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
+    <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$control' : '$surface'}>
       <View flex={1} minW={0}>
         <Row
           title={device.displayName}

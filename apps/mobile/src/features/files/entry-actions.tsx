@@ -4,6 +4,7 @@ import { Problem } from '@tsynapse/ui';
 
 import { WideButton } from '@/components/wide-button';
 import { problemOf } from '@/hub/failure';
+import { useHasDetails } from '@/navigation/layout-store';
 
 import type { StoredEntry } from './file-entries';
 import { useDownloadWithBrowser, useEntryRemoval } from './use-entry-menu';
@@ -16,11 +17,12 @@ export type DetailsActions = {
 type BrowserDownloadProps = Pick<DetailsActions, 'onStarted'> & { readonly entry: StoredEntry };
 
 export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
+  const isBeside = useHasDetails();
   const { download, isPending, error } = useDownloadWithBrowser(entry);
   return (
     <>
       <WideButton
-        look={'file' in entry && entry.file.isPage ? 'outline' : 'primary'}
+        look={isBeside || ('file' in entry && entry.file.isPage) ? 'outline' : 'primary'}
         icon={Download}
         busy={isPending}
         onPress={() => void download({ onSuccess: onStarted, saysProblem: true })}

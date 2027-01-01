@@ -1,8 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import {
-  Button,
-  type ButtonProps,
   ChosenMark,
   GroupPart,
   type MenuItem,
@@ -15,7 +13,8 @@ import {
 import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { useCopy } from '@/components/copy-button';
+import { CopyButton } from '@/components/copy-button';
+import { QuietButton } from '@/components/quiet-button';
 import { timeInDay } from '@/time/format-time';
 import { useClock } from '@/time/use-now';
 
@@ -29,20 +28,6 @@ import { dismissedAtOf } from './same-message';
 import { idsOf } from './use-notification-rows';
 
 const besideIcon = scale.space[4] + appIconSize + scale.space[3];
-const touchBeyond = { top: 4, bottom: 4 } as const;
-
-function SmallButton(props: ButtonProps) {
-  return <Button height="$7" px="$3" fontSize="$2" hitSlop={touchBeyond} {...props} />;
-}
-
-function CopyCode({ code }: { readonly code: string }) {
-  const { caption, icon, copy } = useCopy(t`Copy ${{ code: spacedCode(code) }}`, code, true);
-  return (
-    <SmallButton icon={icon} onPress={copy}>
-      {caption}
-    </SmallButton>
-  );
-}
 
 type NotificationRowProps = {
   readonly row: EntryRow;
@@ -97,7 +82,7 @@ export const NotificationRow = memo(function NotificationRow({
         label={folded.length > 0 ? t`Delete ${{ count: folded.length + 1 }}` : t`Delete`}
         onAway={putAway}
       >
-        <View bg={shown || chosen ? '$accentSurface' : '$surface'}>
+        <View bg={shown || chosen ? '$control' : '$surface'}>
           <RowButton
             title={headingOf(notification)}
             shown={shown}
@@ -141,17 +126,19 @@ export const NotificationRow = memo(function NotificationRow({
             </YStack>
           </RowButton>
           {code || folded.length > 0 || canFold ? (
-            <XStack pl={besideIcon} pr="$4" py="$1" pb="$2" gap="$2" flexWrap="wrap">
-              {code ? <CopyCode code={code} /> : null}
+            <XStack pl={besideIcon - scale.space[2]} pr="$4" pb="$2" gap="$1" flexWrap="wrap">
+              {code ? (
+                <CopyButton label={t`Copy ${{ code: spacedCode(code) }}`} text={code} isSecret />
+              ) : null}
               {folded.length > 0 ? (
-                <SmallButton icon={ChevronDown} onPress={() => onUnfold(id)}>
+                <QuietButton icon={ChevronDown} onPress={() => onUnfold(id)}>
                   {plural({ count: folded.length }, { one: '# more', other: '# more' })}
-                </SmallButton>
+                </QuietButton>
               ) : null}
               {canFold ? (
-                <SmallButton icon={ChevronUp} onPress={() => onFold(unfolded)}>
+                <QuietButton icon={ChevronUp} onPress={() => onFold(unfolded)}>
                   {t`Show less`}
-                </SmallButton>
+                </QuietButton>
               ) : null}
             </XStack>
           ) : null}

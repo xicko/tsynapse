@@ -14,8 +14,8 @@ export function NotABackup() {
       p="$4"
       rounded="$5"
       borderWidth="$line.hairline"
-      borderColor="$warningBorder"
-      bg="$warningSurface"
+      borderColor="$borderColor"
+      bg="$surface"
     >
       <View shrink={0}>
         <TriangleAlert size="$icon.standard" color="$warningText" />

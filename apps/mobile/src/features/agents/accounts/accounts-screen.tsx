@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
+import { endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, XStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { isForAgents } from '@/features/nodes/capabilities';
@@ -98,12 +99,11 @@ export function AccountsScreen() {
                   <Text {...textBeforeAnEnd()} fontSize="$2" color="$textMuted" aria-live="polite">
                     {isAsking ? t`Asking your computers…` : t`Times are in your time zone.`}
                   </Text>
-                  <Button
-                    look="outline"
+                  <QuietButton
                     icon={RefreshCw}
                     disabled={isAsking}
                     onPress={refresh}
-                  >{t`Read again`}</Button>
+                  >{t`Read again`}</QuietButton>
                 </XStack>
               )}
               {items.map((account) => (

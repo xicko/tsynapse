@@ -13,6 +13,7 @@ import { QueryView } from '@/queries/query-view';
 import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
+import { useHasDetails } from '@/navigation/layout-store';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
 import { groupCount, groupDelivery } from './entry-text';
@@ -42,6 +43,7 @@ type GroupDetailsProps = DetailsActions & {
 type PhoneDownloadProps = Pick<DetailsActions, 'onStarted'> & { readonly entry: StoredEntry };
 
 function PhoneDownload({ entry, onStarted }: PhoneDownloadProps) {
+  const isBeside = useHasDetails();
   const { mutate, isPending, error } = usePhoneDownload();
   const running = useTransfers().some(
     (transfer) =>
@@ -53,7 +55,7 @@ function PhoneDownload({ entry, onStarted }: PhoneDownloadProps) {
     <>
       <Button
         justify="flex-start"
-        look="primary"
+        look={isBeside ? 'outline' : 'primary'}
         icon={Download}
         busy={isPending}
         disabled={running}

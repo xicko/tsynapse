@@ -32,8 +32,8 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
       gap="$2"
       rounded="$5"
       borderWidth="$line.hairline"
-      borderColor="$warningBorder"
-      bg="$warningSurface"
+      borderColor="$borderColor"
+      bg="$surface"
     >
       <XStack gap="$2" items="center">
         <TriangleAlert size="$icon.standard" color="$warningText" />

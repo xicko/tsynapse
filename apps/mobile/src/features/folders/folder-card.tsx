@@ -2,9 +2,11 @@ import { plural, t } from '@lingui/core/macro';
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, scale, StatusDot, Text } from '@tsynapse/ui';
 import { LinedRow } from '@tsynapse/ui/show/line';
+import { PenLine } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { PlainText } from '@/components/plain-text-view';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
@@ -100,6 +102,11 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
         );
       })}
       <LinedRow justify="flex-end" flexWrap="wrap" gap="$2">
+        <QuietButton
+          icon={PenLine}
+          aria-label={t`Change ${name}`}
+          onPress={() => void openSheet('folder-sheet', { folderId: id })}
+        >{t`Change`}</QuietButton>
         <Button
           look="outline"
           px="$3"
@@ -107,12 +114,6 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           busy={isPending}
           onPress={() => void stop()}
         >{t`Stop`}</Button>
-        <Button
-          look="outline"
-          px="$3"
-          aria-label={t`Change ${name}`}
-          onPress={() => void openSheet('folder-sheet', { folderId: id })}
-        >{t`Change`}</Button>
       </LinedRow>
     </Card>
   );

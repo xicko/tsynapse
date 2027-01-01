@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, SearchField, SmoothHeight, Text } from '@tsynapse/ui';
+import { EmptyState, SearchField, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
+import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import type { Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -33,14 +34,9 @@ const searchedFrom = 20;
 function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly label: string }) {
   const reading = useReadPrograms(deviceId);
   return (
-    <Button
-      look="outline"
-      icon={RefreshCw}
-      busy={reading.isPending}
-      onPress={() => reading.mutate()}
-    >
+    <QuietButton icon={RefreshCw} busy={reading.isPending} onPress={() => reading.mutate()}>
       {label}
-    </Button>
+    </QuietButton>
   );
 }
 
@@ -50,11 +46,10 @@ function SetUpButton({ deviceId }: { readonly deviceId: string }) {
   const { data: remembered = [] } = useRememberedComputers();
   if (!node || sourcesFor(node, remembered, nodes).length === 0) return null;
   return (
-    <Button
-      look="outline"
+    <QuietButton
       icon={Copy}
       onPress={() => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } })}
-    >{t`Set up like another computer`}</Button>
+    >{t`Set up like another computer`}</QuietButton>
   );
 }
 
@@ -78,12 +73,10 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <SmoothHeight>
-            <XStack gap="$2" flexWrap="wrap">
-              <ReadButton deviceId={deviceId} label={t`Read again`} />
-              <SetUpButton deviceId={deviceId} />
-            </XStack>
-          </SmoothHeight>
+          <QuietButtons>
+            <ReadButton deviceId={deviceId} label={t`Read again`} />
+            <SetUpButton deviceId={deviceId} />
+          </QuietButtons>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>

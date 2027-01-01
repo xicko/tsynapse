@@ -1,8 +1,11 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Rule } from '@tsynapse/api';
 import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
+import { PenLine } from '@tamagui/lucide-icons';
 import { XStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
+import { useHasDetails } from '@/navigation/layout-store';
 import { failureMessage } from '@/hub/failure';
 
 import { RuleSwitch } from './rule-switch';
@@ -18,6 +21,7 @@ type RuleCardProps = {
 
 export function RuleCard({ rule, onDelete }: RuleCardProps) {
   const { name, mostPerHour } = rule;
+  const isBeside = useHasDetails();
   const remove = useDeleteRule(rule);
   const trial = useRuleTrial(rule.id);
   const sentence = sentenceOf(rule);
@@ -46,6 +50,9 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
         <Problem>{trial.error ? failureMessage(trial.error) : undefined}</Problem>
       </Reveal>
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
+        <QuietButton icon={PenLine} aria-label={t`Edit ${name}`} onPress={() => editRule(rule)}>
+          {t`Edit`}
+        </QuietButton>
         <Button
           look="outline"
           px="$3"
@@ -58,11 +65,8 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
         >
           {t`Delete`}
         </Button>
-        <Button look="outline" px="$3" aria-label={t`Edit ${name}`} onPress={() => editRule(rule)}>
-          {t`Edit`}
-        </Button>
         <Button
-          look="primary"
+          look={isBeside ? 'outline' : 'primary'}
           px="$3"
           aria-label={t`Try ${name}`}
           busy={trial.isPending}

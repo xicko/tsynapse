@@ -1,10 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Reveal } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
+import { FilterX } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
+import { QuietButton } from '@/components/quiet-button';
 import { FaceInChip } from '@/features/devices/face-in-chip';
 
 import { activeFilters, noFilter, type NotificationFilter } from './notification-filter';
@@ -34,13 +36,12 @@ export function ActiveFilters({ filter, devices, deviceName, now, onChange }: Ac
               onRemove={() => onChange(without)}
             />
           ))}
-          <Button
-            look="outline"
-            px="$3"
+          <QuietButton
+            icon={FilterX}
             onPress={() => onChange({ ...noFilter, search: filter.search })}
           >
             {t`Clear all`}
-          </Button>
+          </QuietButton>
         </XStack>
       </ScrollView>
     </Reveal>

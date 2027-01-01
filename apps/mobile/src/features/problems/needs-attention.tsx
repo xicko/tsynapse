@@ -1,11 +1,12 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Problem } from '@tsynapse/api';
-import { TriangleAlert } from '@tamagui/lucide-icons';
+import { ArrowUpRight, Bell, BellOff, TriangleAlert, Workflow } from '@tamagui/lucide-icons';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
+import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';
 import { timeAgo } from '@/time/format-time';
@@ -21,6 +22,7 @@ function LookedAt({ kind, title }: Pick<Problem, 'kind' | 'title'>) {
   return (
     <Button
       look="primary"
+      self="flex-start"
       busy={isPending}
       aria-label={t`I have checked this: ${title}`}
       onPress={() => mutate()}
@@ -38,7 +40,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
   const ago = timeAgo(since, now);
   const mutes = muted ? t`Tell me again` : t`Mute`;
   return (
-    <Card testID="problem" gap="$2.5" borderColor={urgent ? '$dangerText' : '$borderColor'}>
+    <Card testID="problem" gap="$2.5">
       <YStack gap="$1">
         <Text fontSize="$4" fontWeight="600" color={urgent && !muted ? '$dangerText' : '$color'}>
           {title}
@@ -50,29 +52,32 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
         </Text>
       </YStack>
       {kind === computerDisk && deviceId ? <LargestLeft deviceId={deviceId} /> : null}
-      <XStack gap="$2" flexWrap="wrap">
-        {problem.endsByHand ? <LookedAt kind={kind} title={title} /> : null}
+      {problem.endsByHand ? <LookedAt kind={kind} title={title} /> : null}
+      <QuietButtons>
         {deviceId ? (
-          <Button
+          <QuietButton
+            icon={ArrowUpRight}
             aria-label={t`Show the device: ${title}`}
             onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId } })}
           >
             {t`Show the device`}
-          </Button>
+          </QuietButton>
         ) : null}
-        <Button
+        <QuietButton
+          icon={muted ? Bell : BellOff}
           aria-label={`${mutes}: ${title}`}
           onPress={() => mute({ kind, label, muted: !muted })}
         >
           {mutes}
-        </Button>
-        <Button
+        </QuietButton>
+        <QuietButton
+          icon={Workflow}
           aria-label={t`Make a rule: ${title}`}
           onPress={() => makeRuleFrom({ trigger: 'problem', problem: kind })}
         >
           {t`Make a rule`}
-        </Button>
-      </XStack>
+        </QuietButton>
+      </QuietButtons>
     </Card>
   );
 }

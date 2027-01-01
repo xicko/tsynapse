@@ -4,11 +4,13 @@ import { Download, Folder } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { Fact } from '@/components/facts';
 import { QueryView } from '@/queries/query-view';
 import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
+import { useHasDetails } from '@/navigation/layout-store';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
 import { fileIsGone, groupCount, madeBy } from './entry-text';
@@ -34,6 +36,7 @@ type DownloadProps = {
 const opensInApp = (file: HubFile) => file.isPage === true || viewKindOf(file) === 'document';
 
 function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
+  const isBeside = useHasDetails();
   const engine = useTransferEngine();
   const transfer = useDownloadOf(file.id);
   if (transfer?.phase.name === 'finished') {
@@ -48,7 +51,7 @@ function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
     <>
       <Button
         justify="flex-start"
-        look={file.isPage ? 'outline' : 'primary'}
+        look={file.isPage || isBeside ? 'outline' : 'primary'}
         icon={Download}
         disabled={running}
         onPress={download}
@@ -79,14 +82,15 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
       </Fact>
     );
   return (
-    <Button
-      self="flex-start"
-      icon={Folder}
-      aria-label={t`Open ${{ name: data.name }}, ${{ count: groupCount(data) }}`}
-      onPress={() => openEntry(groupEntryId(groupId))}
-    >
-      {place}
-    </Button>
+    <QuietButtons>
+      <QuietButton
+        icon={Folder}
+        aria-label={t`Open ${{ name: data.name }}, ${{ count: groupCount(data) }}`}
+        onPress={() => openEntry(groupEntryId(groupId))}
+      >
+        {place}
+      </QuietButton>
+    </QuietButtons>
   );
 }
 

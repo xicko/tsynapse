@@ -2,8 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2, Workflow } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
+import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { CopyButton } from '@/components/copy-button';
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { useOpenedAsRead } from '@/reading/use-opened-as-read';
@@ -68,24 +69,29 @@ export function NotificationActions({
 }: NotificationActionsProps) {
   const { appId } = notification;
   return (
-    <XStack gap="$2" flexWrap="wrap">
-      <CopyButton
-        label={t`Copy text`}
-        text={textOf(notification)}
-        isSecret={notification.code !== undefined}
-      />
-      <Button icon={Filter} onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}>
-        {t`Only this app`}
-      </Button>
-      <Button icon={Workflow} onPress={() => makeRuleOf(notification)}>
-        {t`Make a rule`}
-      </Button>
-      <Button icon={Ban} onPress={onBlock}>
-        {blockLabelOf(notification)}
-      </Button>
+    <YStack gap="$2" items="flex-start">
+      <QuietButtons>
+        <CopyButton
+          label={t`Copy text`}
+          text={textOf(notification)}
+          isSecret={notification.code !== undefined}
+        />
+        <QuietButton
+          icon={Filter}
+          onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}
+        >
+          {t`Only this app`}
+        </QuietButton>
+        <QuietButton icon={Workflow} onPress={() => makeRuleOf(notification)}>
+          {t`Make a rule`}
+        </QuietButton>
+        <QuietButton icon={Ban} onPress={onBlock}>
+          {blockLabelOf(notification)}
+        </QuietButton>
+      </QuietButtons>
       <Button color="$dangerText" icon={Trash2} onPress={onDelete}>
         {t`Delete`}
       </Button>
-    </XStack>
+    </YStack>
   );
 }

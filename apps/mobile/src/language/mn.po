@@ -3241,7 +3241,6 @@ msgstr "Command-ын виджет нэмэх"
 msgid "Added"
 msgstr "Нэмсэн"
 
-#: apps/mobile/src/features/connect/add-device-sheet.tsx
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/hub-status/hub-screen.tsx
 msgid "Address"
