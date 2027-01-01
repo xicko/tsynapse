@@ -1,7 +1,7 @@
 use std::{
     env,
     ffi::OsStr,
-    io::{self, BufRead, Write},
+    io::{self, Read, Write},
     process::ExitCode,
     sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel},
     thread,
@@ -45,7 +45,10 @@ pub fn command() -> io::Result<Command> {
 }
 
 pub fn read<L: Lens + 'static>() -> ExitCode {
-    let read = read_from::<L>(io::BufReader::new(io::stdin()), &mut io::stdout().lock());
+    let mut wish = String::new();
+    let read = io::stdin()
+        .read_line(&mut wish)
+        .and_then(|_| read_for::<L>(&wish, io::stdin(), &mut io::stdout().lock()));
     if let Err(reason) = read {
         eprintln!("{reason}");
         return ExitCode::FAILURE;
@@ -53,13 +56,12 @@ pub fn read<L: Lens + 'static>() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn read_from<L: Lens + 'static>(
-    mut input: impl BufRead + Send + 'static,
+fn read_for<L: Lens + 'static>(
+    wish: &str,
+    mut input: impl Read + Send + 'static,
     output: &mut impl Write,
 ) -> io::Result<()> {
-    let mut line = String::new();
-    input.read_line(&mut line)?;
-    let wish: Wish = serde_json::from_str(&line)?;
+    let wish: Wish = serde_json::from_str(wish)?;
     let number = wish.number;
     let (events, seen) = sync_channel(0);
     let over = events.clone();
@@ -133,22 +135,22 @@ fn write(output: &mut impl Write, head: &[u8], rest: &[u8]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::{BufReader, PipeWriter, Read, pipe};
+    use std::io::{PipeWriter, pipe};
 
     use super::*;
     use crate::camera::made_up::{MadeUp, list};
 
     fn start(camera: usize, longest_side: u32) -> (PipeWriter, impl Read) {
-        let (input, mut told) = pipe().unwrap();
+        let (input, told) = pipe().unwrap();
         let (heard, mut output) = pipe().unwrap();
-        thread::spawn(move || read_from::<MadeUp>(BufReader::new(input), &mut output));
         let wish = Wish {
             number: 7,
             camera_id: list().cameras[camera].id.clone(),
             longest_side,
             frames_per_second: 20,
         };
-        writeln!(told, "{}", serde_json::to_string(&wish).unwrap()).unwrap();
+        let wish = serde_json::to_string(&wish).unwrap();
+        thread::spawn(move || read_for::<MadeUp>(&wish, input, &mut output));
         (told, heard)
     }
 
