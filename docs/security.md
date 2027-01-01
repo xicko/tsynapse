@@ -354,7 +354,7 @@ What the limit does not do:
 
 ## The mock location of an Android phone
 
-A mock location deceives every app on the phone that does not look for the mark of a mock, also a map or an app that tells others where the phone is.
+A mock location deceives every app on the phone that does not look for the mark of a mock or does not get it, also a map or an app that tells others where the phone is.
 
 - **The phone always shows that it is on,** who started it and when it ends, with **Stop** beside it. Stop works without the hub. When notifications of the app are turned off, only the list of active apps of Android shows it. (`the notification says who started it, and Stop works without the hub`)
 - **It always ends,** after 24 hours at the latest, also without the hub, after a restart of the phone and with another hub. (`it ends at its end, also when Android had stopped the app`, `it goes on after Android stopped the app, but not after a restart of the phone`, `another hub ends it`)
