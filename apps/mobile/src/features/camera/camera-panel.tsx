@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { Camera, Device } from '@tsynapse/api';
-import { Camera as CameraIcon, Eye, Square } from '@tamagui/lucide-icons';
+import { Camera as CameraIcon, Eye, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, QuietButton, showMenu, Spoken, Text } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { StopButton } from '@/components/stop-button';
 import { useWakeThen } from '@/features/devices/waking/use-wake-then';
 import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
 import { canBeWoken } from '@/features/devices/waking/can-be-woken';
@@ -98,7 +99,6 @@ function CameraChoice({ cameras, camera, onChoose }: ChoiceProps) {
       <XStack mx="$-2">
         <QuietButton
           icon={CameraIcon}
-          tone="full"
           aria-label={`${label}: ${shown}`}
           onPress={(pressed) => showMenu(label, items, pressed)}
         >
@@ -129,17 +129,16 @@ function MainButton(props: CameraPanelProps & Denied) {
   const { device, isThere, query, camera, look, deniedUntil } = props;
   const { kind } = look.state;
   const size = { height: '$8' } as const;
-  if (kind === 'opening' || kind === 'live' || kind === 'waiting') {
-    return (
-      <Button {...size} look="primary" icon={Square} onPress={look.stop}>
-        {kind === 'opening' ? t`Cancel` : t`Stop`}
-      </Button>
-    );
+  if (kind === 'opening') {
+    return <Button {...size} look="outline" icon={X} onPress={look.stop}>{t`Cancel`}</Button>;
+  }
+  if (kind === 'live' || kind === 'waiting') {
+    return <StopButton {...size} label={t`Stop the camera`} onPress={look.stop} />;
   }
   if (!isThere) return <Wake device={device} />;
   if (query.data?.lacks || (query.error && !query.data) || (query.data && !camera)) {
     return (
-      <Button {...size} busy={query.isFetching} onPress={() => void query.refetch()}>
+      <Button {...size} look="outline" busy={query.isFetching} onPress={() => void query.refetch()}>
         {t`Try again`}
       </Button>
     );

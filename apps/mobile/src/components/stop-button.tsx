@@ -1,7 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { Button, pictures, type ButtonProps } from '@tsynapse/ui';
 
-type StopButtonProps = Pick<ButtonProps, 'busy' | 'self' | 'onPress'> & {
+type StopButtonProps = Pick<
+  ButtonProps,
+  'busy' | 'self' | 'flex' | 'flexBasis' | 'height' | 'onPress'
+> & {
   readonly label: string;
 };
 

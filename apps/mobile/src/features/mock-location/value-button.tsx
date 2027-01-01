@@ -31,7 +31,6 @@ export function ValueButton<Value extends string | number>({
   return (
     <QuietButton
       icon={icon}
-      tone="full"
       aria-label={`${label}: ${shown}`}
       disabled={disabled}
       onPress={(pressed) => showMenu(label, items, pressed)}

@@ -16,8 +16,8 @@ export function DenyButton({ decision, reason, short = false }: DenyProps) {
   return (
     <AnswerButton
       key={ready ? 'deny' : 'deny later'}
-      look="plain"
-      {...(short ? { mx: 0 } : { icon: X })}
+      look="outline"
+      {...(short ? {} : { icon: X })}
       disabled={isPending || !ready}
       busy={sending === 'deny'}
       onPress={() => deny(reason)}

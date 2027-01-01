@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { Square, Volume2 } from '@tamagui/lucide-icons';
+import { Volume2 } from '@tamagui/lucide-icons';
+import { pictures } from '@tsynapse/ui';
 import type { QuietAction } from '@tsynapse/ui/content/quiet-actions';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -40,7 +41,13 @@ export function useReadAloudAction(
   const shared = { name: 'read-aloud', others: [start, stop] };
   return [
     isRead
-      ? { ...shared, words: stop, label: t`Stop reading aloud`, icon: Square, run: stopReading }
+      ? {
+          ...shared,
+          words: stop,
+          label: t`Stop reading aloud`,
+          icon: pictures.stop,
+          run: stopReading,
+        }
       : {
           ...shared,
           words: start,

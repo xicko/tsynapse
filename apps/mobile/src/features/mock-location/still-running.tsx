@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { MockLocation } from '@tsynapse/api';
-import { Square } from '@tamagui/lucide-icons';
-import { QuietButton, Spoken, Text } from '@tsynapse/ui';
+import { Spoken, Text } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
+import { StopButton } from '@/components/stop-button';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -31,14 +31,11 @@ export function StillRunning({ location, clockAhead }: StillRunningProps) {
             .join(' · ')}
         </Text>
       </Spoken>
-      <QuietButton
-        icon={Square}
-        tone="full"
-        disabled={stop.isPending}
+      <StopButton
+        label={t`Stop the mock location`}
+        busy={stop.isPending}
         onPress={() => stop.mutate()}
-      >
-        {t`Stop`}
-      </QuietButton>
+      />
     </XStack>
   );
 }

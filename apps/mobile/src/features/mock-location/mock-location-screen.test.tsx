@@ -97,5 +97,5 @@ test('a start that the phone refused needs no stop while somebody draws', async 
   draw.add(place);
   show({ ...aLocation, state: 'failed', problem: 'not-allowed' });
   expect(await button('Start')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Stop the mock location' })).toBeNull();
 });

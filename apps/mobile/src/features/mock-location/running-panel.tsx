@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { MockLocation } from '@tsynapse/api';
-import { Pause, Play, Square } from '@tamagui/lucide-icons';
+import { Pause, Play } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { StopButton } from '@/components/stop-button';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -71,6 +72,8 @@ export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) 
       <XStack gap="$3">
         {isGoing && !isAtEnd ? (
           <Button
+            look="outline"
+            px="$3"
             flex={1}
             flexBasis={0}
             height="$8"
@@ -81,15 +84,14 @@ export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) 
             {isPaused ? t`Go on` : t`Pause`}
           </Button>
         ) : null}
-        <Button
+        <StopButton
+          label={t`Stop the mock location`}
           flex={1}
           flexBasis={0}
-          look="primary"
           height="$8"
-          icon={Square}
           busy={stop.isPending}
           onPress={() => stop.mutate()}
-        >{t`Stop`}</Button>
+        />
       </XStack>
     </YStack>
   );

@@ -66,13 +66,18 @@ export function FailedPanel({ name, location, isThisPhone }: FailedPanelProps) {
       <XStack gap="$3">
         <Button
           {...wide}
-          look={isRefused && choice ? 'secondary' : 'primary'}
+          look={isRefused && choice ? 'outline' : 'primary'}
           busy={start.isPending}
           onPress={() =>
             start.mutate({ points, metersPerSecond, repeat, minutes: minutesOf(location) })
           }
         >{t`Try again`}</Button>
-        <Button {...wide} busy={stop.isPending} onPress={() => stop.mutate()}>{t`Cancel`}</Button>
+        <Button
+          {...wide}
+          look="outline"
+          busy={stop.isPending}
+          onPress={() => stop.mutate()}
+        >{t`Cancel`}</Button>
       </XStack>
     </YStack>
   );

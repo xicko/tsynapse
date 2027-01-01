@@ -79,7 +79,6 @@ export function SpeedLine({
             </View>
             <QuietButton
               icon={Pencil}
-              tone="full"
               atEnd
               others={[t`${mostKmh} km/h`]}
               aria-label={t`Type the speed. Now ${inWords}`}
