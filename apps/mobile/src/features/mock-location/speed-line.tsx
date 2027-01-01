@@ -10,10 +10,43 @@ import { kmhAt, lastStep, leastKmh, mostKmh, stepOf } from './speeds';
 type SpeedLineProps = {
   readonly kmh: number;
   readonly disabled?: boolean;
+  readonly tellsWhileTyped?: boolean;
   readonly onChange: (kmh: number) => void;
 };
 
-export function SpeedLine({ kmh, disabled = false, onChange }: SpeedLineProps) {
+type TypedSpeedProps = Pick<SpeedLineProps, 'kmh' | 'tellsWhileTyped' | 'onChange'> & {
+  readonly onDone: () => void;
+};
+
+function TypedSpeed({ kmh, tellsWhileTyped = false, onChange, onDone }: TypedSpeedProps) {
+  const [typed, setTyped] = useState<number | undefined>(kmh);
+  return (
+    <NumberField
+      autoFocus
+      isPlain
+      label={t`Speed`}
+      unit={t`km/h`}
+      value={typed}
+      least={leastKmh}
+      most={mostKmh}
+      onChange={(next) => {
+        setTyped(next);
+        if (tellsWhileTyped && next !== undefined) onChange(next);
+      }}
+      onDone={() => {
+        if (typed !== undefined && typed !== kmh) onChange(typed);
+        onDone();
+      }}
+    />
+  );
+}
+
+export function SpeedLine({
+  kmh,
+  disabled = false,
+  tellsWhileTyped = false,
+  onChange,
+}: SpeedLineProps) {
   const [held, setHeld] = useState<number>();
   const [isTyping, setTyping] = useState(false);
   const shown = held === undefined ? kmh : kmhAt(held);
@@ -22,16 +55,10 @@ export function SpeedLine({ kmh, disabled = false, onChange }: SpeedLineProps) {
     <SmoothHeight>
       <Swap at={isTyping ? 'typed' : 'slid'}>
         {isTyping ? (
-          <NumberField
-            autoFocus
-            label={t`Speed`}
-            unit={t`km/h`}
-            value={kmh}
-            least={leastKmh}
-            most={mostKmh}
-            onChange={(typed) => {
-              if (typed !== undefined) onChange(typed);
-            }}
+          <TypedSpeed
+            kmh={kmh}
+            tellsWhileTyped={tellsWhileTyped}
+            onChange={onChange}
             onDone={() => setTyping(false)}
           />
         ) : (

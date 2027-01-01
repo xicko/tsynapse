@@ -5,7 +5,6 @@ import { Button, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { useDevices } from '@/features/devices/devices-queries';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -13,6 +12,7 @@ import { HowLong } from './how-long';
 import { useChange, useStop } from './mock-location-queries';
 import { followerOf, lengthOf, wayOf } from './movement';
 import { PanelTitle } from './panel-title';
+import { doesWhat, useStarter } from './running-words';
 import { SpeedLine } from './speed-line';
 import { toKmh, toMetersPerSecond } from './speeds';
 import { lengthInWords } from './spans';
@@ -27,24 +27,13 @@ type RunningPanelProps = {
   readonly clockAhead: number;
 };
 
-function titleOf({ state, isPaused, points }: MockLocation, isAtEnd: boolean): string {
-  if (state === 'asked') return t`Waiting for the phone…`;
-  if (points.length === 1) return t`Stays here`;
-  if (isAtEnd) return t`Arrived`;
-  return isPaused ? t`Paused` : t`On the way`;
-}
-
-export function useStarter({ startedBy }: MockLocation): string | undefined {
-  const own = useDevices().data?.find(({ current }) => current)?.displayName;
-  if (!startedBy || (startedBy.kind === 'device' && startedBy.name === own)) return undefined;
-  return t`Started by ${startedBy.name}`;
-}
-
 export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) {
   const { deviceId, state, points, repeat, metersPerSecond, isPaused, endsAt } = location;
   const now = useNow(aSecond) + clockAhead;
   const position = followerOf(location)(now);
-  const change = useChange(deviceId);
+  const lasting = useChange(deviceId);
+  const speed = useChange(deviceId);
+  const pause = useChange(deviceId);
   const stop = useStop(deviceId);
   const starter = useStarter(location);
   const [wished, setWished] = useState<number>();
@@ -59,12 +48,12 @@ export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) 
 
   return (
     <YStack gap="$3">
-      <PanelTitle title={titleOf(location, isAtEnd)} detail={`${name} · ${place}`} about={starter}>
+      <PanelTitle title={doesWhat(location, isAtEnd)} detail={`${name} · ${place}`} about={starter}>
         <HowLong
           minutes={Math.max(1, Math.round((Date.parse(endsAt) - now) / aMinute))}
           shown={t`Until ${until}`}
-          disabled={change.isPending}
-          onChange={(minutes) => change.mutate({ minutes })}
+          disabled={lasting.isPending}
+          onChange={(minutes) => lasting.mutate({ minutes })}
         />
       </PanelTitle>
       <Reveal open={isGoing && !isAtEnd} inGap="$3">
@@ -72,7 +61,7 @@ export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) 
           kmh={wished ?? toKmh(metersPerSecond)}
           onChange={(kmh) => {
             setWished(kmh);
-            change.mutate(
+            speed.mutate(
               { metersPerSecond: toMetersPerSecond(kmh) },
               { onSettled: () => setWished(undefined) },
             );
@@ -86,8 +75,8 @@ export function RunningPanel({ name, location, clockAhead }: RunningPanelProps) 
             flexBasis={0}
             height="$8"
             icon={isPaused ? Play : Pause}
-            busy={change.isPending && change.variables.isPaused !== undefined}
-            onPress={() => change.mutate({ isPaused: !isPaused })}
+            busy={pause.isPending}
+            onPress={() => pause.mutate({ isPaused: !isPaused })}
           >
             {isPaused ? t`Go on` : t`Pause`}
           </Button>

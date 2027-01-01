@@ -12,10 +12,12 @@ import { problemOf } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap, type Answer } from '@/hub/unwrap';
+import { useNow } from '@/time/use-now';
 
-import type { Draft } from './draft-store';
+import { drawOn, type Draft } from './draft-store';
 import { mapKeys, mockLocationKeys } from './keys';
 import type { Movement } from './movement';
+import { mayGoOn } from './unconfirmed';
 
 type DeviceId = Device['id'];
 
@@ -35,11 +37,12 @@ export function useMockLocation(deviceId: DeviceId) {
 
 function useNotes(): readonly MockLocationNote[] | undefined {
   const { api } = useHub();
-  return useQuery({
+  const now = useNow();
+  const notes = useQuery({
     queryKey: mockLocationKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/mock-locations', { signal })),
-    select: ({ items }) => items.filter(({ state }) => state === 'running'),
-  }).data;
+  }).data?.items;
+  return notes?.filter((note) => note.state === 'running' || mayGoOn(note, now));
 }
 
 export function useMockLocationNote(deviceId: DeviceId): MockLocationNote | undefined {
@@ -55,7 +58,11 @@ function useKeep(deviceId: DeviceId) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return (location: Answer<MockLocation>) => {
-    queryClient.setQueryData(locationOptions(api, deviceId).queryKey, location);
+    const { queryKey } = locationOptions(api, deviceId);
+    const before = queryClient.getQueryData(queryKey);
+    if (!before || before.revision <= location.revision) {
+      queryClient.setQueryData(queryKey, location);
+    }
     return queryClient.invalidateQueries({ queryKey: mockLocationKeys.list });
   };
 }
@@ -63,15 +70,26 @@ function useKeep(deviceId: DeviceId) {
 export type Wanted = Pick<Movement, 'metersPerSecond' | 'repeat'> & {
   readonly points: Movement['points'];
   readonly minutes: number;
+  readonly drawn?: Draft['points'];
 };
 
 export function useStart(deviceId: DeviceId) {
   const { api } = useHub();
+  const queryClient = useQueryClient();
+  const keep = useKeep(deviceId);
   return useMutation({
-    mutationFn: ({ points, ...wanted }: Wanted) =>
-      unwrap(api.PUT(path, { ...pathOf(deviceId), body: { points: [...points], ...wanted } })),
-    onSuccess: useKeep(deviceId),
-    onError: (error) => showFailure(t`Could not start`, error, t`It is unknown whether it started`),
+    mutationFn: ({ points, metersPerSecond, repeat, minutes }: Wanted) => {
+      const body = { points: [...points], metersPerSecond, repeat, minutes };
+      return unwrap(api.PUT(path, { ...pathOf(deviceId), body }));
+    },
+    onSuccess: (location, { drawn }) => {
+      if (drawn) drawOn(deviceId).hasSent(drawn);
+      return keep(location);
+    },
+    onError: (error) => {
+      showFailure(t`Could not start`, error, t`It is unknown whether it started`);
+      return queryClient.invalidateQueries({ queryKey: mockLocationKeys.one(deviceId) });
+    },
   });
 }
 

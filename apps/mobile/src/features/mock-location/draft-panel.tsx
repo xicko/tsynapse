@@ -14,7 +14,7 @@ import { Segments } from '@tsynapse/ui/choices/segments';
 import type { ReactElement } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { draw, useDraft, type Draft } from './draft-store';
+import { drawOn, useDraft, type Draft } from './draft-store';
 import { HowLong } from './how-long';
 import type { Road } from './mock-location-queries';
 import { lengthOf, wayOf, type Repeat } from './movement';
@@ -45,6 +45,7 @@ const paths = [
 ] as const;
 
 type DraftPanelProps = {
+  readonly deviceId: string;
   readonly name: string;
   readonly road: Road;
   readonly isStarting: boolean;
@@ -62,8 +63,9 @@ function titleOf(name: string, { points, chosen, repeat, kmh }: Draft, road: Roa
   return [lengthInWords(meters), `${name} · ${time}`];
 }
 
-export function DraftPanel({ name, road, isStarting, onStart }: DraftPanelProps) {
-  const draft = useDraft();
+export function DraftPanel({ deviceId, name, road, isStarting, onStart }: DraftPanelProps) {
+  const draft = useDraft(deviceId);
+  const draw = drawOn(deviceId);
   const { points, past, chosen, going, kmh, followsRoads, repeat, minutes } = draft;
   const isRoute = points.length > 1;
   const [title, detail] = titleOf(name, draft, road);
@@ -85,7 +87,7 @@ export function DraftPanel({ name, road, isStarting, onStart }: DraftPanelProps)
             selected={going}
             onSelect={(value) => draw.wish({ going: value, kmh: usualKmh[value] })}
           />
-          <SpeedLine kmh={kmh} onChange={(value) => draw.wish({ kmh: value })} />
+          <SpeedLine tellsWhileTyped kmh={kmh} onChange={(value) => draw.wish({ kmh: value })} />
         </YStack>
       </Reveal>
       <XStack gap="$1" flexWrap="wrap" mx="$-2">
@@ -112,7 +114,9 @@ export function DraftPanel({ name, road, isStarting, onStart }: DraftPanelProps)
         ) : null}
       </XStack>
       <Reveal open={road.problem !== undefined} inGap="$3">
-        <Problem tone="warning">{road.problem}</Problem>
+        <Problem tone="warning">
+          {road.problem && t`${road.problem} The phone goes straight instead.`}
+        </Problem>
       </Reveal>
       <Button
         look="primary"

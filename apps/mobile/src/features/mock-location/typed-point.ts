@@ -1,10 +1,11 @@
 import type { GeoPoint } from '@tsynapse/api';
 
-const number = String.raw`[-+]?\d+(?:[.,]\d+)?`;
+const number = String.raw`[-+−]?\d+(?:[.,]\d+)?`;
 const degrees = String.raw`([NSEW])?\s*(${number})\s*°?\s*(?:(\d+(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:["″”]|'')\s*)?([NSEW])?`;
 const pair = new RegExp(String.raw`^\s*(?:geo:)?${degrees}(?:\s*[,;]\s*|\s+)${degrees}\s*$`, 'iu');
 const south = /[sw]/iu;
 const alongEast = /[ew]/iu;
+const below = /^[-−]/u;
 const parts = 60;
 
 const read = (text = '0') => Number(text.replace(',', '.'));
@@ -13,9 +14,9 @@ type Side = { readonly value: number; readonly isEast: boolean | undefined };
 
 function sideOf([before, whole, minutes, seconds, after]: readonly (string | undefined)[]): Side {
   const letter = before ?? after;
-  const degreesOnly = read(whole);
-  const size = Math.abs(degreesOnly) + read(minutes) / parts + read(seconds) / parts ** 2;
-  const isBelow = degreesOnly < 0 || (letter !== undefined && south.test(letter));
+  const size =
+    read(whole?.replace(/^[-+−]/u, '')) + read(minutes) / parts + read(seconds) / parts ** 2;
+  const isBelow = below.test(whole ?? '') || (letter !== undefined && south.test(letter));
   return {
     value: isBelow ? -size : size,
     isEast: letter === undefined ? undefined : alongEast.test(letter),

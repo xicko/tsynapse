@@ -3,8 +3,8 @@ import type { GeoPoint, MockLocation } from '@tsynapse/api';
 import { Maximize, Undo2 } from '@tamagui/lucide-icons';
 import { FadeIn, IconButton, shadow, showToast, Swap, Text } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View, XStack } from 'tamagui';
+import { useState } from 'react';
+import { View, XStack, YStack } from 'tamagui';
 
 import { useDevice } from '@/features/devices/devices-queries';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
@@ -12,13 +12,14 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { DraftPanel } from './draft-panel';
-import { draw, mostPoints, useDraft } from './draft-store';
+import { drawOn, mostPoints, useDraft } from './draft-store';
 import { FailedPanel } from './failed-panel';
 import { LocationMap } from './location-map';
 import type { MapAim } from './map/map-types';
 import { MapCredits } from './map-credits';
 import { useMockLocation, useRoad, useStart } from './mock-location-queries';
 import { OverMap, useRoom } from './over-map';
+import { PhoneNews } from './phone-news';
 import { PlaceSearch } from './place-search';
 import { RunningPanel } from './running-panel';
 import { toMetersPerSecond } from './speeds';
@@ -30,12 +31,16 @@ function isOn(location: MockLocation | undefined, now: number): location is Mock
   return Date.parse(location.endsAt) > now;
 }
 
-function Hint({ name }: { readonly name: string }) {
-  const { past } = useDraft();
+type HintProps = { readonly deviceId: string; readonly name: string };
+
+function Hint({ deviceId, name }: HintProps) {
+  const { past } = useDraft(deviceId);
   return (
     <XStack items="center" gap="$2">
       <Text flex={1} color="$textMuted">{t`Press the map to choose where ${name} is.`}</Text>
-      {past.length > 0 ? <IconButton label={t`Undo`} icon={Undo2} onPress={draw.undo} /> : null}
+      {past.length > 0 ? (
+        <IconButton label={t`Undo`} icon={Undo2} onPress={drawOn(deviceId).undo} />
+      ) : null}
     </XStack>
   );
 }
@@ -49,8 +54,8 @@ export function MockLocationScreen() {
   const { data, dataUpdatedAt } = query;
   const clockAhead = data ? Date.parse(data.now) - dataUpdatedAt : 0;
   const now = useNow() + clockAhead;
-  const draft = useDraft();
-  useEffect(() => draw.open(deviceId), [deviceId]);
+  const draft = useDraft(deviceId);
+  const draw = drawOn(deviceId);
   const road = useRoad(draft);
   const start = useStart(deviceId);
   const { isWide, room, measure } = useRoom();
@@ -83,15 +88,13 @@ export function MockLocationScreen() {
     lookAt([point]);
   };
   const begin = () =>
-    start.mutate(
-      {
-        points: road.points ?? draft.points,
-        metersPerSecond: toMetersPerSecond(draft.kmh),
-        repeat: draft.repeat,
-        minutes: draft.minutes,
-      },
-      { onSuccess: draw.send },
-    );
+    start.mutate({
+      points: road.points ?? draft.points,
+      metersPerSecond: toMetersPerSecond(draft.kmh),
+      repeat: draft.repeat,
+      minutes: draft.minutes,
+      drawn: draft.points,
+    });
 
   const state = isDrawing
     ? 'drawing'
@@ -120,7 +123,7 @@ export function MockLocationScreen() {
           isWide={isWide}
           onHeight={measure}
           search={<PlaceSearch onFound={find} />}
-          credits={<MapCredits others={isDrawing ? road.credit : []} />}
+          credits={<MapCredits others={isDrawing || draft.isSent ? road.credit : []} />}
           action={
             everything.length > 1 ? (
               <FadeIn>
@@ -135,22 +138,35 @@ export function MockLocationScreen() {
             ) : null
           }
           panel={
-            <Swap at={state}>
-              {isDrawing ? (
-                <DraftPanel name={name} road={road} isStarting={start.isPending} onStart={begin} />
-              ) : shown?.state === 'failed' ? (
-                <FailedPanel
-                  name={name}
-                  location={shown}
-                  isThisPhone={device?.current === true}
-                  minutes={draft.minutes}
-                />
-              ) : shown ? (
-                <RunningPanel name={name} location={shown} clockAhead={clockAhead} />
-              ) : (
-                <Hint name={name} />
-              )}
-            </Swap>
+            <YStack gap="$3">
+              <PhoneNews
+                location={data}
+                running={shown || running?.state === 'failed' ? undefined : running}
+                now={now}
+                clockAhead={clockAhead}
+              />
+              <Swap at={state}>
+                {isDrawing ? (
+                  <DraftPanel
+                    deviceId={deviceId}
+                    name={name}
+                    road={road}
+                    isStarting={start.isPending}
+                    onStart={begin}
+                  />
+                ) : shown?.state === 'failed' ? (
+                  <FailedPanel
+                    name={name}
+                    location={shown}
+                    isThisPhone={device?.current === true}
+                  />
+                ) : shown ? (
+                  <RunningPanel name={name} location={shown} clockAhead={clockAhead} />
+                ) : (
+                  <Hint deviceId={deviceId} name={name} />
+                )}
+              </Swap>
+            </YStack>
           }
         />
       </View>

@@ -1,6 +1,5 @@
 import type { GeoPoint } from '@tsynapse/api';
 import { create } from 'zustand';
-import { useShallow } from 'zustand/react/shallow';
 
 import type { Repeat } from './movement';
 import { usualKmh, type Going } from './speeds';
@@ -22,7 +21,7 @@ type Wishes = {
   readonly minutes: number;
 };
 
-export type Draft = Drawn & Wishes & { readonly deviceId: string | undefined };
+export type Draft = Drawn & Wishes;
 
 const nothing: Drawn = { points: [], past: [], chosen: undefined, isSent: false };
 
@@ -43,34 +42,44 @@ const changed =
     isSent: false,
   });
 
-const useDraftStore = create<Draft>(() => ({ deviceId: undefined, ...nothing, ...usual }));
+type Drafts = Readonly<Record<string, Draft>>;
+
+const fresh: Draft = { ...nothing, ...usual };
+const useDraftStore = create<Drafts>(() => ({}));
 const { setState: set } = useDraftStore;
 
-export function useDraft(): Draft {
-  return useDraftStore(useShallow((draft) => draft));
+export function useDraft(deviceId: string): Draft {
+  return useDraftStore((drafts) => drafts[deviceId] ?? fresh);
 }
 
-export const draw = {
-  open: (deviceId: string) =>
-    set((draft) => (draft.deviceId === deviceId ? draft : { deviceId, ...nothing, ...usual })),
-  add: (point: GeoPoint) =>
-    set((draft) =>
-      draft.points.length < mostPoints ? changed((points) => [...points, point])(draft) : draft,
-    ),
-  move: (index: number, point: GeoPoint) =>
-    set(changed((points) => points.map((other, place) => (place === index ? point : other)))),
-  choose: (index: number | undefined) =>
-    set(({ chosen }) => ({ chosen: chosen === index ? undefined : index })),
-  remove: (index: number) => set(changed((points) => points.filter((_, place) => place !== index))),
-  undo: () =>
-    set(({ past }) => ({
-      points: past.at(-1) ?? [],
-      past: past.slice(0, -1),
-      chosen: undefined,
-      isSent: false,
-    })),
-  clear: () => set(changed(() => [])),
-  begin: (point: GeoPoint) => set(changed(() => [point])),
-  send: () => set({ isSent: true, chosen: undefined }),
-  wish: (wishes: Partial<Wishes>) => set(wishes),
-};
+export function drawOn(deviceId: string) {
+  const alter = (change: (draft: Draft) => Partial<Draft>) =>
+    set((drafts) => {
+      const draft = drafts[deviceId] ?? fresh;
+      return { [deviceId]: { ...draft, ...change(draft) } };
+    });
+  return {
+    add: (point: GeoPoint) =>
+      alter((draft) =>
+        draft.points.length < mostPoints ? changed((points) => [...points, point])(draft) : draft,
+      ),
+    move: (index: number, point: GeoPoint) =>
+      alter(changed((points) => points.map((other, place) => (place === index ? point : other)))),
+    choose: (index: number | undefined) =>
+      alter(({ chosen }) => ({ chosen: chosen === index ? undefined : index })),
+    remove: (index: number) =>
+      alter(changed((points) => points.filter((_, place) => place !== index))),
+    undo: () =>
+      alter(({ past }) => ({
+        points: past.at(-1) ?? [],
+        past: past.slice(0, -1),
+        chosen: undefined,
+        isSent: false,
+      })),
+    clear: () => alter(changed(() => [])),
+    begin: (point: GeoPoint) => alter(changed(() => [point])),
+    hasSent: (sent: readonly GeoPoint[]) =>
+      alter(({ points }) => (points === sent ? { isSent: true, chosen: undefined } : {})),
+    wish: (wishes: Partial<Wishes>) => alter(() => wishes),
+  };
+}

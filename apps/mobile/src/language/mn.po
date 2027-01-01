@@ -290,6 +290,11 @@ msgstr "{1} ур чадвараас {0} нь асаалттай"
 msgid "{0} offers no terminal now, so run it there yourself."
 msgstr "{0} дээр одоо терминал нээх боломжгүй тул тэнд өөрөө ажиллуулна уу."
 
+#. placeholder {0}: road.problem
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "{0} The phone goes straight instead."
+msgstr "{0} Утас оронд нь шулуунаар явна."
+
 #. placeholder {0}: exactly(usedOf(tokens))
 #: apps/mobile/src/features/agents/tokens/tokens-fact.tsx
 msgid "{0} used so far"
@@ -4247,7 +4252,7 @@ msgid "Archived: not in the list. The next message brings it back."
 msgstr "Архивласан: жагсаалтад байхгүй. Дараагийн мессежээр буцаж ирнэ."
 
 #: apps/mobile/src/features/files/files-screen.tsx
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "Arrived"
 msgstr "Ирсэн"
 
@@ -10097,6 +10102,10 @@ msgstr "Эхэлсэнгүй"
 msgid "It did not start again"
 msgstr "Дахин эхэлсэнгүй"
 
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "It did not start here."
+msgstr "Энд эхэлсэнгүй."
+
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 msgid "It does not run when the computer is back."
 msgstr "Компьютер дахин холбогдоход ажиллахгүй."
@@ -12051,6 +12060,10 @@ msgstr "Дээд"
 #: packages/ui/src/dates/names.ts
 msgid "May"
 msgstr "5-р сар"
+
+#: apps/mobile/src/features/mock-location/mock-location-row.tsx
+msgid "May be on until {until}"
+msgstr "{until} хүртэл асаалттай байж магадгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "May control phones"
@@ -14337,7 +14350,7 @@ msgstr "Утасныхаа хөгжүүлэгчийн тохиргоонд ху�
 msgid "On the screen there"
 msgstr "Дэлгэц дээр байсан"
 
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "On the way"
 msgstr "Явж байна"
 
@@ -15400,7 +15413,7 @@ msgstr "Агентуудыг түр зогсоох эсвэл үргэлжлүү
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #: apps/mobile/src/features/folders/folder-state.ts
 #: apps/mobile/src/features/jobs/job-card.tsx
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "Paused"
 msgstr "Түр зогссон"
 
@@ -18276,7 +18289,7 @@ msgid "Started again {clockTime}, not read since"
 msgstr "{clockTime}-д дахин эхэлсэн, түүнээс хойш уншаагүй"
 
 #. placeholder {0}: startedBy.name
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "Started by {0}"
 msgstr "{0} эхлүүлсэн"
 
@@ -18543,7 +18556,7 @@ msgstr "Энд байх"
 msgid "Stays as it is"
 msgstr "Хэвээрээ үлдэнэ"
 
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "Stays here"
 msgstr "Энд байна"
 
@@ -18584,6 +18597,7 @@ msgstr "Нээлттэй байгаа"
 #: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 #: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/still-running.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/command-card.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
@@ -20294,6 +20308,10 @@ msgid "The phone did not answer"
 msgstr "Утас хариу өгсөнгүй"
 
 #: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "The phone does not allow it any more"
+msgstr "Утас үүнийг зөвшөөрөхөө больсон"
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
 msgid "The phone does not allow it yet"
 msgstr "Утас хараахан зөвшөөрөөгүй байна"
 
@@ -20308,6 +20326,14 @@ msgstr "Утас бичлэгийг дуусгасан. Тэр хүртэл та
 #: apps/mobile/src/features/remote/apps-card.tsx
 msgid "The phone has no apps to show."
 msgstr "Утсанд харуулах апп алга."
+
+#: apps/mobile/src/features/mock-location/phone-news.tsx
+msgid "The phone has not confirmed yet."
+msgstr "Утас хараахан баталгаажуулаагүй байна."
+
+#: apps/mobile/src/features/mock-location/phone-news.tsx
+msgid "The phone has not confirmed yet. Its location may stay changed until {until}."
+msgstr "Утас хараахан баталгаажуулаагүй байна. Байршил нь {until} хүртэл өөрчлөгдсөн хэвээр байж магадгүй."
 
 #: apps/mobile/src/features/services/camera/camera-texts.ts
 msgid "The phone is not charging."
@@ -22202,6 +22228,14 @@ msgstr "tsynapse тэнд хариулахгүй байна. Тэр компью
 msgid "tsynapse does not run there"
 msgstr "Тэнд tsynapse ажиллахгүй байна"
 
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "tsynapse is not the mock location app any more. Choose it again in the developer options."
+msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "tsynapse is not the mock location app any more. On the phone, choose it again in the developer options."
+msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Утасныхаа хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
+
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "tsynapse is off"
 msgstr "tsynapse унтраалттай"
@@ -22615,6 +22649,7 @@ msgid "Until {last}"
 msgstr "{last} хүртэл"
 
 #: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/still-running.tsx
 msgid "Until {until}"
 msgstr "{until} хүртэл"
 
@@ -23180,7 +23215,7 @@ msgstr "{name}-тэй холбогдохыг хүлээж байна"
 msgid "Waiting for the hub"
 msgstr "Хабыг хүлээж байна"
 
-#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "Waiting for the phone…"
 msgstr "Утсыг хүлээж байна…"
 

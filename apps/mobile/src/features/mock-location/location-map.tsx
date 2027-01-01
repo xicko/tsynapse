@@ -21,6 +21,7 @@ type LocationMapProps = Pick<
 const problems: Readonly<Record<MapProblem, string>> = {
   'no-graphics': t`This device cannot draw it. A newer browser may help.`,
   unreachable: t`The hub did not send it.`,
+  'not-started': t`It did not start here.`,
 };
 
 export function LocationMap(shown: LocationMapProps) {

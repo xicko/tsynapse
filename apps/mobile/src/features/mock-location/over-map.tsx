@@ -1,11 +1,14 @@
 import { scale, shadow, SmoothHeight } from '@tsynapse/ui';
 import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack, YStack } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
+import { ScrollAboveKeyboard } from '@/keyboard/keyboard-room';
 import { useContentSize } from '@/navigation/layout-store';
 
+import { keepFieldInSight } from './keep-field-in-sight';
 import type { MapRoom } from './map/map-types';
 
 const cardWidth = scale.width.narrow;
@@ -47,12 +50,20 @@ function Panel({ isWide, children }: { readonly isWide: boolean; readonly childr
     ? { rounded: '$5' as const }
     : { borderTopLeftRadius: '$5' as const, borderTopRightRadius: '$5' as const };
   return (
-    <View {...corners} bg="$raised" boxShadow={shadow.raised}>
-      <SmoothHeight>
-        <View p="$4" pb={isWide ? '$4' : pageEdge + bottom}>
-          {children}
-        </View>
-      </SmoothHeight>
+    <View {...corners} shrink={1} minH={0} overflow="hidden" bg="$raised" boxShadow={shadow.raised}>
+      <ScrollAboveKeyboard
+        style={styles.scroller}
+        bottomOffset={pageEdge}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={keepFieldInSight}
+      >
+        <SmoothHeight>
+          <View p="$4" pb={isWide ? '$4' : pageEdge + bottom}>
+            {children}
+          </View>
+        </SmoothHeight>
+      </ScrollAboveKeyboard>
     </View>
   );
 }
@@ -61,7 +72,7 @@ export function OverMap({ isWide, search, credits, action, panel, onHeight }: Ov
   if (isWide) {
     return (
       <>
-        <YStack position="absolute" t={0} l={0} width={cardWidth} p="$4" gap="$3">
+        <YStack position="absolute" t={0} l={0} maxH="100%" width={cardWidth} p="$4" gap="$3">
           {search}
           <Panel isWide>{panel}</Panel>
         </YStack>
@@ -84,6 +95,8 @@ export function OverMap({ isWide, search, credits, action, panel, onHeight }: Ov
         {search}
       </View>
       <View
+        shrink={1}
+        minH={0}
         pointerEvents="box-none"
         onLayout={({ nativeEvent }) => onHeight({ bottom: nativeEvent.layout.height })}
       >
@@ -96,3 +109,5 @@ export function OverMap({ isWide, search, credits, action, panel, onHeight }: Ov
     </YStack>
   );
 }
+
+const styles = StyleSheet.create({ scroller: { flexGrow: 0 } });

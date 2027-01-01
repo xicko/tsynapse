@@ -1,6 +1,8 @@
 import type { GeoPoint } from '@tsynapse/api';
-import { addProtocol, LngLatBounds, Map as LibreMap, removeProtocol } from 'maplibre-gl';
+import { LngLatBounds, Map as LibreMap } from 'maplibre-gl';
 import { shallow } from 'zustand/shallow';
+
+import { retryDelay } from '@/hub/retry-delay';
 
 import { isSameMovement, wayOf } from '../movement';
 
@@ -8,14 +10,15 @@ import type { MapProblem, MapRoom, MapViewProps } from './map-types';
 import { createMovingMark } from './moving-mark';
 import { createNumberedPoints } from './numbered-points';
 import { paintMap } from './paint';
-import { pieceReader, scheme, styleAddress } from './pieces';
+import { openPieces } from './pieces';
 import { addWay, drawWay, paintWay } from './way-layers';
+import { awaitWorker } from './worker';
 
 const closest = 18;
 const closeEnough = 15;
 const fromTheEdge = 48;
 const flySpeed = 1.8;
-const triesAgainAfter = 5000;
+const calmAfter = 60_000;
 
 type Shown = Omit<MapViewProps, 'dom'>;
 type Told = Pick<
@@ -50,10 +53,10 @@ function middleOf(host: HTMLElement, room: MapRoom): [number, number] {
 export function createMap(host: HTMLElement, first: Shown, told: Told): DrawnMap {
   const { begin, words } = first;
   const problem = (kind: MapProblem) => told.onProblem(kind);
-  addProtocol(scheme, pieceReader(told.readPiece));
+  const pieces = openPieces(told.readPiece);
   const map = new LibreMap({
     container: host,
-    style: styleAddress,
+    style: pieces.style,
     center: lngLat(begin.center),
     zoom: begin.zoom,
     maxZoom: closest,
@@ -71,6 +74,9 @@ export function createMap(host: HTMLElement, first: Shown, told: Told): DrawnMap
   let shown = first;
   let isReady = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
+  let triedAt = 0;
+  let stopWaiting: (() => void) | undefined;
   const mark = createMovingMark(map, words.phone);
   const drawStraight = (points: readonly GeoPoint[]) =>
     drawWay(map, { way: wayOf(points, shown.repeat), dots: [] });
@@ -123,11 +129,14 @@ export function createMap(host: HTMLElement, first: Shown, told: Told): DrawnMap
   };
 
   map.on('style.load', () => {
+    stopWaiting = awaitWorker(map, {
+      onStart: told.onReady,
+      onFail: () => problem('not-started'),
+    });
     paintMap(map, shown.colors);
     addWay(map, shown.colors);
     draw(undefined);
     isReady = true;
-    told.onReady();
   });
   map.on('click', ({ lngLat: at }) => {
     const { lat, lng } = at.wrap();
@@ -140,10 +149,12 @@ export function createMap(host: HTMLElement, first: Shown, told: Told): DrawnMap
   map.on('error', () => {
     if (!isReady) problem('unreachable');
     else if (timer === undefined) {
+      failures = Date.now() - triedAt > calmAfter ? 1 : failures + 1;
       timer = setTimeout(() => {
         timer = undefined;
+        triedAt = Date.now();
         for (const id of Object.keys(map.getStyle().sources)) map.refreshTiles(id);
-      }, triesAgainAfter);
+      }, retryDelay(failures));
     }
   });
 
@@ -160,10 +171,11 @@ export function createMap(host: HTMLElement, first: Shown, told: Told): DrawnMap
     },
     dispose: () => {
       clearTimeout(timer);
+      stopWaiting?.();
       mark.dispose();
       numbered.dispose();
       map.remove();
-      removeProtocol(scheme);
+      pieces.close();
     },
   };
 }

@@ -32,7 +32,7 @@ export type MapSight = { readonly center: GeoPoint; readonly zoom: number };
 
 export type MapAim = { readonly turn: number; readonly points: readonly GeoPoint[] };
 
-export type MapProblem = 'no-graphics' | 'unreachable';
+export type MapProblem = 'no-graphics' | 'unreachable' | 'not-started';
 
 export type MapPiece = string | ArrayBuffer;
 
