@@ -152,3 +152,28 @@ func TestABusThatEndsIsNoticed(t *testing.T) {
 		t.Fatalf("follow() = %v", err)
 	}
 }
+
+func TestWhoSitsAtTheScreen(t *testing.T) {
+	for name, one := range map[string]struct {
+		session  map[string]any
+		noScreen bool
+		want     bool
+	}{
+		"at the screen":           {nil, false, true},
+		"locked":                  {map[string]any{"LockedHint": true}, false, true},
+		"idle":                    {map[string]any{"IdleHint": true}, false, true},
+		"another account":         {map[string]any{"Active": false}, false, false},
+		"from another computer":   {map[string]any{"Remote": true}, false, false},
+		"without a screen at all": {map[string]any{"Seat": place{Path: "/"}}, false, false},
+		"nobody is logged in":     {nil, true, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake := atTheScreen(one.session)
+			fake.noScreen = one.noScreen
+			desktop, _ := fake.start(t)
+			if got, err := desktop.inFront(t.Context()); err != nil || got != one.want {
+				t.Fatalf("in front = %v, %v, want %v", got, err, one.want)
+			}
+		})
+	}
+}
