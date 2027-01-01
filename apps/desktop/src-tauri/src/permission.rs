@@ -270,6 +270,7 @@ mod tests {
             (&words.folders, "deleted"),
             (&words.mirror, "one-time codes"),
             (&words.paste, "terminal"),
+            (&words.camera, "see live"),
         ] {
             assert!(
                 (question.text)("http://hub.test").contains(power),

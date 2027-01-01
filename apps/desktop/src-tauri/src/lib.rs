@@ -1,4 +1,6 @@
 mod address;
+#[cfg(not(target_os = "linux"))]
+mod camera;
 #[cfg(target_os = "macos")]
 mod center;
 mod click;
@@ -18,6 +20,8 @@ mod errand;
 mod error;
 #[cfg(target_os = "macos")]
 mod finder;
+#[cfg(target_os = "macos")]
+mod heard;
 mod leaving;
 mod login;
 #[cfg(target_os = "macos")]
@@ -54,7 +58,9 @@ use std::{
     sync::Arc,
 };
 
-use tauri::{App, AppHandle, Manager, RunEvent, Wry, async_runtime::block_on, plugin::TauriPlugin};
+use tauri::{
+    App, AppHandle, Builder, Manager, RunEvent, Wry, async_runtime::block_on, plugin::TauriPlugin,
+};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
@@ -81,6 +87,10 @@ pub fn start() -> ExitCode {
     if mirror::is_asked_for(env::args_os()) {
         return mirror::read_aloud();
     }
+    #[cfg(not(target_os = "linux"))]
+    if camera::is_asked_for(env::args_os()) {
+        return camera::read();
+    }
     #[cfg(target_os = "macos")]
     if let Some(folder) = update::folder_to_watch(env::args_os()) {
         return update::watch(&folder);
@@ -96,7 +106,7 @@ pub fn start() -> ExitCode {
 
 fn run() -> tauri::Result<()> {
     let context = tauri::generate_context!();
-    let mut builder = tauri::Builder::default()
+    let mut builder = Builder::default()
         .plugin(tauri_plugin_single_instance::init(
             |app, arguments, folder| {
                 to_send::offer(app, to_send::named_in(&arguments, Path::new(&folder)));
@@ -121,19 +131,7 @@ fn run() -> tauri::Result<()> {
     if update::is_configured(context.config()) {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }
-    #[cfg(target_os = "macos")]
-    {
-        builder = builder
-            .plugin(tauri_nspanel::init())
-            .manage(page_ends::PageEnds::default())
-            .manage(covered::Covers::default())
-            .on_web_content_process_terminate(page_ends::load_again);
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        builder = builder.plugin(keep_the_place_of_the_window());
-    }
-    builder
+    with_parts_of_the_system(builder)
         .invoke_handler(tauri::generate_handler![
             commands::watch,
             commands::listen,
@@ -152,6 +150,7 @@ fn run() -> tauri::Result<()> {
             commands::set_folders,
             commands::set_explorer,
             commands::set_mirror,
+            commands::set_camera,
             commands::add_agent_folder,
             commands::remove_agent_folder,
             commands::set_receive,
@@ -193,11 +192,31 @@ fn run() -> tauri::Result<()> {
     Ok(())
 }
 
+fn with_parts_of_the_system(mut builder: Builder<Wry>) -> Builder<Wry> {
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder
+            .plugin(tauri_nspanel::init())
+            .manage(page_ends::PageEnds::default())
+            .manage(covered::Covers::default())
+            .on_web_content_process_terminate(page_ends::load_again);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        builder = builder.register_uri_scheme_protocol(camera::SCHEME, camera::serve);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        builder = builder.plugin(keep_the_place_of_the_window());
+    }
+    builder
+}
+
 #[cfg(not(target_os = "macos"))]
 fn keep_the_place_of_the_window() -> TauriPlugin<Wry> {
-    use tauri_plugin_window_state::{Builder, StateFlags};
+    use tauri_plugin_window_state::{Builder as Keeper, StateFlags};
 
-    Builder::new()
+    Keeper::new()
         .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
         .with_filter(|label| label == window::LABEL)
         .build()
@@ -220,6 +239,10 @@ fn set_up(app: &App) -> error::Result<()> {
     let comeback = Comeback::new(&folder);
     let choice = Arc::new(Choice::new(&folder));
     app.manage(Requests::default());
+    #[cfg(not(target_os = "linux"))]
+    let use_cameras = camera::about(app)?;
+    #[cfg(target_os = "linux")]
+    let use_cameras = |_| {};
     let desktop = Desktop::start(Setup {
         file: SettingsFile::new(&folder),
         tsyn: tsyn()?,
@@ -237,6 +260,7 @@ fn set_up(app: &App) -> error::Result<()> {
         start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
         linked: Box::new(update::about(app.clone())),
         keys_changed: Box::new(panel::shortcut::about(app.clone())),
+        use_cameras: Box::new(use_cameras),
     });
     let settings = desktop.settings();
     words::speak(settings.language);
@@ -290,6 +314,8 @@ fn handle(app: &AppHandle, event: RunEvent) {
         dead_page::end_every_one(app);
         update::leave(app);
     }
+    #[cfg(not(target_os = "linux"))]
+    camera::handle(app, &event);
     panel::handle(app, &event);
     session_window::handle(app, &event);
     window::handle(app, &event, || desktop.settings().tray);

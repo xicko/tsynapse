@@ -9,6 +9,8 @@ mod supervisor;
 #[cfg(unix)]
 #[cfg(test)]
 pub use child::install_program;
+#[cfg(not(target_os = "linux"))]
+pub use child::spawn_alone;
 pub use deliveries::{Deliveries, Order, Progress, Wish};
 pub use launch::{Launch, inherited};
 pub use search::{FoundHub, find_hubs};

@@ -1,3 +1,5 @@
+mod clipboard;
+
 use std::{
     collections::HashMap,
     env,
@@ -6,12 +8,11 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use base64::prelude::{BASE64_STANDARD, Engine as _};
 use serde::Serialize;
 use tauri::ipc::Channel;
 
 use crate::{
-    clipboard::{Clipboard, Item, Open, Told},
+    clipboard::{Clipboard, Open},
     error::{Error, Result},
     node::{
         Copying, Deliveries, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report,
@@ -21,7 +22,7 @@ use crate::{
     screen::System,
     settings::{Allowed, PanelChoices, Settings, SettingsFile},
     update::Step,
-    words::{Note, Reason, words},
+    words::{Reason, words},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -39,6 +40,7 @@ pub struct View {
     node_report: Report,
     news_status: Status,
     clipboard_problem: Option<Reason>,
+    camera_problem: Option<Reason>,
     kept: Option<Kept>,
     ignores_next_copy: bool,
     shortcut_problems: Problems,
@@ -71,6 +73,7 @@ pub struct Desktop {
     start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     linked: Box<dyn Fn() + Send + Sync>,
     keys_changed: Box<dyn Fn() + Send + Sync>,
+    use_cameras: Box<dyn Fn(bool) + Send + Sync>,
     clipboard: Arc<Clipboard>,
     node: Supervisor,
     news: Supervisor,
@@ -100,6 +103,7 @@ pub struct Setup {
     pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     pub linked: Box<dyn Fn() + Send + Sync>,
     pub keys_changed: Box<dyn Fn() + Send + Sync>,
+    pub use_cameras: Box<dyn Fn(bool) + Send + Sync>,
 }
 
 impl Desktop {
@@ -116,6 +120,7 @@ impl Desktop {
                         node_report: Report::default(),
                         news_status: Status::default(),
                         clipboard_problem: None,
+                        camera_problem: None,
                         kept: None,
                         ignores_next_copy: false,
                         shortcut_problems: Problems::default(),
@@ -140,6 +145,7 @@ impl Desktop {
                 start_by_itself: setup.start_by_itself,
                 linked: setup.linked,
                 keys_changed: setup.keys_changed,
+                use_cameras: setup.use_cameras,
                 clipboard: Clipboard::new(setup.open_clipboard, move |told| {
                     if let Some(desktop) = copier.upgrade() {
                         desktop.heard_from_the_clipboard(told);
@@ -232,6 +238,7 @@ impl Desktop {
         }
         state.view.settings = settings.clone();
         tell(&state);
+        (self.use_cameras)(gives_cameras(&state.view));
         drop(state);
         if (&settings.hub, &settings.panel) != (&before.hub, &before.panel) {
             (self.keys_changed)();
@@ -300,91 +307,6 @@ impl Desktop {
         }
     }
 
-    fn heard_from_the_clipboard(&self, told: Told) {
-        match told {
-            Told::Copied(Item::Text(text)) => self.say_copying(&Copying::Copied(&text)),
-            Told::Copied(Item::Picture(picture)) => {
-                self.say_copying(&Copying::Picture(BASE64_STANDARD.encode(picture)));
-            }
-            Told::Ignored => self.show(|view| view.ignores_next_copy = false),
-            Told::Refusal(problem) => self.show(|view| view.clipboard_problem = problem),
-        }
-    }
-
-    fn share_the_clipboard(&self, with_pictures: bool) {
-        let problem = self.clipboard.start(with_pictures);
-        self.show(|view| view.clipboard_problem = problem);
-        if problem.is_some() {
-            return;
-        }
-        let words = words();
-        self.say_once(
-            |settings| &mut settings.clipboard_told_for,
-            "clipboard",
-            &words.shares_texts,
-        );
-        if with_pictures {
-            self.say_once(
-                |settings| &mut settings.pictures_told_for,
-                "clipboard-pictures",
-                &words.shares_pictures,
-            );
-        }
-    }
-
-    fn say_once(
-        &self,
-        told_for: fn(&mut Settings) -> &mut Option<String>,
-        name: &str,
-        note: &Note,
-    ) {
-        let mut settings = self.settings();
-        let hub = settings.hub.clone();
-        if *told_for(&mut settings) == hub {
-            return;
-        }
-        let noted = self.change(|settings| {
-            *told_for(settings) = hub;
-            Ok(())
-        });
-        if let Err(error) = noted {
-            log::warn!("the note about the clipboard will come again: {error}");
-        }
-        (self.show_message)(Message {
-            name: Some(name.into()),
-            title: note.title.into(),
-            body: note.body.into(),
-            about: None,
-            code: None,
-        });
-    }
-
-    fn leave_the_clipboard(&self) {
-        self.clipboard.stop();
-        let mut state = self.lock();
-        let kept = state.view.kept.take();
-        let problem = state.view.clipboard_problem.take();
-        let ignored = std::mem::take(&mut state.view.ignores_next_copy);
-        if kept.is_some() || problem.is_some() || ignored {
-            tell(&state);
-        }
-    }
-
-    pub fn take(&self, item: &Item, seconds_left: Option<u64>) -> Result<u64> {
-        self.clipboard
-            .take(item, seconds_left)
-            .map_err(Error::Clipboard)
-    }
-
-    pub fn still_has(&self, put: u64) -> bool {
-        self.clipboard.still_has(put)
-    }
-
-    pub fn ignore_next_copy(&self, on: bool) {
-        self.clipboard.ignore_next(on);
-        self.show(|view| view.ignores_next_copy = on);
-    }
-
     pub fn keys_of_the_panel(&self) -> PanelChoices {
         let state = self.lock();
         let settings = &state.view.settings;
@@ -414,6 +336,13 @@ impl Desktop {
 
     pub fn show_shortcut_problems(&self, problems: Problems) {
         self.show(|view| view.shortcut_problems = problems);
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    pub fn show_camera_problem(&self, problem: Option<Reason>) {
+        if self.lock().view.camera_problem != problem {
+            self.show(|view| view.camera_problem = problem);
+        }
     }
 
     fn count_requests(&self, waiting: usize) {
@@ -493,6 +422,7 @@ impl Desktop {
         let mut state = self.lock();
         edit(&mut state.view);
         tell(&state);
+        (self.use_cameras)(gives_cameras(&state.view));
     }
 
     fn lock(&self) -> MutexGuard<'_, State> {
@@ -508,6 +438,21 @@ fn named_by(status: &Status, settings: &Settings) -> Result<LinkedHub> {
         }),
         _ => Err(Error::NotLinked),
     }
+}
+
+fn gives_cameras(
+    View {
+        settings,
+        node_report,
+        ..
+    }: &View,
+) -> bool {
+    let has_a_node = match &node_report.status {
+        Status::Linked { .. } | Status::Unlinked { .. } => true,
+        Status::Elsewhere { hub, .. } => settings.is_of_the_hub(hub),
+        _ => false,
+    };
+    settings.allowed.camera && has_a_node
 }
 
 fn tell(state: &State) {

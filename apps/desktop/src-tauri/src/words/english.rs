@@ -1,3 +1,5 @@
+#[cfg(not(target_os = "linux"))]
+use super::LookedAt;
 #[cfg(target_os = "macos")]
 use super::Menu;
 use super::{Asks, Choice, Download, Leaving, Note, Reason, Rights, Tray, Update, Words};
@@ -132,6 +134,25 @@ pub const ENGLISH: Words = Words {
             )
         },
     },
+    camera: Asks {
+        title: "Show the camera of this computer?",
+        text: |hub| {
+            format!(
+                "You will be able to see live what the cameras of this computer see, from your \
+                 other devices through the hub at {hub}. Other people on the hub cannot. Each \
+                 time, a message on this computer says who looks."
+            )
+        },
+    },
+    #[cfg(not(target_os = "linux"))]
+    looked_at: LookedAt {
+        title: "The camera is on",
+        looks: |login, device| match device {
+            Some(device) => format!("{login} looks at the camera of this computer, from {device}."),
+            None => format!("{login} looks at the camera of this computer."),
+        },
+        stop: "Stop",
+    },
     folder_for_agents: "Choose a folder that agents may work in",
     folder_for_files: "Choose the folder for files from your devices",
     leaving: Leaving {
@@ -215,6 +236,7 @@ pub const ENGLISH: Words = Words {
         folders: "synced folders",
         explorer: "all its files",
         mirror: "its notifications",
+        camera: "its camera",
         paste: "pasting from the panel",
         wake: "waking other devices",
         adb: "control of phones",
@@ -244,6 +266,16 @@ fn reason(reason: Reason) -> &'static str {
         Reason::MacKeepsTheClipboard => {
             "macOS does not let tsynapse read the clipboard. Allow it in System Settings, Privacy \
              & Security, Paste from Other Apps."
+        }
+        #[cfg(target_os = "macos")]
+        Reason::MacKeepsTheCamera => {
+            "macOS does not let tsynapse use the camera. Allow it in System Settings, Privacy & \
+             Security, Camera."
+        }
+        #[cfg(windows)]
+        Reason::WindowsKeepsTheCamera => {
+            "Windows does not let tsynapse use the camera. Allow it in the privacy settings of \
+             Windows, under Camera, also for desktop apps."
         }
         Reason::KeysOnWayland => "This desktop uses Wayland, where no app can wait for keys.",
         Reason::KeysTaken => "Another program uses these keys. Choose others in the settings.",

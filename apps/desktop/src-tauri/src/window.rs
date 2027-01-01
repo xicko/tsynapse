@@ -22,6 +22,7 @@ use crate::{
 };
 
 pub const LABEL: &str = "main";
+pub const LOOKED_AT: &str = "looked-at";
 pub const REST: Duration = Duration::from_mins(10);
 pub const HIDDEN: &str = "--hidden";
 const SHOWN_BESIDE: &str = "show";
@@ -67,10 +68,7 @@ pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Res
             app.state::<Downloads>().follow(app, event);
             true
         })
-        .on_permission_request(|_, kind| match kind {
-            PermissionKind::ClipboardRead => PermissionResponse::Default,
-            _ => PermissionResponse::Deny,
-        })
+        .on_permission_request(|_, kind| may_have(kind))
         .on_document_title_changed(|window, title| name(&window, &title))
         .build()?;
     window.set_zoom(settings.zoom())?;
@@ -78,6 +76,13 @@ pub fn build(app: &AppHandle, config: &WindowConfig, settings: &Settings) -> Res
     #[cfg(target_os = "linux")]
     crate::dead_page::load_again(&window)?;
     Ok(window)
+}
+
+pub fn may_have(kind: PermissionKind) -> PermissionResponse {
+    match kind {
+        PermissionKind::ClipboardRead => PermissionResponse::Default,
+        _ => PermissionResponse::Deny,
+    }
 }
 
 fn name(window: &WebviewWindow, title: &str) {
@@ -127,7 +132,7 @@ pub fn all(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
 }
 
 pub fn besides_the_panel(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
-    all(app).filter(|window| window.label() != panel::LABEL)
+    all(app).filter(|window| ![panel::LABEL, LOOKED_AT].contains(&window.label()))
 }
 
 pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
@@ -309,6 +314,17 @@ mod tests {
         assert!(!closing_quits(true, false), "the tray icon opens it again");
         assert!(!closing_quits(false, true), "the Dock opens it again");
         assert!(closing_quits(false, false), "nothing would open it again");
+    }
+
+    #[test]
+    fn no_page_gets_the_camera_or_the_microphone() {
+        for kind in [
+            PermissionKind::Camera,
+            PermissionKind::Microphone,
+            PermissionKind::DisplayCapture,
+        ] {
+            assert!(matches!(may_have(kind), PermissionResponse::Deny));
+        }
     }
 
     #[test]

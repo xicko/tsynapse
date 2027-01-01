@@ -1,3 +1,5 @@
+mod allowed;
+
 use std::{
     fs,
     io::{self, Write},
@@ -9,11 +11,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tauri::Url;
 
-use crate::{
-    address::is_page_of_agent,
-    panel::Part,
-    words::{Language, Rights},
-};
+pub use self::allowed::Allowed;
+use crate::{address::is_page_of_agent, panel::Part, words::Language};
 
 const A_DAY: u64 = 24 * 60 * 60;
 const SMALLEST_SIZE: u16 = 50;
@@ -110,71 +109,6 @@ impl PanelChoices {
             Part::Now => self.now_shortcut = keys,
             Part::Copied => self.shortcut = keys,
         }
-    }
-}
-
-fn as_in_every_version_before() -> bool {
-    true
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct Allowed {
-    #[serde(default = "as_in_every_version_before")]
-    pub wake: bool,
-    #[serde(default = "as_in_every_version_before")]
-    pub adb: bool,
-    pub power: bool,
-    pub terminal: bool,
-    pub agent: bool,
-    pub folders: bool,
-    pub explorer: bool,
-    pub receive_folder: Option<String>,
-    pub mirror: bool,
-    pub paste: bool,
-}
-
-impl Allowed {
-    pub fn needs_a_known_hub(&self) -> bool {
-        let without_a_known_hub = Self {
-            wake: self.wake,
-            adb: self.adb,
-            power: self.power,
-            paste: self.paste,
-            ..Self::default()
-        };
-        *self != without_a_known_hub
-    }
-
-    pub fn names(&self, rights: &Rights) -> Vec<&'static str> {
-        let Self {
-            wake,
-            adb,
-            power,
-            terminal,
-            agent,
-            folders,
-            explorer,
-            receive_folder,
-            mirror,
-            paste,
-        } = self;
-        [
-            (receive_folder.is_some(), rights.receiving),
-            (*terminal, rights.terminal),
-            (*agent, rights.agents),
-            (*folders, rights.folders),
-            (*explorer, rights.explorer),
-            (*mirror, rights.mirror),
-            (*paste, rights.paste),
-            (*wake, rights.wake),
-            (*adb, rights.adb),
-            (*power, rights.sleep),
-            (*power, rights.shutdown),
-        ]
-        .into_iter()
-        .filter_map(|(is_on, name)| is_on.then_some(name))
-        .collect()
     }
 }
 
@@ -277,6 +211,11 @@ impl Settings {
             .any(|hub| is_page_of_agent(url, hub))
     }
 
+    pub fn is_of_the_hub(&self, address: &str) -> bool {
+        let mut addresses = self.hub.iter().chain(&self.other_addresses);
+        addresses.any(|known| known == address)
+    }
+
     pub fn add_agent_folder(&mut self, folder: String) {
         if !self.agent_folders.contains(&folder) {
             self.agent_folders.push(folder);
@@ -365,6 +304,7 @@ mod tests {
                 explorer: true,
                 receive_folder: Some("/work/received".into()),
                 mirror: true,
+                camera: true,
                 paste: true,
             },
             agent_folders: vec!["/work/one".into()],
@@ -381,7 +321,7 @@ mod tests {
         assert_eq!(settings, Settings::of_a_new_computer());
         assert!(!settings.allowed.terminal && !settings.allowed.agent && !settings.allowed.mirror);
         assert!(!settings.allowed.folders && !settings.allowed.explorer);
-        assert!(!settings.allowed.paste);
+        assert!(!settings.allowed.paste && !settings.allowed.camera);
         assert_eq!(settings.allowed.receive_folder, None);
     }
 
@@ -416,6 +356,7 @@ mod tests {
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings.hub.as_deref(), Some("http://hub.test:7420"));
         assert!(settings.node && settings.tray && settings.stay_awake && !settings.allowed.mirror);
+        assert!(!settings.allowed.camera);
         assert!(settings.update_by_itself && settings.allowed.terminal);
         assert!(
             !settings.allowed.power,
@@ -515,15 +456,6 @@ mod tests {
             ]
         );
         assert_eq!(settings.allowed, Allowed::default());
-    }
-
-    #[test]
-    fn only_what_a_first_hub_may_do_works_before_the_hub_is_known() {
-        let mut allowed = Settings::of_a_new_computer().allowed;
-        allowed.paste = true;
-        assert!(!allowed.needs_a_known_hub());
-        allowed.mirror = true;
-        assert!(allowed.needs_a_known_hub());
     }
 
     #[test]

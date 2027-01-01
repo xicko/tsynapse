@@ -29,6 +29,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | `src-tauri/src/to_send.rs`, `finder.rs`, `src-tauri/send-to.nsh` | files that come from the Finder or the Explorer: read for the page, and the entry in both menus |
 | `src-tauri/src/to_send/copies.rs` | copies of dropped and pasted files, so that they can be sent directly to a phone |
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
+| `src-tauri/src/camera/` | gives the cameras of macOS and Windows to the node, as in [cameras.md](../../docs/architecture/cameras.md#between-the-desktop-app-and-the-node), and shows who looks |
 | `src-tauri/src/update/`, `comeback.rs` | updates from the hub, and the rollback |
 | `src-tauri/src/panel/` | the [panel](../../docs/architecture/panel.md) beside the icon |
 | `src-tauri/capabilities/` | the commands that the page may call, and the smaller set of the panel |
@@ -42,10 +43,20 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 - **On a Mac the page of a window that nobody saw for an hour is closed too,** when other windows cover it, when it is minimized or when the screen is off. The window stays where it is, and the page loads again as soon as a part of it is seen, at the same address and the same scroll position. Typed text, an open sheet, a terminal, output in the Shell tab, a transfer, a recording and an agent that writes in the shown session keep it open. The app then looks again every minute.
 - **The node gets its settings from the app** and nothing from the environment. It exits when its standard input closes, so also when the app is killed.
 - **A node that was installed with the install command** is used instead of the one of the app, and the app hides the switches that are set there.
-- **Powerful features are off by default:** the shell, agents, received files and notifications. They are turned off again when the hub changes.
+- **Powerful features are off by default:** the shell, agents, received files, notifications and the camera. They are turned off again when the hub changes.
 - **A hub that moved** to another computer under the same address is refused while one of them is on: "another computer answers at the address of the hub". Turn them off, wait for the connection, and turn them on again.
 - **The page on Linux** runs in a separate process, which the app stops itself. WebKit would crash a busy one on purpose and write a core dump of its whole memory to the disk.
 - **Settings** are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
+
+## The camera
+
+On macOS and Windows the app reads the camera, also beside a node that was installed with the install command. That node needs the capability `camera`, too. On Linux the node reads it, and the app only passes the switch on.
+
+- **The app connects to the node only while the switch is on,** and again every 5 seconds when the connection ended.
+- **A camera is read by a child, `tsynapse read-camera`,** so that a crash in a driver does not end the app. It ends with its input.
+- **The message is a small window of its own,** always on top, without the page of the app and without scripts. Closing it does the same as its button.
+- **macOS asks for the camera** when the switch is turned on, or when the window comes to the front and nobody has answered yet. Windows asks nothing. Its privacy settings can refuse the camera to all desktop apps.
+- **To try it without a camera,** build with `--features made-up-camera`. The app then offers a moving picture and a second camera that is always in use, and never touches a real one.
 
 ## Removing messages
 

@@ -159,6 +159,32 @@ test('a Mac cannot send its notifications, and says so', async () => {
   expect(button('Show notifications')).toBeEnabled();
 });
 
+const camera = 'Show the camera';
+
+test('the camera is off until asked, and says what the system refuses', async () => {
+  const refusal = 'macOS does not let tsynapse use the camera.';
+  await open({ system: 'macos', cameraProblem: refusal });
+  expect(button(camera)).not.toBeChecked();
+  expect(screen.queryByText(refusal)).not.toBeOnTheScreen();
+  fireEvent.press(button(camera));
+  await waitFor(() => expect(shell.calls.setCamera).toHaveBeenCalledWith(true));
+  await shell.show({ camera: true });
+  expect(screen.getByText(refusal)).toBeOnTheScreen();
+  await shell.show({ cameraProblem: null });
+  expect(screen.queryByText(refusal)).not.toBeOnTheScreen();
+});
+
+test.each(['macos', 'windows'])(
+  'beside an installed node the app of %s still gives the camera',
+  async (system) => {
+    const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
+    await open({ system, nodeReport: { status, missing: [] } });
+    expect(button(camera)).toBeEnabled();
+    expect(screen.queryByRole('switch', { name: 'Shell' })).toBeNull();
+    expect(screen.queryByText('Not possible on a Mac')).toBeNull();
+  },
+);
+
 test('no switch for notifications shows while the computer is not connected to a hub', async () => {
   await open({ node: false });
   expect(screen.queryByRole('switch', { name: mirror })).not.toBeOnTheScreen();
@@ -358,7 +384,7 @@ test('the node that was installed here has the link, so its switches are not sho
   ).toBeOnTheScreen();
   expect(screen.getByText(/Run it again with --capabilities/)).toBeOnTheScreen();
   expect(button('Connect to the hub')).toBeChecked();
-  for (const name of ['Shell', 'Agents', mirror]) {
+  for (const name of ['Shell', 'Agents', mirror, camera]) {
     expect(screen.queryByRole('switch', { name })).toBeNull();
   }
 

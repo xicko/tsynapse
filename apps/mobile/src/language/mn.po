@@ -14617,6 +14617,10 @@ msgstr "{appName} аппын зөвхөн энэ төрлийн мэдэгдэл
 msgid "Only to a folder on {host}"
 msgstr "Зөвхөн {host} дээрх фолдерт"
 
+#: apps/mobile/src/features/settings/show-camera.tsx
+msgid "Only to you. A message shows each time"
+msgstr "Зөвхөн танд. Харах бүрд мессеж гарна"
+
 #: apps/mobile/src/features/rules/rule-trial.tsx
 msgid "Only tried. Nothing was done."
 msgstr "Зөвхөн туршсан. Юу ч хийгдээгүй."
@@ -17865,6 +17869,10 @@ msgstr "Зөвхөн хариу, алхам эсвэл бүгдийг харуу
 #: apps/mobile/src/keyboard/shortcuts-sheet.tsx
 msgid "Show or hide the names in the sidebar"
 msgstr "Хажуугийн цэсний нэрсийг харуулах эсвэл нуух"
+
+#: apps/mobile/src/features/settings/show-camera.tsx
+msgid "Show the camera"
+msgstr "Камер харуулах"
 
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "Show the code again and scan it."

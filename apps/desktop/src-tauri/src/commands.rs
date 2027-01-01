@@ -256,6 +256,33 @@ pub async fn set_mirror(
 }
 
 #[tauri::command]
+pub async fn set_camera(
+    app: AppHandle,
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.allowed.camera = on;
+        Ok(())
+    };
+    if on {
+        let question = &words().camera;
+        let hub = desktop.hub_for_notifications()?;
+        let agreed = permission::agree(&window, hub, &questions, question).await?;
+        if let Some(agreement) = agreed {
+            agreement.turn_on(&desktop, switch)?;
+            #[cfg(not(target_os = "linux"))]
+            crate::camera::ask_the_system(&app).await;
+        }
+        return Ok(());
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn set_stay_awake(desktop: App<'_>, on: bool) -> Result<()> {
     desktop.change(|settings| {
         settings.stay_awake = on;

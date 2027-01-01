@@ -1,3 +1,5 @@
+#[cfg(not(target_os = "linux"))]
+use super::LookedAt;
 #[cfg(target_os = "macos")]
 use super::Menu;
 use super::{Asks, Choice, Download, Leaving, Note, Reason, Rights, Tray, Update, Words};
@@ -132,6 +134,27 @@ pub const MONGOLIAN: Words = Words {
             )
         },
     },
+    camera: Asks {
+        title: "Энэ компьютерийн камерыг харуулах уу?",
+        text: |hub| {
+            format!(
+                "Та бусад төхөөрөмжөөсөө {hub} хаягтай хабаар дамжуулан энэ компьютерийн камерыг \
+                 шууд харж чадна. Хабын бусад хэрэглэгч харж чадахгүй. Камерыг харах бүрд хэн \
+                 харж байгааг энэ компьютер дээр мессежээр хэлнэ."
+            )
+        },
+    },
+    #[cfg(not(target_os = "linux"))]
+    looked_at: LookedAt {
+        title: "Камер ажиллаж байна",
+        looks: |login, device| match device {
+            Some(device) => {
+                format!("{login} энэ компьютерийн камерыг харж байна. Төхөөрөмж: {device}.")
+            }
+            None => format!("{login} энэ компьютерийн камерыг харж байна."),
+        },
+        stop: "Зогсоох",
+    },
     folder_for_agents: "Агент ажиллаж болох фолдерыг сонгоно уу",
     folder_for_files: "Төхөөрөмжүүдээс тань ирэх файлын фолдерыг сонгоно уу",
     leaving: Leaving {
@@ -207,6 +230,7 @@ pub const MONGOLIAN: Words = Words {
         folders: "фолдер синк хийх",
         explorer: "бүх файлаа харуулах",
         mirror: "мэдэгдэл илгээх",
+        camera: "камер харуулах",
         paste: "самбараас буулгах",
         wake: "бусад төхөөрөмжийг асаах",
         adb: "утас удирдах",
@@ -236,6 +260,16 @@ fn reason(reason: Reason) -> &'static str {
         Reason::MacKeepsTheClipboard => {
             "macOS clipboard-ыг уншихыг tsynapse-д зөвшөөрөхгүй байна. System Settings, Privacy & \
              Security, Paste from Other Apps дотор зөвшөөрнө үү."
+        }
+        #[cfg(target_os = "macos")]
+        Reason::MacKeepsTheCamera => {
+            "macOS камер ашиглахыг tsynapse-д зөвшөөрөхгүй байна. System Settings, Privacy & \
+             Security, Camera дотор зөвшөөрнө үү."
+        }
+        #[cfg(windows)]
+        Reason::WindowsKeepsTheCamera => {
+            "Windows камер ашиглахыг tsynapse-д зөвшөөрөхгүй байна. Windows-ийн нууцлалын \
+             тохиргооны Camera дотор зөвшөөрнө үү. Desktop apps гэснийг ч асаана."
         }
         Reason::KeysOnWayland => {
             "Энэ компьютер Wayland ашигладаг. Тэнд апп товчны хослолыг хүлээж авч чаддаггүй."

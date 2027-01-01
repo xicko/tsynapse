@@ -16,6 +16,7 @@
   "explorer": false,
   "receiveFolder": null,
   "mirror": false,
+  "camera": false,
   "stayAwake": true,
   "tray": true,
   "notifications": true,
@@ -34,6 +35,7 @@
     "state": "off"
   },
   "clipboardProblem": null,
+  "cameraProblem": null,
   "kept": null,
   "ignoresNextCopy": false,
   "shortcutProblems": {

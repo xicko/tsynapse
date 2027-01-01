@@ -5,14 +5,14 @@ use tauri::{
     WebviewWindowBuilder, Wry,
 };
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, WebviewWindowExt};
-use tokio::sync::oneshot;
 
 use self::kind::ClipboardPanel;
 use super::{
     LABEL,
     place::{Area, beside},
 };
-use crate::{error, tray};
+pub use crate::mac_window::let_go;
+use crate::{error, mac_window::on_the_main_thread, tray};
 
 mod kind {
     use tauri_nspanel::tauri_panel;
@@ -100,31 +100,6 @@ pub async fn bring_forward(window: &WebviewWindow) -> error::Result<()> {
         Ok(())
     })
     .await
-}
-
-pub async fn let_go(window: &WebviewWindow) -> error::Result<()> {
-    on_the_main_thread(window, |window| {
-        if let Ok(panel) = window.app_handle().get_webview_panel(LABEL) {
-            panel.to_window();
-        }
-        Ok(())
-    })
-    .await
-}
-
-async fn on_the_main_thread(
-    window: &WebviewWindow,
-    work: impl FnOnce(&WebviewWindow) -> tauri::Result<()> + Send + 'static,
-) -> error::Result<()> {
-    let (sender, done) = oneshot::channel();
-    let owned = window.clone();
-    window.run_on_main_thread(move || {
-        let _ = sender.send(work(&owned));
-    })?;
-    match done.await {
-        Ok(result) => Ok(result?),
-        Err(_) => Err(tauri::Error::FailedToReceiveMessage.into()),
-    }
 }
 
 fn under_the_menu_bar(icon: Option<NSPoint>) -> Option<(f64, Area)> {

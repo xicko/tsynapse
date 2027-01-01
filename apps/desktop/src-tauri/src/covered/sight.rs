@@ -3,14 +3,14 @@ use std::{cell::OnceCell, sync::OnceLock};
 use objc2::{
     MainThreadMarker, MainThreadOnly, define_class, extern_class, extern_methods,
     rc::Retained,
-    runtime::{NSObject, NSObjectProtocol, Sel},
+    runtime::{NSObject, NSObjectProtocol},
     sel,
 };
 use objc2_app_kit::{NSResponder, NSView, NSWindowOcclusionState};
-use objc2_foundation::{NSNotification, NSNotificationCenter, NSString};
+use objc2_foundation::NSNotification;
 use tauri::{AppHandle, WebviewWindow};
 
-use crate::mac_window::of_the_system;
+use crate::{heard::hear, mac_window::of_the_system};
 
 const CHANGED: &str = "NSWindowDidChangeOcclusionStateNotification";
 
@@ -43,19 +43,6 @@ impl Watcher {
 }
 
 extern_class!(
-    #[unsafe(super(NSObject))]
-    #[name = "NSNotificationCenter"]
-    struct Center;
-);
-
-impl Center {
-    extern_methods!(
-        #[unsafe(method(addObserver:selector:name:object:))]
-        fn tell(&self, watcher: &Watcher, how: Sel, what: &NSString, whose: Option<&NSObject>);
-    );
-}
-
-extern_class!(
     #[unsafe(super(NSView, NSResponder, NSObject))]
     #[thread_kind = MainThreadOnly]
     #[name = "WKWebView"]
@@ -70,18 +57,12 @@ impl PageView {
 }
 
 pub fn listen(app: &AppHandle) {
-    let ready = MainThreadMarker::new().and_then(|main_thread| {
-        NSNotificationCenter::defaultCenter()
-            .downcast::<Center>()
-            .ok()
-            .zip(Some(Watcher::new(main_thread)))
-    });
-    let Some((center, watcher)) = ready.filter(|_| APP.set(app.clone()).is_ok()) else {
+    let watcher = MainThreadMarker::new().map(Watcher::new);
+    let Some(watcher) = watcher.filter(|_| APP.set(app.clone()).is_ok()) else {
         log::error!("the page of a covered window stays open");
         return;
     };
-    let what = NSString::from_str(CHANGED);
-    center.tell(&watcher, sel!(sightChanged:), &what, None);
+    hear(&watcher, sel!(sightChanged:), &[CHANGED]);
     WATCHER.with(|kept| kept.set(watcher).is_ok());
 }
 

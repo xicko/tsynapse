@@ -69,6 +69,8 @@ export type DesktopState = {
   readonly explorer?: boolean;
   readonly receiveFolder: string | null;
   readonly mirror: boolean;
+  readonly camera?: boolean;
+  readonly cameraProblem?: string | null;
   readonly stayAwake: boolean;
   readonly tray: boolean;
   readonly notifications: boolean;
@@ -166,6 +168,7 @@ export type DesktopShell = {
   readonly setFolders: (on: boolean) => Promise<void>;
   readonly setExplorer: (on: boolean) => Promise<void>;
   readonly setMirror: (on: boolean) => Promise<void>;
+  readonly setCamera: (on: boolean) => Promise<void>;
   readonly setStayAwake: (on: boolean) => Promise<void>;
   readonly addAgentFolder: () => Promise<void>;
   readonly removeAgentFolder: (folder: string) => Promise<void>;

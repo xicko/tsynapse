@@ -6,7 +6,7 @@ mod system;
 mod system;
 
 mod front;
-mod place;
+pub mod place;
 pub mod shortcut;
 mod stage;
 

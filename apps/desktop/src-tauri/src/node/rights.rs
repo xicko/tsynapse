@@ -37,6 +37,7 @@ impl Rights {
             explorer,
             receive_folder,
             mirror,
+            camera,
             paste: _,
         } = &settings.allowed;
         let mut rights = Self {
@@ -76,6 +77,9 @@ impl Rights {
         }
         if *mirror {
             rights.capabilities.push(NOTIFICATIONS);
+        }
+        if *camera {
+            rights.capabilities.push("camera");
         }
         rights
     }

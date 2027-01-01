@@ -71,6 +71,9 @@ pub struct Words {
     pub explorer: Asks,
     pub mirror: Asks,
     pub paste: Asks,
+    pub camera: Asks,
+    #[cfg(not(target_os = "linux"))]
+    pub looked_at: LookedAt,
     pub folder_for_agents: &'static str,
     pub folder_for_files: &'static str,
     pub leaving: Leaving,
@@ -128,6 +131,13 @@ pub struct Asks {
     pub text: fn(&str) -> String,
 }
 
+#[cfg(not(target_os = "linux"))]
+pub struct LookedAt {
+    pub title: &'static str,
+    pub looks: fn(&str, Option<&str>) -> String,
+    pub stop: &'static str,
+}
+
 pub struct Leaving {
     pub quit: Choice,
     pub update: Choice,
@@ -168,6 +178,7 @@ pub struct Rights {
     pub folders: &'static str,
     pub explorer: &'static str,
     pub mirror: &'static str,
+    pub camera: &'static str,
     pub paste: &'static str,
     pub wake: &'static str,
     pub adb: &'static str,
@@ -219,6 +230,7 @@ mod tests {
                 &words.explorer,
                 &words.mirror,
                 &words.paste,
+                &words.camera,
             ] {
                 let text = text("http://hub.test");
                 assert!(title.ends_with('?'), "{title}");

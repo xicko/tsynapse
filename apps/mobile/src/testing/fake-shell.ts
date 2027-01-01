@@ -69,6 +69,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setFolders: jest.fn((folders: boolean) => show({ folders })),
     setExplorer: jest.fn((explorer: boolean) => show({ explorer })),
     setMirror: jest.fn((mirror: boolean) => show({ mirror })),
+    setCamera: jest.fn((camera: boolean) => show({ camera })),
     setStayAwake: jest.fn((stayAwake: boolean) => show({ stayAwake })),
     addAgentFolder: jest.fn(() => show({ agentFolders: [...state.agentFolders, '/work/new'] })),
     removeAgentFolder: jest.fn((folder: string) =>

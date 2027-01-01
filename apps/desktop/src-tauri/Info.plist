@@ -27,6 +27,8 @@
       </array>
     </dict>
   </array>
+  <key>NSCameraUsageDescription</key>
+  <string>tsynapse shows the camera of this Mac to your other devices, after you turned that on and only while you look.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>tsynapse connects to your hub and wakes devices, which can be on this network.</string>
 </dict>

@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "set_folders",
     "set_explorer",
     "set_mirror",
+    "set_camera",
     "add_agent_folder",
     "remove_agent_folder",
     "set_receive",

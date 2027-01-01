@@ -9,7 +9,7 @@ use crate::{
     error::Result,
     page::Stage,
     stage::{is_gone_soon, may_leave},
-    window::{config, fixed, leave_to_the_browser, page_address, set_theme},
+    window::{config, fixed, leave_to_the_browser, may_have, page_address, set_theme},
 };
 
 pub struct PanelWindow {
@@ -39,6 +39,7 @@ impl PanelWindow {
                 leave_to_the_browser(&opening.0, &url, &opening.1);
                 NewWindowResponse::Deny
             })
+            .on_permission_request(|_, kind| may_have(kind))
             .build()?;
         set_theme(&window, theme)?;
         #[cfg(target_os = "linux")]

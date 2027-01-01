@@ -41,6 +41,7 @@ const shell: DesktopShell = {
   setFolders: (on) => call('set_folders', { on }),
   setExplorer: (on) => call('set_explorer', { on }),
   setMirror: (on) => call('set_mirror', { on }),
+  setCamera: (on) => call('set_camera', { on }),
   setStayAwake: (on) => call('set_stay_awake', { on }),
   addAgentFolder: () => call('add_agent_folder'),
   removeAgentFolder: (folder) => call('remove_agent_folder', { folder }),

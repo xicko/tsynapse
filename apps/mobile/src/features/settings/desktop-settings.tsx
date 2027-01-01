@@ -14,6 +14,7 @@ import { MirrorNotifications } from './mirror-notifications';
 import { hasProblem, NodeStatusText, StatusText } from './node-status';
 import { PanelShortcut } from './panel-shortcut';
 import { ReceiveFolder } from './receive-folder';
+import { ShowCamera } from './show-camera';
 import { useOfferWithoutLogin } from './without-login';
 
 type DesktopProps = {
@@ -134,7 +135,8 @@ function OfThisComputer({ shell, state }: DesktopProps) {
 
 function RemoteAccess({ shell, state }: DesktopProps) {
   const isElsewhere = state.nodeReport.status.state === 'elsewhere';
-  const isOffered = state.node && (!isElsewhere || state.system === 'windows');
+  const isMac = state.system === 'macos';
+  const isOffered = state.node && (!isElsewhere || isMac || state.system === 'windows');
   return (
     <Reveal open={isOffered} inGap="$5">
       <Section label={t`What other devices may do here`} onInfo={explains('desktop')}>
@@ -142,7 +144,10 @@ function RemoteAccess({ shell, state }: DesktopProps) {
           <Reveal open={!isElsewhere}>
             <OfThisComputer shell={shell} state={state} />
           </Reveal>
-          <MirrorNotifications shell={shell} state={state} />
+          <ShowCamera shell={shell} state={state} />
+          <Reveal open={!isElsewhere || !isMac}>
+            <MirrorNotifications shell={shell} state={state} />
+          </Reveal>
         </Group>
       </Section>
     </Reveal>

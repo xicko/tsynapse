@@ -9,7 +9,7 @@ use serde_json::Value;
 use tauri::{async_runtime::block_on, ipc::InvokeResponseBody};
 
 use super::*;
-use crate::clipboard::testing::Fake;
+use crate::clipboard::{Item, testing::Fake};
 
 #[cfg(unix)]
 mod copying;
@@ -61,6 +61,7 @@ fn setup(clipboard: &Fake, folder: &Path) -> Setup {
         start_by_itself: Box::new(|| true),
         linked: Box::new(|| {}),
         keys_changed: Box::new(|| {}),
+        use_cameras: Box::new(|_| {}),
     }
 }
 
@@ -231,6 +232,42 @@ fn notifications_can_be_agreed_to_beside_an_installed_node() {
         desktop.hub_for_notifications(),
         Err(Error::NotLinked)
     ));
+}
+
+#[test]
+fn a_camera_is_given_only_to_a_node_of_the_hub_that_was_agreed_to() {
+    let folder = tempfile::tempdir().unwrap();
+    let (sender, told) = channel();
+    let desktop = Desktop::start(Setup {
+        use_cameras: Box::new(move |wanted| {
+            let _ = sender.send(wanted);
+        }),
+        ..setup(&Fake::default(), folder.path())
+    });
+    block_on(desktop.end_programs());
+    let elsewhere = |hub: &str| Status::Elsewhere {
+        holder: "service".into(),
+        hub: hub.into(),
+    };
+    let unlinked = Status::Unlinked {
+        reason: String::new(),
+    };
+    told.try_iter().for_each(drop);
+    for (status, allowed, wanted) in [
+        (unlinked.clone(), false, false),
+        (unlinked, true, true),
+        (Status::Starting, true, false),
+        (elsewhere("http://hub.test"), true, true),
+        (elsewhere("http://another.test"), true, false),
+        (Status::Off, true, false),
+    ] {
+        desktop.show(|view| {
+            view.settings.hub = Some("http://hub.test".into());
+            view.settings.allowed.camera = allowed;
+            view.node_report.status = status.clone();
+        });
+        assert_eq!(told.iter().next(), Some(wanted), "{status:?}");
+    }
 }
 
 #[test]

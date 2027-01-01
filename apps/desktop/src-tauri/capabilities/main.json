@@ -22,6 +22,7 @@
     "allow-set-folders",
     "allow-set-explorer",
     "allow-set-mirror",
+    "allow-set-camera",
     "allow-add-agent-folder",
     "allow-remove-agent-folder",
     "allow-set-receive",

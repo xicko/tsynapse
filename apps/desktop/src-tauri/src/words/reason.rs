@@ -10,6 +10,10 @@ pub enum Reason {
     NoClipboard,
     #[cfg(target_os = "macos")]
     MacKeepsTheClipboard,
+    #[cfg(target_os = "macos")]
+    MacKeepsTheCamera,
+    #[cfg(windows)]
+    WindowsKeepsTheCamera,
     KeysOnWayland,
     KeysTaken,
     WindowOpen,

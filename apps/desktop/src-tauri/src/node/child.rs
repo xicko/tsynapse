@@ -22,6 +22,13 @@ const LONGEST_NEWS: u64 = 16 * 1024 * 1024;
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
+pub fn spawn_alone(command: &mut Command) -> io::Result<Child> {
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000);
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+    command.spawn()
+}
+
 pub struct Process {
     child: Child,
     input: Option<ChildStdin>,
@@ -50,12 +57,7 @@ impl Process {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        #[cfg(windows)]
-        command.creation_flags(0x0800_0000);
-        let mut child = {
-            let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
-            command.spawn()?
-        };
+        let mut child = spawn_alone(&mut command)?;
         let (sender, lines) = mpsc::channel(64);
         if let Some(errors) = child.stderr.take() {
             tokio::spawn(forward(errors, sender.clone(), Output::Log, LONGEST_LOG));
