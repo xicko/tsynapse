@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router';
 
 import { changeSize } from '@/desktop/size';
+import { useKeepsFullScreen } from '@/desktop/use-keeps-full-screen';
 import { useNextTerminal } from '@/features/terminals/use-next-terminal';
 import { goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
@@ -46,6 +47,7 @@ export function AppShortcuts() {
   useShortcut('t', () => void openTerminal(), { enabled: inApp, inTerminal: 't' });
   useSizeKeys(changeSize, inApp);
   useHistoryKeys(inApp);
+  useKeepsFullScreen(inApp);
   if (!inApp) return <PageLetters enabled={withOneKey} />;
   return pageKeys.map((page) => <PageShortcut key={page.name} {...page} />);
 }
