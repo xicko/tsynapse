@@ -32,6 +32,8 @@ const interrupted = { label: t`Interrupted, continues by itself`, color: '$warni
 
 const handedOver = { label: t`Usage limit, handed over`, color: '$warningText' } as const;
 
+export type ShownState = Pick<StateLineProps, 'label' | 'color'>;
+
 type SessionStateProps = {
   readonly session: AgentSession;
   readonly standstill: string | undefined;
@@ -53,7 +55,11 @@ function idleState({ background = 0, role, loops = [] }: AgentSession, now: numb
   return { ...idle, label };
 }
 
-function stateOf({ session, standstill, now }: Omit<SessionStateProps, 'inHeader'>) {
+export function stateOf({
+  session,
+  standstill,
+  now,
+}: Omit<SessionStateProps, 'inHeader'>): ShownState {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
   if (session.overload) return overloaded;
   if (session.continues === 'restart') return interrupted;
@@ -80,8 +86,7 @@ type StateLineProps = {
 
 const saidInLists = ['$infoText', '$warningText', '$dangerText'];
 
-export const isSaidInLists = (props: Omit<SessionStateProps, 'inHeader'>): boolean =>
-  saidInLists.includes(stateOf(props).color);
+export const isSaidInLists = ({ color }: ShownState): boolean => saidInLists.includes(color);
 
 export function SessionState({
   inHeader = false,

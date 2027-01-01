@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro';
 
-import { ComputerMark } from '@/features/devices/computer-mark';
 import { notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
 import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
 import { openOnTab } from '@/navigation/places';
@@ -37,7 +36,6 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
     <SlimRow
       name={title}
       label={[t`Open in a terminal`, title, place, name, when].join(', ')}
-      mark={<ComputerMark id={session.nodeId} moves={false} />}
       text={`${name} · ${place}`}
       when={when}
       onPress={() => void show()}

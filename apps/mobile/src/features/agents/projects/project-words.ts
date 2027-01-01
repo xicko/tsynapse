@@ -35,6 +35,9 @@ export function hasOthers({ workers, others }: Pick<AgentProject, 'workers' | 'o
   return workers.total + others.total > 0;
 }
 
+export const agentsIn = ({ manager, workers, others }: AgentProject): number =>
+  workers.total + others.total + (manager ? 1 : 0);
+
 export function isProjectRunning({ manager, workers, others }: AgentProject): boolean {
   return (manager !== undefined && isRunning(manager)) || workers.atWork + others.atWork > 0;
 }

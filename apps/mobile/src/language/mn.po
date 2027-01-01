@@ -107,7 +107,7 @@ msgstr "{0, plural, one {{names} баталгаажуулсангүй. Холб�
 msgid "{0, plural, one {{names} pauses as soon as it connects.} other {{names} pause as soon as they connect.}}"
 msgstr "{0, plural, one {{names} холбогдмогц агентууд нь түр зогсоно.} other {{names} холбогдмогц агентууд нь түр зогсоно.}}"
 
-#. placeholder {0}: workers.total + others.total + (manager ? 1 : 0)
+#. placeholder {0}: agentsIn(project)
 #: apps/mobile/src/features/agents/projects/hidden-projects.tsx
 msgid "{0, plural, one {# conversation} other {# conversations}}"
 msgstr "{0, plural, one {# яриа} other {# яриа}}"
@@ -353,6 +353,7 @@ msgstr "{agents, plural, one {# агент ажиллаж байна} other {# �
 msgid "{agents, plural, one {# agent, last at work {ago}} other {# agents, last at work {ago}}}"
 msgstr "{agents, plural, one {# агент, сүүлд ажилласан: {ago}} other {# агент, сүүлд ажилласан: {ago}}}"
 
+#: apps/mobile/src/features/agents/projects/project-computers.tsx
 #: apps/mobile/src/features/devices/device-lines.tsx
 msgid "{agents, plural, one {# agent} other {# agents}}"
 msgstr "{agents, plural, one {# агент} other {# агент}}"
@@ -12933,7 +12934,7 @@ msgstr "Яг одоо ямар ч агент ажиллахгүй байна."
 msgid "No agent, terminal or transfer runs there."
 msgstr "Тэнд одоо агент, терминал, дамжуулалт алга."
 
-#: apps/mobile/src/features/agents/projects/project-state.tsx
+#: apps/mobile/src/features/agents/projects/project-state.ts
 #: apps/mobile/src/features/agents/unpushed/unpushed-screen.tsx
 msgid "No agents"
 msgstr "Агент алга"
@@ -13183,7 +13184,7 @@ msgstr "Tailnet-д байхгүй болсон."
 msgid "no main branch to compare with"
 msgstr "харьцуулах гол branch алга"
 
-#: apps/mobile/src/features/agents/projects/project-state.tsx
+#: apps/mobile/src/features/agents/projects/project-state.ts
 msgid "No manager"
 msgstr "Менежергүй"
 

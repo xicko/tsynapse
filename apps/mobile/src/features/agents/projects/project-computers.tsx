@@ -1,9 +1,11 @@
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import type { AgentProject } from '@tsynapse/api';
 import { Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
 import { ComputerMark } from '@/features/devices/computer-mark';
+
+import { inAList } from '@/sentences/in-a-list';
 
 import type { Computers } from '../use-computers';
 
@@ -29,6 +31,24 @@ export function computersText(computers: readonly NamedComputer[]): string {
   return [busy && t`at work on ${busy}`, resting && t`idle on ${resting}`]
     .filter(Boolean)
     .join(', ');
+}
+
+type PlacesProps = { readonly computers: readonly NamedComputer[]; readonly agents: number };
+
+export function ProjectPlaces({ computers, agents }: PlacesProps) {
+  const shared = { fontSize: '$1', color: '$textFaint', numberOfLines: 1 } as const;
+  return (
+    <XStack minW={0}>
+      <Text {...shared} shrink={1} minW={0}>
+        {inAList(computers.map(({ name }) => name))}
+      </Text>
+      {agents > 1 ? (
+        <Text {...shared} shrink={0}>
+          {`, ${plural(agents, { one: '# agent', other: '# agents' })}`}
+        </Text>
+      ) : null}
+    </XStack>
+  );
 }
 
 export function WorkDot({ isAtWork }: { readonly isAtWork: boolean }) {

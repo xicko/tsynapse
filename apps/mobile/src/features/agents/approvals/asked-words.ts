@@ -53,5 +53,5 @@ export function useAskedWords(approval: AgentApproval) {
   const left = timeLeft(approval.expiresAt, now)
     ? t`${{ time: spanUntil(approval.expiresAt, now) }} left`
     : t`Time is up`;
-  return { nodeId: session?.nodeId, place, kind, title, label, asked, left };
+  return { computer: session && nameOf(session.nodeId), place, kind, title, label, asked, left };
 }

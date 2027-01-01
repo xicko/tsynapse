@@ -9,6 +9,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { openProject } from '../open-agent';
 
 import { useHiddenProjects } from './project-queries';
+import { agentsIn } from './project-words';
 
 export function HiddenProjects() {
   const query = useHiddenProjects(true);
@@ -24,16 +25,16 @@ export function HiddenProjects() {
     >
       <Section label={t`Hidden projects`}>
         <Group>
-          {projects.map(({ id, name, workers, others, manager }) => (
+          {projects.map((project) => (
             <Row
-              key={id}
-              title={revealHidden(name)}
+              key={project.id}
+              title={revealHidden(project.name)}
               icon={withoutPicture('a list of projects, all the same')}
-              detail={plural(workers.total + others.total + (manager ? 1 : 0), {
+              detail={plural(agentsIn(project), {
                 one: '# conversation',
                 other: '# conversations',
               })}
-              onPress={() => openProject(id)}
+              onPress={() => openProject(project.id)}
             />
           ))}
         </Group>

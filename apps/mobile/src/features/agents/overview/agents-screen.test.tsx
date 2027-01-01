@@ -58,11 +58,19 @@ test('a row says what was asked and whether the agent works, without a name for 
   expect(screen.getAllByText('Working')).toHaveLength(1);
 });
 
+test('an agent that failed names its computer, and what went wrong is heard too', async () => {
+  const failed = { title: 'title broken', state: 'failed', failure: 'The program ended.' } as const;
+  agents.session(failed);
+  await openList();
+  const row = await screen.findByRole('button', { name: /^title broken, Failed, The program/ });
+  expect(within(row).getByText('desk · The program ended.')).toBeOnTheScreen();
+});
+
 test('an approval on the list leads to its own page and is never answered from the list', async () => {
   const session = agents.session({ state: 'waiting' });
   const approval = agents.approval(session, { summary: 'command: rm -rf build' });
   const app = await openList();
-  expect(await screen.findByText('rm -rf build')).toBeOnTheScreen();
+  expect(await screen.findByText('desk · rm -rf build')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^(Allow|Deny)/ })).toBeNull();
   fireEvent.press(
     await screen.findByRole('button', {

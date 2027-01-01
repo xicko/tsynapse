@@ -110,6 +110,8 @@ test('a project is one card: its manager, what it says, its computers and its wo
   const app = await agents.open('/agents');
   const card = await button(/^shop, Working/);
   expect(within(card).getByText('Cards and search are being built.')).toBeOnTheScreen();
+  expect(within(card).getByText('desk and laptop')).toBeOnTheScreen();
+  expect(within(card).getByText(', 4 agents')).toBeOnTheScreen();
   expect(card).toHaveAccessibleName(/at work on desk, idle on laptop, 2 workers, 1 more/);
   for (const title of ['Release 4', 'Saved cards', 'Faster search', 'Why is it slow?']) {
     expect(screen.queryByText(title)).toBeNull();

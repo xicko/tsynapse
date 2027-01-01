@@ -1,8 +1,6 @@
 import type {
-  AgentAccount,
   AgentApproval,
   AgentProject,
-  AgentProvider,
   AgentSession,
   AgentTodo,
   ComputerLoad,
@@ -11,6 +9,7 @@ import type {
 import type { EveryAnswer } from './answer-types.ts';
 import { at, idOf, ids, listOf, words } from './basics.ts';
 import { loops } from './loops.ts';
+import { accountOf, providerOf } from './providers.ts';
 import { sessionOf, tokens } from './session-of.ts';
 
 export const session = sessionOf(ids.session, 'Fix the checkout', {
@@ -95,6 +94,14 @@ const project = projectOf(ids.project, 'shop', session, {
   todos: 3,
   waiting: 1,
   workers: { total: 1, atWork: 1 },
+  others: { total: 3, atWork: 0 },
+  computers: ['laptop', 'server', 'desktop'].map((nodeId, index) => ({
+    nodeId,
+    agents: index === 0 ? 3 : 1,
+    atWork: index === 0 ? 2 : 0,
+    updatedAt: at(-index),
+    folders: ['/projects/shop'],
+  })),
 });
 
 export const projects = [
@@ -166,46 +173,6 @@ const todoOf = (index: number, kind: AgentTodo['kind'], text: string): AgentTodo
   role: 'manager',
   projectId: ids.project,
   projectName: 'shop',
-});
-
-const providerOf = (name: string, nodeId: string): AgentProvider => ({
-  name,
-  nodeId,
-  version: '2.1.0',
-  directories: ['/projects/shop', '/projects/site'],
-  offers: [
-    'settings',
-    'room',
-    'commands',
-    'files',
-    'queue',
-    'auto',
-    'fork',
-    'fork_earlier',
-    'rewind',
-    'new_folder',
-    'clone',
-  ],
-  plans: true,
-  efforts: ['low', 'medium', 'high'],
-  models: [
-    { id: `${name}-example`, name: 'Example', efforts: ['low', 'medium', 'high'], cost: 2 },
-    { id: `${name}-small`, name: 'Example Small', cost: 1 },
-  ],
-  limits: [{ name: '5 hours', used: 42, resetsAt: at(90) }],
-});
-
-const accountOf = (index: number, provider: string, nodeId: string): AgentAccount => ({
-  id: `account-${index}`,
-  provider,
-  name: `someone${index}@example.com`,
-  plan: 'max',
-  limits: [
-    { name: '5 hours', used: 42, resetsAt: at(90), windowMinutes: 300 },
-    { name: '7 days', used: 81, resetsAt: at(2_000), windowMinutes: 10_080 },
-  ],
-  measuredAt: at(-2),
-  places: [{ nodeId, provider, state: 'read', checkedAt: at(-2) }],
 });
 
 const loadOf = (nodeId: string, more: Partial<ComputerLoad> = {}): ComputerLoad => ({
