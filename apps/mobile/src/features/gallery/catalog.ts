@@ -49,6 +49,7 @@ const catalog = [
       { name: 'WideButton', words: 'full width block' },
       { name: 'DeleteButton', words: 'remove trash bin danger destructive' },
       { name: 'StopButton', words: 'end cancel abort' },
+      { name: 'CardActions', also: ['CardAction', 'CardDelete'], words: 'card footer row' },
       { name: 'ButtonGroup', words: 'joined' },
       { name: 'SplitButton', words: 'caret dropdown' },
       { name: 'Toolbar', words: 'action bar' },

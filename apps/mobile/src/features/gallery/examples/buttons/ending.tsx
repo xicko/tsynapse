@@ -1,5 +1,7 @@
+import { PenLine } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
+import { CardAction, CardActions, CardDelete } from '@/components/card-actions';
 import { DeleteButton } from '@/components/delete-button';
 import { StopButton } from '@/components/stop-button';
 
@@ -12,6 +14,24 @@ const DeleteButtons = ({ data }: ShownProps) => (
     <DeleteButton onPress={nothingHappens}>{data.labels[0] ?? ''}</DeleteButton>
     <DeleteButton wide self="stretch" onPress={nothingHappens} />
   </YStack>
+);
+
+type ActionsProps = {
+  readonly label?: string | undefined;
+  readonly disabled?: boolean;
+  readonly busy?: boolean;
+};
+
+const ActionsOfCard = ({ label = 'Run now', ...state }: ActionsProps) => (
+  <CardActions>
+    <CardDelete {...state} onPress={nothingHappens} />
+    <CardAction look="outline" icon={PenLine} onPress={nothingHappens}>
+      Edit
+    </CardAction>
+    <CardAction look="primary" {...state} onPress={nothingHappens}>
+      {label}
+    </CardAction>
+  </CardActions>
 );
 
 const saidBeside = 'what failed is said beside the button';
@@ -33,6 +53,15 @@ export const ending = {
       busy: () => <StopButton busy self="flex-start" label="Stop the slow build" />,
       error: saidBeside,
       empty: 'it always says Stop',
+    },
+  },
+  CardActions: {
+    Shown: ({ data }: ShownProps) => <ActionsOfCard label={data.labels[0]} />,
+    states: {
+      disabled: () => <ActionsOfCard disabled />,
+      busy: () => <ActionsOfCard busy />,
+      error: saidBeside,
+      empty: 'a card without actions leaves the row out',
     },
   },
 } satisfies SomeExamples<'buttons'>;

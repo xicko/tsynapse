@@ -37,6 +37,7 @@ function ShowDevice({ deviceId, title }: ShowDeviceProps) {
   return (
     <Button
       look="outline"
+      px="$3"
       icon={ArrowUpRight}
       aria-label={t`Show the device: ${title}`}
       onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId } })}

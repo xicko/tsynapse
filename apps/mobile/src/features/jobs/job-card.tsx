@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { Job, JobCommand } from '@tsynapse/api';
-import { Button, Card, Group, Text } from '@tsynapse/ui';
+import { Card, Group, Text } from '@tsynapse/ui';
 import { PenLine } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
-import { DeleteButton } from '@/components/delete-button';
+import { CardAction, CardActions, CardDelete } from '@/components/card-actions';
 import { useHasDetails } from '@/navigation/layout-store';
 import { PlainText } from '@/components/plain-text-view';
 import { TileChoice } from '@/components/tile-choice';
@@ -131,35 +131,33 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
           />
         </Group>
       ) : null}
-      <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
-        <DeleteButton
-          px="$3"
-          marginInlineEnd="auto"
-          aria-label={t`Delete ${name}`}
-          busy={deleting}
-          onPress={() => void askAndDelete(onDelete?.())}
-        />
-        <Button
-          look="outline"
-          px="$3"
-          icon={PenLine}
-          aria-label={t`Edit ${name}`}
-          onPress={() => editJob(job)}
-        >
-          {t`Edit`}
-        </Button>
-        {canRun(job) ? (
-          <Button
-            look={isBeside ? 'outline' : 'primary'}
-            px="$3"
-            aria-label={t`Run ${name} now`}
-            busy={running}
-            onPress={running ? undefined : () => void run()}
+      <View mt="$2">
+        <CardActions>
+          <CardDelete
+            aria-label={t`Delete ${name}`}
+            busy={deleting}
+            onPress={() => void askAndDelete(onDelete?.())}
+          />
+          <CardAction
+            look="outline"
+            icon={PenLine}
+            aria-label={t`Edit ${name}`}
+            onPress={() => editJob(job)}
           >
-            {running ? t`Running…` : t`Run now`}
-          </Button>
-        ) : null}
-      </XStack>
+            {t`Edit`}
+          </CardAction>
+          {canRun(job) ? (
+            <CardAction
+              look={isBeside ? 'outline' : 'primary'}
+              aria-label={t`Run ${name} now`}
+              busy={running}
+              onPress={running ? undefined : () => void run()}
+            >
+              {running ? t`Running…` : t`Run now`}
+            </CardAction>
+          ) : null}
+        </CardActions>
+      </View>
     </Card>
   );
 }

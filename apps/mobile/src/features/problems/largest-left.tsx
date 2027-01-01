@@ -43,6 +43,7 @@ export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
         ) : null}
         <Button
           look="outline"
+          px="$3"
           icon={FolderGit2}
           aria-label={t`Left by agents on ${computer}`}
           onPress={() =>

@@ -1,10 +1,10 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Rule } from '@tsynapse/api';
-import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
+import { Card, Problem, Reveal, Text } from '@tsynapse/ui';
 import { PenLine } from '@tamagui/lucide-icons';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
-import { DeleteButton } from '@/components/delete-button';
+import { CardAction, CardActions, CardDelete } from '@/components/card-actions';
 import { useHasDetails } from '@/navigation/layout-store';
 import { failureMessage } from '@/hub/failure';
 
@@ -49,36 +49,34 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
       <Reveal open={trial.error !== null} inGap="$3">
         <Problem>{trial.error ? failureMessage(trial.error) : undefined}</Problem>
       </Reveal>
-      <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
-        <DeleteButton
-          px="$3"
-          marginInlineEnd="auto"
-          aria-label={t`Delete ${name}`}
-          onPress={() => {
-            const goOn = onDelete();
-            remove();
-            goOn();
-          }}
-        />
-        <Button
-          look="outline"
-          px="$3"
-          icon={PenLine}
-          aria-label={t`Edit ${name}`}
-          onPress={() => editRule(rule)}
-        >
-          {t`Edit`}
-        </Button>
-        <Button
-          look={isBeside ? 'outline' : 'primary'}
-          px="$3"
-          aria-label={t`Try ${name}`}
-          busy={trial.isPending}
-          onPress={() => trial.mutate()}
-        >
-          {t`Try`}
-        </Button>
-      </XStack>
+      <View mt="$2">
+        <CardActions>
+          <CardDelete
+            aria-label={t`Delete ${name}`}
+            onPress={() => {
+              const goOn = onDelete();
+              remove();
+              goOn();
+            }}
+          />
+          <CardAction
+            look="outline"
+            icon={PenLine}
+            aria-label={t`Edit ${name}`}
+            onPress={() => editRule(rule)}
+          >
+            {t`Edit`}
+          </CardAction>
+          <CardAction
+            look={isBeside ? 'outline' : 'primary'}
+            aria-label={t`Try ${name}`}
+            busy={trial.isPending}
+            onPress={() => trial.mutate()}
+          >
+            {t`Try`}
+          </CardAction>
+        </CardActions>
+      </View>
     </Card>
   );
 }
