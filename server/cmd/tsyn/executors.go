@@ -9,6 +9,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/agent"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
+	"github.com/xicko/tsynapse/server/internal/node/camera"
 	"github.com/xicko/tsynapse/server/internal/node/copies"
 	"github.com/xicko/tsynapse/server/internal/node/explorer"
 	"github.com/xicko/tsynapse/server/internal/node/files"
@@ -20,7 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/wake"
 )
 
-func executors(settings config.Node, output io.Writer, logger *slog.Logger) []node.Executor {
+func executors(settings config.Node, app *camera.App, output io.Writer, logger *slog.Logger) []node.Executor {
 	phones := adb.New(settings, logger)
 	phones.ShowLiveIn(
 		terminal.ForPhones(logger, phones.LiveView),
@@ -41,5 +42,6 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 		browsed,
 		notifications.New(settings, logger),
 		copies.New(settings, copies.Folder, logger),
+		camera.New(app, logger),
 	}
 }

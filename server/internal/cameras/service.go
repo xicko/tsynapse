@@ -166,8 +166,13 @@ func (s *Service) start(ctx context.Context, deviceID, cameraID string, quality 
 		return nil, err
 	}
 	caller, _ := identity.FromContext(ctx)
+	computer, err := s.dependencies.Devices.Find(ctx, deviceID)
+	if err != nil {
+		return nil, err
+	}
 	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), deviceID, nodelink.MethodCameraWatch, nodelink.CameraOpen{
 		CameraID: cameraID, Quality: quality, Login: caller.Login, Device: core.CallerName(ctx, s.dependencies.Devices, caller),
+		Language: computer.Language.Tag(),
 	})
 	if err != nil {
 		return nil, s.explain(ctx, deviceID, err)

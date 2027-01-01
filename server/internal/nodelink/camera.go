@@ -64,6 +64,7 @@ type CameraOpen struct {
 	Quality  CameraQuality `json:"quality"`
 	Login    string        `json:"login"`
 	Device   string        `json:"device"`
+	Language string        `json:"language,omitempty"`
 }
 
 type CameraInput struct {

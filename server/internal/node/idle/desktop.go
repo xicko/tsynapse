@@ -39,6 +39,7 @@ type desktop struct {
 
 type screenSession struct {
 	isAway    bool
+	isInFront bool
 	tellsIdle bool
 	restedFor time.Duration
 }
@@ -88,6 +89,14 @@ func (d desktop) screen(ctx context.Context) (screenSession, error) {
 	return screenOf(known), nil
 }
 
+func (d desktop) inFront(ctx context.Context) (bool, error) {
+	screen, err := d.screen(ctx)
+	if errors.Is(err, errNoScreen) {
+		return false, nil
+	}
+	return err == nil && screen.isInFront, err
+}
+
 func (d desktop) pathOfScreen(ctx context.Context, connection *dbus.Conn) (dbus.ObjectPath, error) {
 	if d.user < 0 || d.user > math.MaxUint32 {
 		return "", errNoScreen
@@ -124,9 +133,10 @@ func screenOf(known map[string]dbus.Variant) screenSession {
 	}
 	hasSeat := known["Seat"].Store(&seat) == nil && seat.ID != ""
 	changedAt, _ := known["IdleSinceHint"].Value().(uint64)
-	isIdle := is("IdleHint")
+	isIdle, isInFront := is("IdleHint"), is("Active") && hasSeat && !is("Remote")
 	screen := screenSession{
-		isAway:    isIdle || is("LockedHint") || is("Remote") || !is("Active") || !hasSeat,
+		isAway:    isIdle || is("LockedHint") || !isInFront,
+		isInFront: isInFront,
 		tellsIdle: changedAt > 0,
 	}
 	if isIdle && changedAt > 0 && changedAt <= math.MaxInt64 {

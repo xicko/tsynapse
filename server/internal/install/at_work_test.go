@@ -71,7 +71,7 @@ func (m *machine) works(t *testing.T, turns ...[]node.Work) *busyNode {
 		t.Fatal(err)
 	}
 	busy := &busyNode{turns: turns, awake: make(chan struct{})}
-	remove, err := bell.Hang(m.folder(), busy)
+	remove, err := bell.Hang(m.folder(), busy, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

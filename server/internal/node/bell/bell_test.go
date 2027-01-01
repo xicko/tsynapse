@@ -41,7 +41,7 @@ func hung(t *testing.T, work ...node.Work) (folder string, asked *house, found *
 	t.Helper()
 	folder = t.TempDir()
 	asked = &house{work: work, slept: make(chan struct{}), woke: make(chan struct{})}
-	remove, err := Hang(folder, asked)
+	remove, err := Hang(folder, asked, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestNobodyAnswersWhereNoNodeRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	remove, err := Hang(folder, &house{})
+	remove, err := Hang(folder, &house{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,5 +152,37 @@ func TestOnlyWhoReadsTheTokenHearsWhatTheNodeDoes(t *testing.T) {
 		if response.StatusCode != http.StatusForbidden || asked.by.Agent != "" {
 			t.Errorf("%s: status = %d, and the node heard %+v", name, response.StatusCode, asked.by)
 		}
+	}
+}
+
+func TestTheAppFindsWhereItsCamerasGo(t *testing.T) {
+	folder := t.TempDir()
+	app := http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { response.WriteHeader(http.StatusTeapot) })
+	remove, err := Hang(folder, &house{}, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(remove)
+	found, err := Find(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for token, want := range map[string]int{found.Token: http.StatusTeapot, "another": http.StatusForbidden} {
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, strings.Replace(found.Cameras, "ws://", "http://", 1), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Authorization", "Bearer "+token)
+		response, err := (&http.Client{Timeout: time.Minute}).Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		if response.StatusCode != want {
+			t.Errorf("the page of the cameras answers %d, want %d", response.StatusCode, want)
+		}
+	}
+	if _, _, plain := hung(t); plain.Cameras != "" {
+		t.Error("a node without an app names a page for cameras")
 	}
 }

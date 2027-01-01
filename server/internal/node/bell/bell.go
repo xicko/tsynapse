@@ -19,6 +19,7 @@ import (
 const (
 	fileName = "node.bell"
 	path     = "/work"
+	cameras  = "/cameras"
 	fileMode = 0o600
 	longest  = 1 << 20
 	patience = 5 * time.Second
@@ -34,18 +35,27 @@ type House interface {
 type Bell struct {
 	Address string `json:"address"`
 	Token   string `json:"token"`
+	Cameras string `json:"cameras,omitempty"`
 }
 
 type answer struct {
 	Work []node.Work `json:"work"`
 }
 
-func Hang(folder string, house House) (remove func(), err error) {
-	page, err := loopback.Open(path, "", handlerFor(house))
+func Hang(folder string, house House, app http.Handler) (remove func(), err error) {
+	handlers := map[string]http.Handler{path: handlerFor(house)}
+	if app != nil {
+		handlers[cameras] = app
+	}
+	page, err := loopback.OpenPaths(path, "", handlers)
 	if err != nil {
 		return nil, err
 	}
-	content, err := json.Marshal(Bell{Address: page.Address(), Token: page.Token()})
+	hung := Bell{Address: page.Address(), Token: page.Token()}
+	if app != nil {
+		hung.Cameras = page.Socket(cameras)
+	}
+	content, err := json.Marshal(hung)
 	if err != nil {
 		page.Close()
 		return nil, err

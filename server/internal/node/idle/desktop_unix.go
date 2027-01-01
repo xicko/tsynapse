@@ -10,14 +10,14 @@ import (
 )
 
 func thisDesktop() desktop {
-	return desktop{user: int64(os.Getuid()), system: dialSystemBus, session: dialSessionBus}
+	return desktop{user: int64(os.Getuid()), system: dialSystemBus, session: SessionBus}
 }
 
 func dialSystemBus(ctx context.Context) (*dbus.Conn, error) {
 	return dbus.ConnectSystemBus(dbus.WithContext(ctx))
 }
 
-func dialSessionBus(ctx context.Context) (*dbus.Conn, error) {
+func SessionBus(ctx context.Context) (*dbus.Conn, error) {
 	connection, err := dbus.SessionBusPrivateNoAutoStartup(dbus.WithContext(ctx))
 	if err != nil {
 		return nil, err
@@ -39,4 +39,10 @@ func look(ctx context.Context) (State, error) {
 
 func follow(ctx context.Context, changed func()) error {
 	return thisDesktop().follow(ctx, changed)
+}
+
+func InFront(ctx context.Context) (bool, error) {
+	ctx, cancel := context.WithTimeout(ctx, readTimeout)
+	defer cancel()
+	return thisDesktop().inFront(ctx)
 }

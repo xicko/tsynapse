@@ -30,6 +30,7 @@ require (
 	github.com/spf13/afero v1.16.1
 	github.com/studio-b12/gowebdav v0.13.0
 	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
+	github.com/vladimirvivien/go4vl v0.8.3
 	github.com/yusufpapurcu/wmi v1.2.4
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0

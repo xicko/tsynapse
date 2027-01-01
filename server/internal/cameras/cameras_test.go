@@ -27,7 +27,7 @@ func TestTheOwnerSeesTheCameraAndTheComputerKnowsWho(t *testing.T) {
 		t.Fatalf("the cameras are %+v", list)
 	}
 	shown, open := r.looks()
-	want := nodelink.CameraOpen{CameraID: builtIn, Quality: nodelink.CameraQuality{LongestSide: 640, FramesPerSecond: 10, BytesPerSecond: 300_000}, Login: me, Device: "phone"}
+	want := nodelink.CameraOpen{CameraID: builtIn, Quality: nodelink.CameraQuality{LongestSide: 640, FramesPerSecond: 10, BytesPerSecond: 300_000}, Login: me, Device: "phone", Language: "en"}
 	if open.asked != want || shown.EndsAt.Sub(shown.CreatedAt) != time.Hour {
 		t.Fatalf("the computer was asked %+v for %+v", open.asked, shown)
 	}

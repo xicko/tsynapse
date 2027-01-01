@@ -88,6 +88,7 @@
   "routes along roads are turned off on this hub": "энэ hub дээр замаар явах маршрут унтраалттай байна",
   "run this as your own user, without sudo, because tsynapse must not run as root. On a computer that has only root, make a user first: adduser ada": "tsynapse root эрхээр ажиллах ёсгүй тул үүнийг sudo-гүйгээр өөрийн хэрэглэгчээр ажиллуулна уу. Зөвхөн root хэрэглэгчтэй компьютер дээр эхлээд хэрэглэгч үүсгэнэ үү: adduser ada",
   "send what should change": "юуг өөрчлөхөө илгээнэ үү",
+  "somebody looks at the camera of this computer": "хэн нэгэн энэ компьютерын камерыг харж байна",
   "somebody stopped this at the computer": "компьютер дээр хэн нэгэн үүнийг зогсоосон",
   "systemd is off in this Linux under Windows. Write two lines into /etc/wsl.conf, [boot] and systemd=true, run wsl --shutdown in PowerShell, and then the installation again": "Windows доторх энэ Linux-ийн systemd унтраалттай байна. /etc/wsl.conf дотор [boot] ба systemd=true гэсэн хоёр мөр бичээд, PowerShell дотор wsl --shutdown ажиллуулж, дахин суулгана уу",
   "Tailscale does not run on this computer. Start it and log in there": "Tailscale энэ компьютер дээр ажиллахгүй байна. Асаагаад нэвтэрнэ үү",

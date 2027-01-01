@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net/http"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -13,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/awake"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
 	"github.com/xicko/tsynapse/server/internal/node/bell"
+	"github.com/xicko/tsynapse/server/internal/node/camera"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/poke"
@@ -42,6 +44,7 @@ type computer struct {
 	output io.Writer
 	logger *slog.Logger
 	care   caretaker
+	app    *camera.App
 
 	mutex    sync.Mutex
 	settings config.Node
@@ -126,14 +129,14 @@ func (c *computer) adapt(live config.Live) {
 	c.settings = c.settings.With(live)
 	poke.Send(c.changed)
 	if c.running != nil {
-		c.running.Adapt(c.settings, executors(c.settings, c.output, c.logger))
+		c.running.Adapt(c.settings, executors(c.settings, c.app, c.output, c.logger))
 	}
 }
 
 func (c *computer) start(ctx context.Context) (*node.Node, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	running, err := node.New(ctx, c.settings, executors(c.settings, c.output, c.logger), c.logger)
+	running, err := node.New(ctx, c.settings, executors(c.settings, c.app, c.output, c.logger), c.logger)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +166,10 @@ func (c *computer) run(ctx context.Context) error {
 	defer stop()
 	keeping.Go(func() { awake.New(c.busy, battery.Power, c.logger).Run(ctx) })
 	running.Accompany(c.care)
-	if remove, err := bell.Hang(c.settings.StateDir, running); err != nil {
+	if camera.NeedsApp {
+		defer c.app.Close()
+	}
+	if remove, err := bell.Hang(c.settings.StateDir, running, c.cameras()); err != nil {
 		c.logger.Warn("an installation cannot ask this node what it does", "error", err)
 	} else {
 		defer remove()
@@ -174,6 +180,13 @@ func (c *computer) run(ctx context.Context) error {
 		}
 	})
 	return running.Run(ctx)
+}
+
+func (c *computer) cameras() http.Handler {
+	if !camera.NeedsApp {
+		return nil
+	}
+	return c.app
 }
 
 func (c *computer) sendBeside(ctx context.Context) {
