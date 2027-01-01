@@ -69,6 +69,8 @@ internal class UpdateMemory(
 
   fun isPutOff(sha256: String): Boolean = sinceNoted(SettingName.UPDATE_PUT_OFF, sha256) != null
 
+  fun putOffAt(sha256: String): Long? = sinceNoted(SettingName.UPDATE_PUT_OFF, sha256)?.let { now() - it }
+
   fun forgetPutOff() = database.forgetSetting(SettingName.UPDATE_PUT_OFF)
 
   fun rememberTold(sha256: String) = note(SettingName.UPDATE_TOLD, sha256)

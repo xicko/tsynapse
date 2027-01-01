@@ -8,8 +8,6 @@ import { useWaitingStore } from '@/features/notes/waiting/waiting-store';
 import { holdsTerminal } from '@/features/terminals/connection/held-terminals';
 import { useHub } from '@/hub/hub-session';
 
-import { ownRelease } from './own-release';
-
 function wouldLoseWork(queryClient: QueryClient): boolean {
   const { notes } = useWaitingStore.getState();
   return (
@@ -21,7 +19,7 @@ function wouldLoseWork(queryClient: QueryClient): boolean {
 }
 
 export function AppUpdateWatch() {
-  const { listen, queryClient } = useHub();
+  const { queryClient } = useHub();
 
   useEffect(() => {
     const { updates } = tsynapseNative;
@@ -32,22 +30,13 @@ export function AppUpdateWatch() {
       AppState.addEventListener('change', tell),
       AppState.addEventListener('blur', tell),
     ];
-    const stops = [
-      useWaitingStore.subscribe(tell),
-      queryClient.getMutationCache().subscribe(tell),
-      listen({
-        onEvent: () => undefined,
-        onReady: ({ release }) => {
-          if (release && release !== ownRelease()) updates.look();
-        },
-      }),
-    ];
+    const stops = [useWaitingStore.subscribe(tell), queryClient.getMutationCache().subscribe(tell)];
     return () => {
       for (const look of looks) look.remove();
       for (const stop of stops) stop();
       updates.setUnfinishedWork(false);
     };
-  }, [listen, queryClient]);
+  }, [queryClient]);
 
   return null;
 }

@@ -79,6 +79,12 @@ internal class Updates(
   val lastTook: Long?
     get() = memory.lastTook
 
+  val putOffAt: Long?
+    get() = shown.value.offer?.let { memory.putOffAt(it.sha256) }
+
+  val needsWifi: Boolean
+    get() = !mayMove()
+
   var isByItself: Boolean
     get() = memory.isByItself
     set(enabled) {
@@ -106,6 +112,7 @@ internal class Updates(
   fun installNow() {
     isPressed = true
     memory.forgetPutOff()
+    shown.update { if (it.offer == null || isInstalling) it else it.copy(step = UpdateStep.DOWNLOADING, detail = null, trial = null) }
     plans.lookNow()
   }
 
@@ -209,7 +216,7 @@ internal class Updates(
     if (turn.goes || isPressed) return null
     notice.hide()
     memory.forgetTold()
-    return UpdateView(UpdateStep.WAITS_FOR_TRIAL, offer, trial = turn.trial)
+    return UpdateView(UpdateStep.WAITS_FOR_TRIAL, offer, if (isReady) offer.size else 0, trial = turn.trial)
   }
 
   private fun viewOf(failure: TransferException, offer: OfferedApp): UpdateView = when (failure) {

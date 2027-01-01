@@ -1,6 +1,8 @@
 import { plural, t } from '@lingui/core/macro';
 import type { AppUpdateState } from 'tsynapse-native';
 
+import { formatBytes } from '@/features/files/file-facts';
+
 import type { Age } from './compare-releases';
 import { minutesOnScreen } from './minutes-on-screen';
 
@@ -23,10 +25,23 @@ function lastTime(tookMillis: number): string {
   });
 }
 
-export const withLastTime = (text: string, tookMillis: number | null | undefined) =>
-  tookMillis && tookMillis >= worthTelling ? `${text} ${lastTime(tookMillis)}` : text;
+type Took = number | null | undefined;
 
-export const whileAndroidInstalls = (tookMillis: number | null | undefined) =>
+const isWorthTelling = (tookMillis: Took): tookMillis is number =>
+  typeof tookMillis === 'number' && tookMillis >= worthTelling;
+
+const withLastTime = (text: string, tookMillis: Took) =>
+  isWorthTelling(tookMillis) ? `${text} ${lastTime(tookMillis)}` : text;
+
+export const sizeAndTime = (sizeBytes: number | null | undefined, tookMillis: Took) =>
+  [
+    sizeBytes ? `${formatBytes(sizeBytes)}.` : '',
+    isWorthTelling(tookMillis) ? lastTime(tookMillis) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+export const whileAndroidInstalls = (tookMillis: Took) =>
   withLastTime(t`Android checks it for a minute or two. You can keep using the app.`, tookMillis);
 
 export type UpdateText = {
@@ -109,10 +124,7 @@ export function updateText(state: AppUpdateState, age: Age): UpdateText | undefi
     case 'switched-off':
       return quiet(t`Version ${release} is on the hub.`, true);
     case 'put-off':
-      return quiet(
-        t`Version ${release} waits, because you chose later. The app asks again tomorrow.`,
-        true,
-      );
+      return quiet(t`Version ${release} waits until tomorrow, because you chose later.`, true);
     case 'waits-for-trial':
       return trialText(release, state);
     case 'waits-for-wifi':

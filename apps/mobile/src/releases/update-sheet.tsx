@@ -26,7 +26,7 @@ declare module '@tsynapse/ui/sheets' {
 }
 
 const titles: Readonly<Record<OfferPhase, string>> = {
-  asks: t`Do you want to update?`,
+  asks: t`New update`,
   downloads: t`The new version is on its way`,
   installs: t`The new version is being installed`,
   failed: t`The update did not work`,
@@ -35,12 +35,8 @@ const titles: Readonly<Record<OfferPhase, string>> = {
 const close = () => void SheetManager.hide(updateSheet);
 
 function Actions({ offer }: { readonly offer: UpdateOffer }) {
-  const [pressedAt, setPressedAt] = useState<OfferPhase>();
-  const starts = pressedAt === offer.phase;
-  const install = () => {
-    setPressedAt(offer.phase);
-    offer.install();
-  };
+  const isStarting = useUpdateOfferStore((store) => store.isStarting);
+  const press = useUpdateOfferStore((store) => store.press);
   if (offer.phase === 'downloads' || offer.phase === 'installs') {
     return (
       <SheetButton icon="dismiss" onPress={close}>
@@ -57,8 +53,8 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
       <SheetButton
         look="primary"
         icon={asks ? 'download' : 'again'}
-        busy={starts}
-        onPress={install}
+        busy={isStarting}
+        onPress={press}
       >
         {asks ? t`Update now` : t`Try again`}
       </SheetButton>
@@ -67,13 +63,18 @@ function Actions({ offer }: { readonly offer: UpdateOffer }) {
 }
 
 function Question({ offer }: { readonly offer: UpdateOffer }) {
-  const { phase, text, percent } = offer;
+  const { phase, text, facts, percent } = offer;
   return (
     <>
       <XStack items="center" gap="$3">
         <Swap at={phase} style={{ flex: 1, minWidth: 0 }}>
           <Spoken role="status" gap="$2">
             <Text>{text}</Text>
+            {facts ? (
+              <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+                {facts}
+              </Text>
+            ) : null}
           </Spoken>
         </Swap>
         <QuietCat scene="looksAround" />
@@ -100,6 +101,7 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
 export function UpdateSheet() {
   const offer = useUpdateOfferStore((store) => store.offer);
   const [last, setLast] = useState(offer);
+  useEffect(() => useUpdateOfferStore.setState({ isShown: true }), []);
   if (offer && offer !== last) setLast(offer);
   useEffect(() => {
     if (!offer) close();

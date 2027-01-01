@@ -59,6 +59,7 @@ export { Slider } from './components/slider';
 export { RowClosed, SwipeAway } from './components/swipe-away';
 export { Text, TextPart, type TextProps } from './components/text';
 export { TextField } from './components/text-field';
+export { coversPage, useCoversPage } from './components/page-covers';
 export { holdsTypedText, useHeldTyping, useTypedText } from './components/typed-texts';
 export { ToggleTrack } from './components/toggle';
 export { whenLoaded } from './components/when-loaded';

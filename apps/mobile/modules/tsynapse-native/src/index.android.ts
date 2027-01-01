@@ -214,6 +214,7 @@ declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateS
   setUnfinishedWork: AppUpdates['setUnfinishedWork'];
   pageFailed: AppUpdates['pageFailed'];
   appFailed: AppUpdates['appFailed'];
+  isOnCall: AppUpdates['isOnCall'];
   openInstallPermission: AppUpdates['openInstallPermission'];
 }
 
@@ -436,6 +437,7 @@ export const tsynapseNative: TsynapseNative = {
     setUnfinishedWork: (unfinished) => updates.setUnfinishedWork(unfinished),
     pageFailed: () => updates.pageFailed(),
     appFailed: () => updates.appFailed(),
+    isOnCall: () => updates.isOnCall(),
     openInstallPermission: () => updates.openInstallPermission(),
   },
   explorer: {

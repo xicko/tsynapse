@@ -5,16 +5,26 @@ import { useState } from 'react';
 
 import type { DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
+import { storage } from '@/storage/storage';
 import firstState from '@/testing/desktop-state.json';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { UpdateQuestion } from './update-question';
 import { UpdateSheet, updateSheet } from './update-sheet';
 
-const mockShell = { putOffUpdate: jest.fn(() => Promise.resolve()) };
+const mockShell = {
+  putOffUpdate: jest.fn(() => Promise.resolve()),
+  checkForUpdate: jest.fn(() => Promise.resolve()),
+};
 
-jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/devices') }));
+jest.mock('expo-router', () => ({
+  usePathname: jest.fn(() => '/devices'),
+  useUnstableGlobalHref: () => '/devices',
+}));
 jest.mock('@/desktop/shell', () => ({ findShell: () => mockShell }));
+const mockHub = { listen: () => () => undefined, api: { GET: () => new Promise(() => undefined) } };
+
+jest.mock('@/hub/hub-session', () => ({ useHub: () => mockHub }));
 jest.mock('@/page/tell-missing', () => ({ tellMissing: jest.fn() }));
 
 const release = '2026-12-24-ba9876543210';
@@ -51,6 +61,7 @@ async function open() {
 }
 
 beforeEach(async () => {
+  storage.clearAll();
   jest.mocked(usePathname).mockReturnValue('/devices');
   await show({ step: 'nothing-newer' });
 });

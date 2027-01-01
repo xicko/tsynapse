@@ -10,7 +10,7 @@ import { unwrap } from '@/hub/unwrap';
 
 import { hubStatusKeys } from './keys';
 
-export function useAppTrial() {
+export function useAppTrial(enabled = true) {
   const { api } = useHub();
   return useQuery({
     queryKey: hubStatusKeys.appTrial,
@@ -22,6 +22,7 @@ export function useAppTrial() {
         throw error;
       }
     },
+    enabled,
   });
 }
 

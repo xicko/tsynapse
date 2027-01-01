@@ -1231,6 +1231,10 @@ msgstr "{first} – {last}, дараагийн өдөр"
 msgid "{first} to now"
 msgstr "{first} – одоо"
 
+#: apps/mobile/src/releases/update-offer.ts
+msgid "{first} tries this version first. You do not have to wait for it."
+msgstr "{first} энэ хувилбарыг эхлээд туршиж байна. Та хүлээх шаардлагагүй."
+
 #: packages/ui/src/dates/parts/moment-spans.ts
 msgid "{first} until {end}"
 msgstr "{first} – {end}"
@@ -4075,6 +4079,10 @@ msgstr "Өөр модуль ADB-г нээдэг. tsynapse түүнд хүрэх�
 #: apps/mobile/src/releases/update-texts.ts
 msgid "another phone"
 msgstr "өөр утас"
+
+#: apps/mobile/src/releases/update-offer.ts
+msgid "Another phone tries this version first. You do not have to wait for it."
+msgstr "Өөр утас энэ хувилбарыг эхлээд туршиж байна. Та хүлээх шаардлагагүй."
 
 #: apps/mobile/src/features/camera/endings.ts
 msgid "Another program uses this camera"
@@ -7920,10 +7928,6 @@ msgstr "зөвхөн шинэ хувилбарын апп дээр харагд�
 msgid "Do this"
 msgstr "Үүнийг хийх"
 
-#: apps/mobile/src/releases/update-sheet.tsx
-msgid "Do you want to update?"
-msgstr "Шинэчлэх үү?"
-
 #: apps/mobile/src/features/agents/artifacts/artifact-words.ts
 msgid "Document"
 msgstr "Баримт"
@@ -10108,6 +10112,10 @@ msgstr "Өөр ямар ч апп, модулийг өөрчлөхгүй, хар
 msgid "It comes from your hub."
 msgstr "Таны хабаас ирнэ."
 
+#: apps/mobile/src/releases/update-offer.ts
+msgid "It comes over mobile data."
+msgstr "Мобайл датагаар татна."
+
 #: apps/mobile/src/features/agents/todos/todo-card.tsx
 msgid "It continues as soon as this is done."
 msgstr "Үүнийг хиймэгц үргэлжилнэ."
@@ -12149,6 +12157,7 @@ msgid "May"
 msgstr "5-р сар"
 
 #: apps/mobile/src/features/mock-location/mock-location-row.tsx
+#: apps/mobile/src/features/mock-location/still-running.tsx
 msgid "May be on until {until}"
 msgstr "{until} хүртэл асаалттай байж магадгүй"
 
@@ -12795,6 +12804,10 @@ msgstr "{here} дээр шинэ терминал"
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "New terminals on computers"
 msgstr "Компьютер дээрх шинэ терминалууд"
+
+#: apps/mobile/src/releases/update-sheet.tsx
+msgid "New update"
+msgstr "Шинэ хувилбар гарлаа"
 
 #: apps/mobile/src/features/files/order-choice.tsx
 msgid "Newest"
@@ -20370,6 +20383,10 @@ msgstr "Шинэ session эхэлсэнгүй"
 msgid "The new session started"
 msgstr "Шинэ session эхэллээ"
 
+#: apps/mobile/src/releases/update-offer.ts
+msgid "The new version did not come: {reason}."
+msgstr "Шинэ хувилбар ирээгүй: {reason}."
+
 #: apps/mobile/src/releases/update-sheet.tsx
 msgid "The new version is being installed"
 msgstr "Шинэ хувилбарыг суулгаж байна"
@@ -20477,6 +20494,7 @@ msgid "The phone could not turn it into text. The recording is still here."
 msgstr "Утас үүнийг текст болгож чадсангүй. Бичлэг энд хэвээр байна."
 
 #: apps/mobile/src/features/mock-location/failed-panel.tsx
+#: apps/mobile/src/features/mock-location/running-words.ts
 msgid "The phone did not answer"
 msgstr "Утас хариу өгсөнгүй"
 
@@ -23277,8 +23295,8 @@ msgstr "{release} хувилбар Wi-Fi хүлээж байна."
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-texts.ts
-msgid "Version {release} waits, because you chose later. The app asks again tomorrow."
-msgstr "Та дараа гэж сонгосон тул {release} хувилбар хүлээж байна. Апп маргааш дахин асууна."
+msgid "Version {release} waits until tomorrow, because you chose later."
+msgstr "Та дараа гэж сонгосон тул {release} хувилбар маргааш хүртэл хүлээнэ."
 
 #: apps/mobile/src/features/settings/about/desktop-update.tsx
 #: apps/mobile/src/releases/update-offer.ts

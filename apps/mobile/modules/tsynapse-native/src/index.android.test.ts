@@ -59,6 +59,7 @@ jest.mock('expo', () => {
     installNow: jest.fn(),
     setByItself: jest.fn(),
     setUnfinishedWork: jest.fn(),
+    isOnCall: jest.fn(() => false),
     pageFailed: jest.fn(),
     appFailed: jest.fn(),
     openInstallPermission: jest.fn(() => true),
@@ -298,6 +299,7 @@ test('the update of the app is asked, watched and pressed on the phone', async (
   updates?.installNow();
   updates?.setByItself(false);
   updates?.setUnfinishedWork(true);
+  expect(updates?.isOnCall()).toBe(false);
   expect(updates?.openInstallPermission()).toBe(true);
   expect(called('look')).toHaveBeenCalledTimes(1);
   expect(called('installNow')).toHaveBeenCalledTimes(1);

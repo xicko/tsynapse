@@ -37,7 +37,7 @@ function progress(update: DesktopUpdate): string | undefined {
     }
     case 'put-off': {
       const { release } = update;
-      return t`Version ${release} waits, because you chose later. The app asks again tomorrow.`;
+      return t`Version ${release} waits until tomorrow, because you chose later.`;
     }
     case 'downloading': {
       const { release, percent } = update;

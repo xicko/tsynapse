@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.update
 
 import android.content.Context
+import android.media.AudioManager
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -42,6 +43,7 @@ class UpdatesModule : Module() {
       Services.of(context).failures.pageFailed()
       updates.offerRepair()
     }
+    Function("isOnCall") { context.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL }
     Function("openInstallPermission") { SystemScreens(context).openInstallPermission() }
   }
 
@@ -50,6 +52,8 @@ class UpdatesModule : Module() {
     "byItself" to updates.isByItself,
     "mayInstall" to updates.mayInstall,
     "tookMillis" to updates.lastTook?.toDouble(),
+    "putOffAt" to updates.putOffAt?.toDouble(),
+    "needsWifi" to updates.needsWifi,
   )
 
   @Synchronized

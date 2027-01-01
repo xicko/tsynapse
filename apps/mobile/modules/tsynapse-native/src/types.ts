@@ -490,6 +490,8 @@ export type AppUpdateState = {
   readonly byItself: boolean;
   readonly mayInstall: boolean;
   readonly tookMillis: number | null;
+  readonly putOffAt: number | null;
+  readonly needsWifi: boolean;
   readonly trial: AppUpdateTrial | null;
 };
 
@@ -503,6 +505,7 @@ export type AppUpdates = {
   readonly setUnfinishedWork: (unfinished: boolean) => void;
   readonly pageFailed: () => void;
   readonly appFailed: () => void;
+  readonly isOnCall: () => boolean;
   readonly openInstallPermission: () => boolean;
 };
 

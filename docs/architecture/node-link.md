@@ -37,7 +37,7 @@ The hub announces its version, and the node updates to it. A downgrade is only p
 
 ## Updates of the apps
 
-- **The apps ask first.** "Later" postpones that version for a day. Without an answer Android and a Mac install it after 10 minutes, when nobody uses the app. On Windows and Linux, and if **Update by itself** is off, it is only installed after a press, because there a version that does not start cannot be rolled back.
+- **The apps ask first.** They look for a version each time they come to the front. "Later" closes the question for at least an hour, and postpones the automatic installation for a day. Without an answer Android and a Mac install it after 10 minutes, when nobody uses the app. On Windows and Linux, and if **Update by itself** is off, it is only installed after a press, because there a version that does not start cannot be rolled back.
 - **Android** installs through a session of the package installer, or with root without a dialog.
 - **The desktop app** uses the Tauri updater with the hub as its server. Its node has to be idle before an automatic installation. After a press the app asks first if this would interrupt work.
 - **Rollback on a Mac:** the app starts a copy of itself, which monitors the new version. If that does not start, or exits before it has reached the hub, the copy restores the old app.

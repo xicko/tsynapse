@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, YStack } from 'tamagui';
 
 import { boxOf } from '../components/measured';
+import { useCoversPage } from '../components/page-covers';
 import { placeBeside, type Box } from '../components/place-beside';
 import { reachable } from '../components/pressable';
 import { Text } from '../components/text';
@@ -44,6 +45,7 @@ type Size = Pick<Box, 'width' | 'height'>;
 type Room = Size & { readonly opener: Box };
 
 function Opened({ title, from, onClose, children }: OpenedProps) {
+  useCoversPage();
   const direction = useDirection();
   const insets = useSafeAreaInsets();
   const [room, setRoom] = useState<Room>();

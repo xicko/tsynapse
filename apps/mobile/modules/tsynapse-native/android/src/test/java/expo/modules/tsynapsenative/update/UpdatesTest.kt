@@ -155,8 +155,9 @@ class UpdatesTest {
     test.isMetered = true
     test.updates.appIsInFront(true)
     assertEquals(UpdateStep.WAITS_FOR_WIFI, test.follow())
-    assertTrue(test.hub.ranges.isEmpty())
+    assertTrue(test.updates.needsWifi && test.hub.ranges.isEmpty())
     test.updates.installNow()
+    assertEquals(UpdateStep.DOWNLOADING, test.updates.view.value.step)
     assertEquals(UpdateStep.INSTALLING, test.follow())
     assertEquals(listOf(app), test.installer.installed)
   }
@@ -215,6 +216,17 @@ class UpdatesTest {
     test.uptime += TimeUnit.MINUTES.toMillis(3)
     test.follow()
     assertEquals(2, test.installer.installed.size)
+  }
+
+  @Test
+  fun `a press is seen at once, so the same failure is told again`() {
+    test.follow()
+    test.androidSays(PackageInstaller.STATUS_FAILURE_INCOMPATIBLE, "INSTALL_FAILED_OLDER_SDK")
+    test.updates.installNow()
+    assertEquals(UpdateStep.DOWNLOADING, test.updates.view.value.step)
+    assertNull(test.updates.view.value.detail)
+    test.hub.list = { TestHub.problem(503) }
+    assertEquals(UpdateStep.HUB_AWAY, test.follow())
   }
 
   @Test

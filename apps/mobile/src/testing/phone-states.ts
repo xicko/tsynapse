@@ -67,6 +67,8 @@ export const upToDate: AppUpdateState = {
   byItself: true,
   mayInstall: true,
   tookMillis: null,
+  putOffAt: null,
+  needsWifi: false,
 };
 
 export const noKey: OwnerKeyState = { state: 'missing', publicKey: null, code: null };

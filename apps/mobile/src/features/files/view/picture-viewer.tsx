@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
-import { IconButton, Name, ToastHost } from '@tsynapse/ui';
+import { IconButton, Name, ToastHost, useCoversPage } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ type PictureViewerProps = {
 export function PictureViewer(props: PictureViewerProps) {
   const { address, name, isShortLived = false, onClose, onShown, children } = props;
   const { top } = useSafeAreaInsets();
+  useCoversPage();
   return (
     <Modal
       visible

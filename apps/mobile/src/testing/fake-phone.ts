@@ -92,6 +92,7 @@ export const phone = {
   update: upToDate,
   updateListeners: new Set<(state: AppUpdateState) => void>(),
   updateCalls: [] as string[],
+  isOnCall: false,
   unfinishedWork: false,
   hasLanguages: false,
   language: null as string | null,
@@ -154,6 +155,7 @@ export function resetPhone() {
   phone.update = upToDate;
   phone.updateListeners.clear();
   phone.updateCalls = [];
+  phone.isOnCall = false;
   phone.unfinishedWork = false;
   phone.hasLanguages = false;
   phone.language = null;
@@ -495,6 +497,7 @@ export const tsynapseNative: TsynapseNative = {
     },
     pageFailed: () => phone.updateCalls.push('page failed'),
     appFailed: () => phone.updateCalls.push('app failed'),
+    isOnCall: () => phone.isOnCall,
     openInstallPermission: () => open('install permission'),
   },
 };
