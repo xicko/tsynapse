@@ -3,6 +3,7 @@ import { chmod, copyFile, readdir, readFile, rename } from 'node:fs/promises';
 import { delimiter, join, resolve } from 'node:path';
 
 import { prepareAppImage } from './appimage.mjs';
+import { withMacCertificate } from './mac-certificate.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable } from './signing.mjs';
 import { languageOf, searchPath } from './targets.mjs';
@@ -46,10 +47,13 @@ async function createKey(path) {
   await rename(unfinished, path);
 }
 
-export function desktopSettings({ version, publicKey }) {
+export function desktopSettings({ version, publicKey, identity }) {
   return {
     version,
-    bundle: { createUpdaterArtifacts: true },
+    bundle: {
+      createUpdaterArtifacts: true,
+      ...(identity && { macOS: { signingIdentity: identity } }),
+    },
     plugins: {
       updater: {
         pubkey: publicKey,
@@ -61,11 +65,16 @@ export function desktopSettings({ version, publicKey }) {
   };
 }
 
-export async function buildDesktop({ target, key, version, builtAt, folder }) {
+export async function buildDesktop({ target, key, certificate, version, builtAt, folder }) {
   const ownVersion = desktopVersion(builtAt);
   const wanted = packages[target.os];
+  const ofMac = target.os === 'darwin' ? certificate : undefined;
   const settings = JSON.stringify(
-    desktopSettings({ version: ownVersion, publicKey: key.publicKey }),
+    desktopSettings({
+      version: ownVersion,
+      publicKey: key.publicKey,
+      identity: ofMac?.identity,
+    }),
   );
   console.log(`build the desktop app for ${target.triple}`);
   const environment = {
@@ -81,9 +90,12 @@ export async function buildDesktop({ target, key, version, builtAt, folder }) {
   const [processor] = target.triple.split('-');
   const ofAppImage = target.os === 'linux' ? await prepareAppImage({ processor }) : {};
   const bundles = wanted.map(({ bundle }) => bundle).join(',');
-  run('pnpm', [...cli, 'bundle', ...options, '--bundles', bundles], {
-    environment: { ...environment, ...ofAppImage, ...key.environment },
-  });
+  const sign = () =>
+    run('pnpm', [...cli, 'bundle', ...options, '--bundles', bundles], {
+      environment: { ...environment, ...ofAppImage, ...key.environment },
+    });
+  if (ofMac) await withMacCertificate(ofMac, sign);
+  else sign();
   const { bundle } = JSON.parse(await readFile(join(crate, 'tauri.conf.json'), 'utf8'));
   const output = resolve(process.env.CARGO_TARGET_DIR ?? join(crate, 'target'), target.triple);
   const apps = [];

@@ -60,6 +60,7 @@ They are in `~/.tsynapse-release` on the computer where you build. To build on a
 | `release-keys.json` | nothing. It lists the keys that your nodes accept, once there is a spare one |
 | `android.keystore`, `android-password` | the Android app |
 | `desktop.key`, `desktop.key.pub` | the desktop app |
+| `mac-certificate.pem` | the desktop app for macOS, so that macOS knows each update as the same app and keeps its permissions. Apple does not know this certificate. Without it, a release gets a new one, and macOS asks for the permissions once more |
 
 **With a spare key** you do not have to reinstall every node when the first key is lost or stolen:
 

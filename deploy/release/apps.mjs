@@ -6,6 +6,7 @@ import {
   hasPushMessages,
 } from './android.mjs';
 import { buildDesktop, desktopKey } from './desktop.mjs';
+import { macCertificate } from './mac-certificate.mjs';
 import { planPages } from './pages.mjs';
 import { desktopTargets } from './targets.mjs';
 
@@ -74,7 +75,11 @@ async function planTargets(own, { ready, missing, buildsForMacs }) {
     summary.push(`Desktop app: left out for ${triple}. Run: ${command}`);
   }
   if (!buildsForMacs) summary.push(...withoutMacs);
-  return { targets: ready, key: await desktopKey(own), summary };
+  const key = await desktopKey(own);
+  const certificate = ready.some(({ os }) => os === 'darwin')
+    ? await macCertificate(own)
+    : undefined;
+  return { targets: ready, key, certificate, summary };
 }
 
 export async function buildApps(plan, { version, builtAt, folder }) {
@@ -82,14 +87,15 @@ export async function buildApps(plan, { version, builtAt, folder }) {
   const { sdk, java, engine, key } = plan.android;
   if (sdk) apps.push(await buildAndroid({ sdk, java, engine, key, version, builtAt, folder }));
   for (const target of plan.desktop.targets ?? []) {
-    const options = { target, key: plan.desktop.key, version, builtAt, folder };
+    const { key: desktop, certificate } = plan.desktop;
+    const options = { target, key: desktop, certificate, version, builtAt, folder };
     apps.push(...(await buildDesktop(options)));
   }
   return apps;
 }
 
 export function hasNewKey(plan) {
-  return Boolean(plan.android.key?.isNew || plan.desktop.key?.isNew);
+  return [plan.android.key, plan.desktop.key, plan.desktop.certificate].some((one) => one?.isNew);
 }
 
 export function summaryOf(plan) {
