@@ -19,8 +19,11 @@ const Answers = ({ data, ...state }: AnswersProps) => (
     <AnswerButton look="soft" {...state} onPress={nothingHappens}>
       {data.labels[0] ?? ''}
     </AnswerButton>
-    <AnswerButton look="plain" icon={X} {...state} onPress={nothingHappens}>
+    <AnswerButton look="outline" icon={X} {...state} onPress={nothingHappens}>
       Deny
+    </AnswerButton>
+    <AnswerButton look="plain" {...state} onPress={nothingHappens}>
+      Change it…
     </AnswerButton>
   </XStack>
 );
