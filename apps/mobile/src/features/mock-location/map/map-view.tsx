@@ -12,7 +12,7 @@ const { size, fontSize, line } = scale;
 
 const looks = `
   .tsyn-map { position: absolute; inset: 0; background: var(--ground); }
-  .tsyn-map .maplibregl-canvas:focus-visible { outline: none; box-shadow: inset 0 0 0 ${focusRing.outlineWidth}px var(--route); }
+  .tsyn-map .maplibregl-canvas:focus-visible { outline: ${focusRing.outlineWidth}px solid var(--route); outline-offset: ${focusRing.outlineOffset}px; }
   .tsyn-point {
     display: grid; place-items: center; width: ${size[8]}px; height: ${size[8]}px;
     padding: 0; border: 0; background: none; cursor: grab; touch-action: none; outline: none;

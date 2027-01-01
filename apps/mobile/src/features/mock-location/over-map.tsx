@@ -76,12 +76,12 @@ export function OverMap({ isWide, search, credits, action, panel, onHeight }: Ov
           {search}
           <Panel isWide>{panel}</Panel>
         </YStack>
-        <XStack position="absolute" b="$2" r="$2" items="flex-end" gap="$2">
-          {credits}
-        </XStack>
         <View position="absolute" t="$4" r="$4">
           {action}
         </View>
+        <XStack position="absolute" b="$2" r="$2" items="flex-end" gap="$2">
+          {credits}
+        </XStack>
       </>
     );
   }
