@@ -14528,7 +14528,7 @@ msgstr "Зөвхөн нэр нь хадгалагдсан"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Only its owner can then see its camera live. The computer says so each time."
-msgstr "Камерыг нь зөвхөн эзэн нь шууд харна. Компьютер тэр бүрд нь мэдэгдэнэ."
+msgstr "Камерыг нь зөвхөн эзэмшигч нь шууд харна. Компьютер тэр бүрд нь мэдэгдэнэ."
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 msgid "only on this computer"
