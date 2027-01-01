@@ -35,6 +35,9 @@ const migrations = 'server/internal/database/migrations';
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const shell = /(\.sh|(^|\/)[^./]+|^\.(editorconfig|shellcheckrc)|^scripts\/check-shell\.mjs)$/;
 const ofDocuments = /(\.md|_test\.go)$/;
+const ofSecurityRules =
+  /(^docs\/.+\.md|_test\.go|\/src\/test\/.+\.kt|\.test(\.web)?\.(tsx?|mjs)|\.rs)$/;
+const ofContract = /^packages\/api\/openapi\.json$/;
 const powerShell = /(\.ps1|^scripts\/check-powershell\.mjs)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
@@ -169,6 +172,8 @@ function checkTheRest(files, root, base) {
   const scripts = [
     ofScripts && 'node --test scripts/**/*.test.mjs',
     !ofScripts && matches(ofDocuments) && 'node --test scripts/documents.test.mjs',
+    !ofScripts && matches(ofSecurityRules) && 'node --test scripts/rules-in-documents.test.mjs',
+    !ofScripts && matches(ofContract) && 'node --test scripts/contract/pages.test.mjs',
     !ofScripts && matches(ownTexts) && 'node --test scripts/lint-words.test.mjs',
     touches('deploy') && 'node --test deploy/**/*.test.mjs',
     touches(migrations) && 'pnpm check:contract',

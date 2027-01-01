@@ -33,13 +33,17 @@ function chosenWith(options, ...changed) {
   );
 }
 
+const ofDocuments = [
+  'node --test scripts/documents.test.mjs',
+  'node --test scripts/rules-in-documents.test.mjs',
+];
 const namesFor = (...changed) => Object.keys(chosenFor(...changed)).sort();
 const layout = 'src/app/(hub)/_layout.tsx';
 
 test('a document needs only the rules of the repository and what it names', () => {
   const chosen = chosenFor('docs/setup.md', 'docs/gone.md');
   assert.deepEqual(Object.keys(chosen).sort(), [...rules, 'scripts'].sort());
-  assert.deepEqual(chosen.scripts, ['node --test scripts/documents.test.mjs']);
+  assert.deepEqual(chosen.scripts, ofDocuments);
   assert.deepEqual(chosen.format, ['pnpm exec prettier --check --ignore-unknown docs/setup.md']);
   assert.match(chosen.secrets[0], / --log-opts=origin\/main\.\.HEAD /);
 });
@@ -160,12 +164,24 @@ test('a shared package checks the types of the app too', () => {
 test('the contract and new versions of libraries reach what depends on them', () => {
   assert.deepEqual(
     namesFor('packages/api/openapi.json').filter((name) => !rules.includes(name)),
-    ['apps-test', 'apps-types', 'client-generated', 'server-generated'],
+    ['apps-test', 'apps-types', 'client-generated', 'scripts', 'server-generated'],
   );
+  const lists = ['node --test scripts/contract/pages.test.mjs'];
+  assert.deepEqual(chosenFor('packages/api/openapi.json').scripts, lists);
   const every = chosenFor('pnpm-lock.yaml');
   assert.deepEqual(every.packages, ['pnpm check:packages']);
   assert.deepEqual(every['apps-test'].at(-1), 'pnpm turbo run @tsynapse/mobile#test');
   assert.deepEqual(every['apps-lint'], ['pnpm turbo run lint']);
+});
+
+test('a test that is renamed is looked for in the rules that name it', () => {
+  const files = [
+    'apps/mobile/src/language/speak.test.ts',
+    'apps/mobile/modules/tsynapse-native/android/src/test/java/LockTest.kt',
+    'apps/desktop/src-tauri/src/words/mod.rs',
+  ];
+  for (const file of files) assert.ok(chosenFor(file).scripts.includes(ofDocuments[1]), file);
+  assert.equal(chosenFor('apps/mobile/src/language/speak.ts').scripts, undefined);
 });
 
 test('a migration is compared with the last release', () => {
@@ -218,7 +234,7 @@ test('native code, scripts and the deployment start their own tests', () => {
   const scripts = chosenFor('scripts/verify/quick.mjs').scripts;
   assert.deepEqual(scripts, ['node --test scripts/**/*.test.mjs']);
   for (const file of ['docs/security.md', 'server/internal/httpx/router_test.go']) {
-    assert.deepEqual(chosenFor(file).scripts, ['node --test scripts/documents.test.mjs']);
+    assert.deepEqual(chosenFor(file).scripts, ofDocuments);
   }
   const hub = chosenFor('deploy/hub.sh');
   assert.deepEqual(hub['server-test'], ['make -C server test PACKAGES=./internal/programs']);
