@@ -5,6 +5,7 @@ export const storage = new MMKV({ id: storageId });
 
 export const storageKeys = {
   hubUrl: 'hub-url',
+  lastCamera: 'last-camera',
   hubHeard: 'hub-heard',
   hubRoute: 'hub-route',
   hubPlaces: 'hub-places',

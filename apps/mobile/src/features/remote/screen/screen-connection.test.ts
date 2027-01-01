@@ -103,7 +103,7 @@ test('a refusal ends the tries until somebody asks again', async () => {
   mayPass.mockReturnValueOnce(false);
   connection.start();
   await jest.advanceTimersByTimeAsync(60_000);
-  expect(mayPass).toHaveBeenCalledWith(refusal, false);
+  expect(mayPass).toHaveBeenCalledWith(refusal, false, 0);
   expect(connection.getState()).toEqual({ kind: 'failed', error: refusal });
   expect(open).toHaveBeenCalledTimes(1);
   connection.start();

@@ -65,7 +65,7 @@ export const pages = [
   { name: 'computer-facts', path: '/devices/laptop?tab=facts', shows: 'Example Book' },
   { name: 'computer-settings', path: '/devices/laptop?tab=settings', shows: 'Rename' },
   { name: 'programs', path: '/devices/programs/laptop', shows: 'example-editor' },
-  { name: 'mock-location', path: '/devices/location/phone', shows: 'On the way' },
+  { name: 'camera', path: '/devices/camera/laptop', shows: 'Look' },
   { name: 'left-by-agents', path: '/devices/left/laptop', shows: 'checkout' },
   { name: 'set-up', path: '/devices/set-up/laptop', shows: 'example-player' },
   { name: 'find', path: '/find?q=words', shows: 'words.txt' },

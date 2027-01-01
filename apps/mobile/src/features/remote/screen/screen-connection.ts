@@ -4,8 +4,8 @@ import { shallow } from 'zustand/shallow';
 import { retryDelay } from '@/hub/retry-delay';
 import { openSocket } from '@/hub/traffic';
 
-import { readPacket } from './packets';
-import { createPace, type Quality, type QualityChoice } from './quality';
+import { readPacket, type Packet } from './packets';
+import { createPace, type Ladder, type Quality, type QualityChoice } from './quality';
 
 const openTimeout = 12_000;
 const quietLimit = 16_000;
@@ -28,7 +28,11 @@ type Handlers = {
   readonly open: (quality: Quality, isDark: boolean) => Promise<OpenedScreen>;
   readonly close: (id: string) => void;
   readonly onPacket: (bytes: Uint8Array) => void;
-  readonly mayPass: (error: unknown, wasLive: boolean) => boolean;
+  readonly mayPass: (error: unknown, wasLive: boolean, lostFor: number) => boolean;
+  readonly read?: (bytes: Uint8Array) => Packet | undefined;
+  readonly say?: (quality: Quality) => object;
+  readonly ladder?: Ladder;
+  readonly keepsScreen?: boolean;
   readonly now?: () => number;
 };
 
@@ -46,11 +50,13 @@ function readNotice(text: string): Notice {
 
 export class LostScreen extends Error {
   readonly problem: unknown;
+  readonly reason: string | undefined;
 
-  constructor(problem?: unknown) {
+  constructor(problem?: unknown, reason?: string) {
     super(t`The connection to the phone was lost.`);
     this.name = 'LostScreen';
     this.problem = problem;
+    this.reason = reason;
   }
 }
 
@@ -59,10 +65,14 @@ export function createScreenConnection({
   close,
   onPacket,
   mayPass,
+  read = readPacket,
+  say = (quality) => quality,
+  ladder,
+  keepsScreen = false,
   now = Date.now,
 }: Handlers) {
   const listeners = new Set<() => void>();
-  const pace = createPace(now);
+  const pace = createPace(now, ladder);
   let state: ConnectionState = { kind: 'idle' };
   let socket: WebSocket | undefined;
   let screen: OpenedScreen | undefined;
@@ -71,6 +81,7 @@ export function createScreenConnection({
   let isDark = false;
   let isOpen = false;
   let wasLive = false;
+  let lostAt: number | undefined;
   let asked: Quality | undefined;
   let received = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +119,8 @@ export function createScreenConnection({
     attempt += 1;
     release();
     failures += 1;
-    if (!mayPass(error, wasLive)) {
+    lostAt ??= now();
+    if (!mayPass(error, wasLive, now() - lostAt)) {
       forget();
       become({ kind: 'failed', error });
       return;
@@ -119,7 +131,7 @@ export function createScreenConnection({
   }
 
   function lose(error: unknown) {
-    if (state.kind !== 'live') forget();
+    if (state.kind !== 'live' && !keepsScreen) forget();
     retry(error);
   }
 
@@ -139,33 +151,35 @@ export function createScreenConnection({
     const wanted = pace.review();
     if (shallow(wanted, asked)) return;
     asked = wanted;
-    tell({ quality: wanted });
+    tell({ quality: say(wanted) });
   }
 
   function receive(bytes: Uint8Array) {
     received += bytes.length;
     if (received >= acknowledgeAtOnce) acknowledge();
     else acknowledging ??= setTimeout(acknowledge, acknowledgeDelay);
-    const packet = readPacket(bytes);
+    const packet = read(bytes);
     if (packet?.kind === 'size') pace.restart();
     if (packet?.kind === 'picture') {
       if (!packet.isKey) pace.arrive(packet.time, bytes.length);
       failures = 0;
+      lostAt = undefined;
       wasLive = true;
       become({ kind: 'live' });
     }
     onPacket(bytes);
   }
 
-  function end(code: number | undefined, problem: unknown) {
+  function end(code: number | undefined, reason: string | undefined, problem: unknown) {
     if (code === openedElsewhere) {
       release();
       screen = undefined;
       become({ kind: 'taken' });
       return;
     }
-    if (code === screenGone || code === invalidMessage || problem !== undefined) screen = undefined;
-    lose(new LostScreen(problem));
+    const isOver = code === screenGone || code === invalidMessage;
+    if (isOver || problem !== undefined) screen = undefined;
+    lose(new LostScreen(problem, isOver ? reason : undefined));
   }
 
   function join({ addressOf }: OpenedScreen) {
@@ -182,8 +196,8 @@ export function createScreenConnection({
     joined.onopen = () => {
       if (socket === joined) isOpen = true;
     };
-    joined.onclose = ({ code }) => {
-      if (socket === joined) end(code, problem);
+    joined.onclose = ({ code, reason }) => {
+      if (socket === joined) end(code, reason, problem);
     };
     joined.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (socket !== joined) return;
@@ -223,6 +237,7 @@ export function createScreenConnection({
     start: () => {
       if (state.kind === 'opening' || state.kind === 'live') return;
       failures = 0;
+      lostAt = undefined;
       wasLive = false;
       become({ kind: 'opening' });
       void connect();

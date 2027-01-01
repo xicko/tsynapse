@@ -16,7 +16,7 @@ import { useReadToEnd } from '@/features/agents/approvals/use-read-to-end';
 import { BottomBar, PageWithBar } from '@/features/agents/bottom-bar';
 import { useOpenFor } from '@/features/agents/use-open-for';
 import { PhoneNote } from '@/features/approvers/phone-note';
-import { useNeedsPhone } from '@/features/approvers/use-approvers';
+import { useIsOnComputer, useNeedsPhone } from '@/features/approvers/use-approvers';
 import { failureMessage } from '@/hub/failure';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -54,7 +54,10 @@ function ConsentBar({
   const { mutate, isPending, variables, error } = useDecideConsent(consent.id);
   const approvers = useNeedsPhone();
   const ready = useOpenFor(doubleTap);
-  const mayAllow = ready && reachedEnd && !approvers;
+  const isOnComputer = useIsOnComputer();
+  const isForPhones = consent.onlyPhone === true && isOnComputer;
+  const isElsewhere = approvers !== undefined || isForPhones;
+  const mayAllow = ready && reachedEnd && !isElsewhere;
   return (
     <YStack gap="$2">
       {error ? (
@@ -65,7 +68,12 @@ function ConsentBar({
         />
       ) : null}
       {approvers ? <PhoneNote approvers={approvers} wasSent={false} /> : null}
-      {reachedEnd || approvers ? null : (
+      {isForPhones && !approvers ? (
+        <Text fontSize="$2" color="$color">
+          {t`Only a phone or tablet can allow this. Open the message there.`}
+        </Text>
+      ) : null}
+      {reachedEnd || isElsewhere ? null : (
         <Text fontSize="$2" color="$color">
           {t`Read the request to its end to allow it.`}
         </Text>
@@ -84,7 +92,7 @@ function ConsentBar({
           </Button>
         }
         second={
-          approvers ? null : (
+          isElsewhere ? null : (
             <Button
               key={mayAllow ? 'allow' : 'allow later'}
               look="primary"

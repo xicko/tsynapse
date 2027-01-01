@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
 import { CopyRow } from '@/components/copy-button';
+import { CameraRow } from '@/features/camera/camera-row';
 import { ComputerCommands } from '@/features/jobs/computer-commands';
 import { MockLocationRow } from '@/features/mock-location/mock-location-row';
 import { useNode, useNodes } from '@/features/nodes/nodes-queries';
@@ -102,6 +103,7 @@ function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
         <MoreWithProgram device={device} />
       </Reveal>
       <RemoteDesktopRow device={device} />
+      <CameraRow deviceId={device.id} isOurs={isOurs} />
       <Reveal open={hasTsyn}>
         <Row
           title={t`Installed programs`}

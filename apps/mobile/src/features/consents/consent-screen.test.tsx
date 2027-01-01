@@ -1,6 +1,7 @@
 import type { Approvers, Consent } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
+import { createDevice } from '@/testing/device-fixture';
 import { at, idOf } from '@/testing/every-answer/basics';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -65,6 +66,24 @@ test('a computer can only say no', async () => {
   expect(screen.getByText('Your phone has to approve this: Pixel.')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: 'Deny' }));
   expect(await screen.findByText('Denied on Pixel')).toBeOnTheScreen();
+});
+
+test('a computer that may approve still leaves a camera to a phone', async () => {
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'desk', os: 'linux', current: true })],
+  });
+  await show({ onlyPhone: true }, { mayApprove: true, because: 'setting', items });
+  expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+  expect(screen.getByText(/^Only a phone or tablet can allow this/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Deny' })).toBeOnTheScreen();
+});
+
+test('a phone allows what only a phone can allow', async () => {
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'phone', os: 'android', current: true })],
+  });
+  await show({ onlyPhone: true });
+  expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
 });
 
 test('a request that is over has no buttons', async () => {

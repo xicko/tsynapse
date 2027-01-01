@@ -1699,6 +1699,10 @@ msgstr "{name}ийг буцаан сэргээсэн"
 msgid "{name} cannot show messages yet. Open the tsynapse app there once."
 msgstr "{name} хараахан мессеж харуулж чадахгүй байна. Тэнд tsynapse аппыг нэг удаа нээнэ үү."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "{name} cannot show who looks, so the camera stays off."
+msgstr "{name} хэн харж байгааг харуулж чадахгүй тул камер унтраалттай хэвээр байна."
+
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "{name} comes from its computer."
 msgstr "{name} компьютерээсээ ирж байна."
@@ -1749,6 +1753,10 @@ msgstr "{name} бусад компьютерийн файлуудыг авна. 
 msgid "{name} has it since {time} ({passed})"
 msgstr "{name} дээр {time} үеэс хойш байгаа ({passed})"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "{name} has none that tsynapse can use."
+msgstr "{name} дээр tsynapse ашиглаж болох камер алга."
+
 #: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "{name} in use"
 msgstr "{name} ашиглагдаж байна"
@@ -1794,6 +1802,10 @@ msgstr "{name} одоо {target}-ийн хэсэг боллоо."
 #: apps/mobile/src/features/pages/offer-page.ts
 msgid "{name} is off now"
 msgstr "{name} одоо унтраалттай"
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "{name} is offline"
+msgstr "{name} холбоогүй байна"
 
 #: apps/mobile/src/features/devices/wake-help.ts
 msgid "{name} is on in the network of {displayName}, but tsynapse does not answer there"
@@ -2657,6 +2669,10 @@ msgstr "2026-12-26, 07:30"
 #: apps/mobile/src/features/files/keep-for.tsx
 msgid "3 days"
 msgstr "3 өдөр"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "3 devices already look"
+msgstr "3 төхөөрөмж аль хэдийн харж байна"
 
 #: apps/mobile/src/features/files/keep-for.tsx
 msgid "30 days"
@@ -3649,6 +3665,10 @@ msgstr "tsynapse-д таб нээхийг зөвшөөрөөд дахин дар
 msgid "Allow tsynapse to open windows, then press again."
 msgstr "tsynapse-д цонх нээхийг зөвшөөрөөд дахин дарна уу."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Allow tsynapse to use the camera in the system settings of {name}."
+msgstr "{name}-ийн системийн тохиргоонд tsynapse-д камер ашиглахыг зөвшөөрнө үү."
+
 #: apps/mobile/src/features/agents/allowance/allowance-choice.tsx
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 msgid "Allowance"
@@ -3854,6 +3874,10 @@ msgstr "Хоосон мөр"
 msgid "An empty one, made for this question"
 msgstr "Энэ асуултад зориулж үүсгэсэн хоосон фолдер"
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "An hour has passed"
+msgstr "Нэг цаг өнгөрлөө"
+
 #: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "An NFC tag is tapped"
 msgstr "NFC таг уншуулахад"
@@ -4051,6 +4075,10 @@ msgstr "Өөр модуль ADB-г нээдэг. tsynapse түүнд хүрэх�
 #: apps/mobile/src/releases/update-texts.ts
 msgid "another phone"
 msgstr "өөр утас"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Another program uses this camera"
+msgstr "Өөр програм энэ камерыг ашиглаж байна"
 
 #: apps/mobile/src/features/terminals/tmux/size-bar.tsx
 msgid "Another screen shows this size too."
@@ -5025,9 +5053,16 @@ msgstr "Build-ийн кэш"
 msgid "Calico cat"
 msgstr "Алаг муур"
 
+#: apps/mobile/src/app/(hub)/_layout.tsx
 #: apps/mobile/src/features/agents/attachments/attach-button.tsx
+#: apps/mobile/src/features/camera/camera-panel.tsx
+#: apps/mobile/src/features/camera/camera-row.tsx
 msgid "Camera"
 msgstr "Камер"
+
+#: apps/mobile/src/features/camera/camera-screen.tsx
+msgid "Camera of {displayName}"
+msgstr "{displayName}-ийн камер"
 
 #: apps/mobile/src/features/agents/servers/server-part.tsx
 msgid "Can delete"
@@ -5045,6 +5080,7 @@ msgstr "Зөвхөн унших боломжтой"
 #: apps/mobile/src/features/agents/changes/comment-form.tsx
 #: apps/mobile/src/features/agents/owner-key/owner-key-queries.ts
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/connect/use-hub-change.tsx
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
 #: apps/mobile/src/features/explorer/paste-line.tsx
@@ -5351,6 +5387,10 @@ msgstr "Энд болон хаб ажиллаж буй компьютер дээ
 msgid "Check that the computer that runs it is on and connected to your tailnet."
 msgstr "Хаб ажиллаж буй компьютер асаалттай, таны tailnet-д холбогдсон эсэхийг шалгана уу."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Check the camera on {name}."
+msgstr "{name} дээрх камерыг шалгана уу."
+
 #: apps/mobile/src/features/devices/wake-result.ts
 msgid "Check Wake on LAN in its BIOS and its system, and that Tailscale starts there without a login."
 msgstr "BIOS болон системд нь Wake on LAN идэвхтэй эсэхийг, мөн нэвтрэхгүйгээр Tailscale ажиллаж эхэлдэг эсэхийг шалгана уу."
@@ -5417,6 +5457,10 @@ msgstr "Дараа эхлүүлэх бол \"Хязгааргүй\" гэж со�
 #: apps/mobile/src/features/files/transfers/transfer-buttons.tsx
 msgid "Choose {name} again"
 msgstr "{name}-г дахин сонгох"
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Choose a camera"
+msgstr "Камер сонгох"
 
 #: apps/mobile/src/features/notes/notes-screen.tsx
 msgid "Choose a chat"
@@ -5753,6 +5797,10 @@ msgstr "Хаах дөрвөлжин хаалт"
 #: apps/mobile/src/features/agents/rewind/rewind-words.ts
 msgid "Close it on the computer, for example in a terminal, and try again."
 msgstr "Компьютер дээрээ, жишээ нь терминал дээр хаагаад дахин оролдоно уу."
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Close it there, or choose another camera."
+msgstr "Тэнд хаах эсвэл өөр камер сонгоно уу."
 
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 msgid "Close parenthesis"
@@ -6246,6 +6294,7 @@ msgstr "Холбогдож байна…"
 msgid "Connection"
 msgstr "Холболт"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/remote/screen/screen-notice.tsx
 #: apps/mobile/src/features/terminals/pane/pane-notice.tsx
 msgid "Connection lost, trying again…"
@@ -6810,6 +6859,7 @@ msgstr "Command-уудыг ачаалж чадсангүй."
 msgid "Could not load the computer"
 msgstr "Компьютерийн мэдээллийг ачаалж чадсангүй"
 
+#: apps/mobile/src/features/camera/camera-screen.tsx
 #: apps/mobile/src/features/devices/device-screen.tsx
 msgid "Could not load the device"
 msgstr "Төхөөрөмжийн мэдээллийг ачаалж чадсангүй"
@@ -7239,6 +7289,10 @@ msgstr "Хуудсыг хуваалцаж чадсангүй"
 #: apps/mobile/src/features/agents/sessions/giving-session.ts
 msgid "Could not share the session"
 msgstr "Session-ийг хуваалцаж чадсангүй"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Could not show the camera"
+msgstr "Камерыг харуулж чадсангүй"
 
 #: apps/mobile/src/features/page-view/page-frame.tsx
 msgid "Could not show the page"
@@ -10506,6 +10560,10 @@ msgstr "Хуудас апп руу зогсоо зайгүй мессеж илг
 msgid "It showed you a plan and changed nothing."
 msgstr "Танд төлөвлөгөө харуулсан, юу ч өөрчлөөгүй."
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "It shows a message while you look."
+msgstr "Таныг харж байх үед тэнд мэдэгдэл харагдана."
+
 #: apps/mobile/src/features/jobs/command-fields.tsx
 msgid "It sleeps"
 msgstr "Sleep-хийсэн байна"
@@ -10624,6 +10682,10 @@ msgstr "Асааж чадсангүй"
 msgid "It was renamed, moved or deleted."
 msgstr "Нэрийг нь сольсон, зөөсөн эсвэл устгасан байна."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "It was unplugged."
+msgstr "Салгасан байна."
+
 #: apps/mobile/src/features/explorer/phone-reasons.ts
 msgid "It would become far too large, so it stays packed."
 msgstr "Задлахад хэт том болох тул задалсангүй."
@@ -10647,6 +10709,10 @@ msgstr "Branch нь {branch}."
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "its camera"
 msgstr "камер нь"
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Its camera is off."
+msgstr "Камер нь унтраалттай."
 
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 msgid "Its computer did not give the file. Open it later, then the hub keeps it."
@@ -11370,6 +11436,10 @@ msgstr "Жагсаалт"
 msgid "List and message"
 msgstr "Жагсаалт ба мэдэгдэл"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Live"
+msgstr "Шууд"
+
 #: apps/mobile/src/features/terminals/terminal-row.tsx
 msgid "live over ADB"
 msgstr "ADB-гээр шууд"
@@ -11495,6 +11565,7 @@ msgstr "Command-ыг ачаалж байна…"
 msgid "Loading the computer…"
 msgstr "Компьютерийн мэдээллийг ачаалж байна…"
 
+#: apps/mobile/src/features/camera/camera-screen.tsx
 #: apps/mobile/src/features/devices/device-screen.tsx
 msgid "Loading the device…"
 msgstr "Төхөөрөмжийн мэдээллийг ачаалж байна…"
@@ -11737,8 +11808,13 @@ msgstr "Бүх нэвтрэлт"
 msgid "Logins, but not failed ones"
 msgstr "Зөвхөн амжилттай нэвтрэлт"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Look"
+msgstr "Харах"
+
 #: apps/mobile/src/features/agents/approvals/asker-notices.tsx
 #: apps/mobile/src/features/agents/pulls/pulls-obstacle.tsx
+#: apps/mobile/src/features/camera/camera-panel.tsx
 msgid "Look again"
 msgstr "Дахин шалгах"
 
@@ -12899,6 +12975,10 @@ msgstr "энд Автомат горим алга"
 msgid "No backup was started"
 msgstr "Нөөцлөлт эхэлсэнгүй"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "No camera"
+msgstr "Камер алга"
+
 #: apps/mobile/src/features/agents/sites/running-sites.tsx
 msgid "No camera, clipboard or other ports of localhost there."
 msgstr "Тэнд камер, clipboard, localhost-ын өөр порт байхгүй."
@@ -13333,6 +13413,10 @@ msgstr "Одоо үүнийг үзэж өгөх агент алга"
 #: apps/mobile/src/features/devices/waking/readiness-section.tsx
 msgid "Nobody can see from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there."
 msgstr "BIOS эсвэл UEFI нь сүлжээний картыг асаалттай үлдээдэг эсэхийг эндээс мэдэх боломжгүй. Тэнд хүн байхад нэг удаа туршаарай."
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Nobody is logged in there"
+msgstr "Тэнд хэн ч нэвтрээгүй байна"
 
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Nobody is logged in to {name} there. Start it once on that computer and log in."
@@ -14488,6 +14572,10 @@ msgstr "Файлуудын зөвхөн нэг хэсэг нь буцсан"
 msgid "Only a part of the home folder was searched."
 msgstr "Зөвхөн home фолдерын нэг хэсгээс хайсан."
 
+#: apps/mobile/src/features/consents/consent-screen.tsx
+msgid "Only a phone or tablet can allow this. Open the message there."
+msgstr "Үүнийг зөвхөн утас эсвэл таблет зөвшөөрч чадна. Мэдэгдлийг тэнд нээнэ үү."
+
 #: apps/mobile/src/features/rules/action-fields.tsx
 msgid "Only a phone with Android and the tsynapse app can ring."
 msgstr "Зөвхөн tsynapse апптай Android утас дуугарч чадна."
@@ -14816,6 +14904,10 @@ msgstr "Терминалд нээх"
 msgid "Open in another app"
 msgstr "Өөр аппаар нээх"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Open in another window"
+msgstr "Өөр цонхонд нээлттэй байна"
+
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "Open in the app"
 msgstr "Аппаар нээх"
@@ -14960,6 +15052,10 @@ msgstr "Аппыг нээх"
 #: apps/mobile/src/features/settings/desktop-settings.tsx
 msgid "Open the app again to see the window"
 msgstr "Цонхыг харахын тулд аппыг дахин нээнэ үү"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Open the app on {name}."
+msgstr "{name} дээр аппыг нээнэ үү."
 
 #: apps/mobile/src/features/files/page/file-page.tsx
 msgid "Open the copy on this phone"
@@ -15155,6 +15251,11 @@ msgstr "Терминалыг нь нээж байна…"
 #: apps/mobile/src/features/terminals/terminal-screen.tsx
 msgid "Opening on {name}…"
 msgstr "{name} дээр нээж байна…"
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+#: apps/mobile/src/features/camera/camera-screen.tsx
+msgid "Opening the camera…"
+msgstr "Камерыг нээж байна…"
 
 #: apps/mobile/src/features/agents/sites/new-tab.web.ts
 #: apps/mobile/src/features/page-view/page-frame.tsx
@@ -18167,6 +18268,10 @@ msgstr "Зарим үсэг нь өөр хаягийнх шиг харагдаж
 msgid "Some systems have no exact limit, so there it is approximate. Without a slider, tsynapse there cannot limit agents."
 msgstr "Зарим системд яг таг хязгаар байхгүй тул тэнд ойролцоогоор үйлчилнэ. Гулсуур байхгүй бол тэндхийн tsynapse агентыг хязгаарлаж чадахгүй."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Somebody at {name} ended it."
+msgstr "{name} дээр байгаа хүн дуусгасан."
+
 #: apps/mobile/src/hub/check-hub.ts
 msgid "Something answered, but it is not a tsynapse hub."
 msgstr "Хариу ирсэн боловч tsynapse хаб биш байна."
@@ -18623,6 +18728,7 @@ msgstr "Нээлттэй байгаа"
 #: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/folders/folder-card.tsx
 #: apps/mobile/src/features/jobs/commands.ts
@@ -18711,6 +18817,10 @@ msgstr "{0}-ийн нөөцлөлтийг хуулбарлахаа болих"
 #: apps/mobile/src/features/files/transfers/transfer-row.tsx
 msgid "Stop download"
 msgstr "Таталтыг зогсоох"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Stop on one of them first."
+msgstr "Эхлээд аль нэг дээр нь зогсооно уу."
 
 #: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
 msgid "Stop reading aloud"
@@ -18831,6 +18941,10 @@ msgstr "Та хариулаагүй тул ээлжээ зогсоосон"
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "Stopped phone apps"
 msgstr "Утасны зогссон аппууд"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Stopped there"
+msgstr "Тэнд зогсоосон"
 
 #: apps/mobile/src/features/jobs/prompt-text.ts
 msgid "Stopped, because 3 runs in a row failed"
@@ -19507,6 +19621,18 @@ msgstr "Бөмбөлгийг хасаж чадсангүй"
 msgid "The build folders of {name} are deleted."
 msgstr "{name}-ийн build фолдеруудыг устгалаа."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "The camera gives no picture"
+msgstr "Камер дүрс өгөхгүй байна"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "The camera is gone"
+msgstr "Камер алга болсон"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "The camera is off again."
+msgstr "Камер дахин унтарсан."
+
 #: apps/mobile/src/features/explorer/server-key.tsx
 msgid "The certificate that the server shows"
 msgstr "Серверийн харуулж буй сертификат"
@@ -19575,6 +19701,10 @@ msgstr "Компьютер хугацаандаа хариулсангүй."
 msgid "The computer did not compare them."
 msgstr "Компьютер файлуудыг харьцуулаагүй."
 
+#: apps/mobile/src/features/camera/endings.ts
+msgid "The computer does not allow it yet"
+msgstr "Компьютер хараахан зөвшөөрөөгүй байна"
+
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "The computer is back. Press to run it"
 msgstr "Компьютер дахин холбогдлоо. Ажиллуулахын тулд дарна уу"
@@ -19606,6 +19736,10 @@ msgstr "Холбогдмогцоо тасарч байна."
 #: apps/mobile/src/features/remote/screen/screen-connection.ts
 msgid "The connection to the phone was lost."
 msgstr "Утастай холболт тасарлаа."
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "The connection was lost"
+msgstr "Холболт тасарсан"
 
 #: apps/mobile/src/features/agents/rewind/rewind-sheet.tsx
 msgid "The conversation and the files"
@@ -21227,6 +21361,10 @@ msgstr "Энэ төхөөрөмж холболтгүй байна"
 msgid "This device is offline."
 msgstr "Энэ төхөөрөмж холболтгүй байна."
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "This device looks there now."
+msgstr "Энэ төхөөрөмж одоо тэндээс харж байна."
+
 #: apps/mobile/src/features/connect/join-screen.tsx
 msgid "This device uses {current} now. Drafts and unfinished transfers are kept only if it is the same hub."
 msgstr "Энэ төхөөрөмж одоо {current}-г ашиглаж байна. Ноорог болон дуусаагүй дамжуулалт зөвхөн ижил хаб бол хамт шилжинэ."
@@ -22188,6 +22326,7 @@ msgstr "{name}-г турших"
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
 #: apps/mobile/src/features/agents/sessions/steps/step-details.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
+#: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/connect/login-gate.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/job-watch.tsx
@@ -22264,13 +22403,9 @@ msgstr "tsynapse тэнд хариулахгүй байна. Тэр компью
 msgid "tsynapse does not run there"
 msgstr "Тэнд tsynapse ажиллахгүй байна"
 
-#: apps/mobile/src/features/mock-location/failed-panel.tsx
-msgid "tsynapse is not the mock location app any more. Choose it again in the developer options."
-msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
-
-#: apps/mobile/src/features/mock-location/failed-panel.tsx
-msgid "tsynapse is not the mock location app any more. On the phone, choose it again in the developer options."
-msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Утасныхаа хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
+#: apps/mobile/src/features/camera/endings.ts
+msgid "tsynapse is not open there"
+msgstr "tsynapse тэнд нээлттэй биш байна"
 
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "tsynapse is off"
@@ -22675,6 +22810,11 @@ msgstr "Бэхэлгээг авах"
 #: packages/ui/src/dates/parts/span-ends.tsx
 msgid "Until"
 msgstr "Дуусах"
+
+#. placeholder {0}: clockTime(endsAt, now)
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "until {0}"
+msgstr "{0} хүртэл"
 
 #: apps/mobile/src/features/jobs/prompt-text.ts
 msgid "Until {day}"
@@ -23495,6 +23635,10 @@ msgstr "Асаагаад дэлгэцийг нээх"
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "Wake for network access is off"
 msgstr "Wake for network access унтраалттай"
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Wake it"
+msgstr "Сэрээх"
 
 #: apps/mobile/src/features/later/wake-first.tsx
 msgid "Wake it first"

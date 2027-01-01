@@ -27,7 +27,6 @@ export type QualityChoice = (typeof choices)[number]['value'];
 export const choiceNamed = (name: unknown): QualityChoice =>
   choices.find(({ value }) => value === name)?.value ?? 'automatic';
 
-const firstLevel = 3;
 const levelsAtOnce = 2;
 const longLag = 250;
 const lagOfAFault = 1_000;
@@ -42,9 +41,9 @@ const sharpEnough = 0.9;
 
 const middleOf = (sorted: readonly number[]) => sorted[Math.floor(sorted.length / 2)] ?? 0;
 
-function withSide(level: number, largestSide: number): Quality {
-  const wanted = levels[level] ?? standard;
-  const small = levels.find(({ longestSide }) => longestSide >= largestSide);
+function withSide(steps: readonly Quality[], level: number, largestSide: number): Quality {
+  const wanted = steps[level] ?? standard;
+  const small = steps.find(({ longestSide }) => longestSide >= largestSide);
   if (!small || small.longestSide >= wanted.longestSide) return wanted;
   const { longestSide, bitRate, framesPerSecond } = small;
   const enough = (bitRate * wanted.framesPerSecond) / framesPerSecond;
@@ -56,9 +55,13 @@ const levelFor = (choice: QualityChoice) => {
   return chosen && 'level' in chosen ? chosen.level : undefined;
 };
 
-export function createPace(now: () => number = Date.now) {
+export type Ladder = { readonly levels: readonly Quality[]; readonly first: number };
+
+const ofPhones: Ladder = { levels, first: 3 };
+
+export function createPace(now: () => number = Date.now, { levels: steps, first } = ofPhones) {
   let choice: QualityChoice = 'automatic';
-  let level = firstLevel;
+  let level = first;
   let largestSide = Infinity;
   let baseline = Infinity;
   let lags: number[] = [];
@@ -72,7 +75,7 @@ export function createPace(now: () => number = Date.now) {
 
   const current = (): Quality => {
     const chosen = levelFor(choice);
-    return withSide(chosen ?? level, chosen === undefined ? largestSide : Infinity);
+    return withSide(steps, chosen ?? level, chosen === undefined ? largestSide : Infinity);
   };
 
   function startPeriod() {
@@ -91,7 +94,7 @@ export function createPace(now: () => number = Date.now) {
   function lower(bytesPerSecond: number | undefined) {
     let next = Math.max(0, level - 1);
     const affordable = (bytesPerSecond ?? Infinity) * bitsInByte * safeShare;
-    while (next > 0 && (levels[next]?.bitRate ?? 0) > affordable) next -= 1;
+    while (next > 0 && (steps[next]?.bitRate ?? 0) > affordable) next -= 1;
     if (now() - raisedAt < proofTime) patience = Math.min(longestPatience, patience * 2);
     level = next;
     calmSince = now();
@@ -99,8 +102,8 @@ export function createPace(now: () => number = Date.now) {
   }
 
   function raise() {
-    if (level >= levels.length - 1 || now() - calmSince < patience) return;
-    if (shallow(withSide(level + 1, largestSide), current())) return;
+    if (level >= steps.length - 1 || now() - calmSince < patience) return;
+    if (shallow(withSide(steps, level + 1, largestSide), current())) return;
     level += 1;
     raisedAt = now();
     calmSince = now();
@@ -116,7 +119,7 @@ export function createPace(now: () => number = Date.now) {
       forget();
     },
     fit: (pixels: number) => {
-      const enough = levels.find(({ longestSide }) => longestSide >= pixels * sharpEnough);
+      const enough = steps.find(({ longestSide }) => longestSide >= pixels * sharpEnough);
       largestSide = enough?.longestSide ?? Infinity;
     },
     restart: forget,

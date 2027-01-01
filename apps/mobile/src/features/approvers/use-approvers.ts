@@ -1,6 +1,8 @@
 import { ApiError } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
 
+import { isComputer } from '@/features/devices/device-facts';
+import { useDevices } from '@/features/devices/devices-queries';
 import { useHub } from '@/hub/hub-session';
 import { needsPhone } from '@/hub/phone-consent';
 import { unwrap } from '@/hub/unwrap';
@@ -26,6 +28,11 @@ export function useApprovers() {
 export function useNeedsPhone() {
   const approvers = useApprovers();
   return approvers?.mayApprove === false ? approvers : undefined;
+}
+
+export function useIsOnComputer(): boolean {
+  const own = useDevices().data?.find(({ current }) => current);
+  return own === undefined || isComputer(own);
 }
 
 export function useTrustRefusal(): string | undefined {
