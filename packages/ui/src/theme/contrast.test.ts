@@ -13,6 +13,11 @@ const states = Object.keys(tones.light) as (keyof typeof tones.light)[];
 const between = (one: string, other: string) => contrast(toRgb(one), toRgb(other));
 const distance = (one: string, other: string) => apart(toRgb(one), toRgb(other));
 
+function tintOf(color: string) {
+  const opacity = Number(/([\d.]+)\)$/.exec(color)?.[1]);
+  return [toRgb(color), opacity] as const;
+}
+
 describe.each(names)('the %s theme', (name) => {
   const theme = themes[name];
   const { page, aside, surface, surfaceHover, surfacePress, raised, field, control } =
@@ -28,6 +33,18 @@ describe.each(names)('the %s theme', (name) => {
   test('has readable quiet words where nothing is filled', () => {
     for (const ground of [page, surface, raised, neutrals[name].inset]) {
       expect(between(theme.textQuiet, ground)).toBeGreaterThanOrEqual(readable);
+    }
+  });
+
+  test('has readable words on a quiet button, also while it is touched', () => {
+    const { wash, washStrong, color, successText, dangerText } = theme;
+    for (const ground of [page, surface, raised, neutrals[name].inset]) {
+      for (const [tint, opacity] of [wash, washStrong].map(tintOf)) {
+        const touched = mix(tint, toRgb(ground), opacity);
+        for (const words of [color, successText, dangerText]) {
+          expect(contrast(toRgb(words), touched)).toBeGreaterThanOrEqual(readable);
+        }
+      }
     }
   });
 

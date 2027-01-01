@@ -13,6 +13,7 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintFor } from '../hint/held-hint';
 import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
 import { hasLargeLetters, linesForLetters } from '../theme/letters';
 
 import { ButtonWords, pictureScale, wordWeight } from './button-parts';
@@ -35,6 +36,14 @@ const whenTouched = {
   pressStyle: { ...pressed, bg: '$washStrong' },
 } as const;
 
+const edge = { borderColor: 'transparent' } as const;
+
+const quietlyTouched = {
+  hoverStyle: { ...whenTouched.hoverStyle, ...edge },
+  pressStyle: { ...whenTouched.pressStyle, ...edge },
+  focusVisibleStyle: { ...focusRing, ...edge, bg: '$wash', backgroundClip: 'border-box' },
+} as const;
+
 const looks = {
   primary: { theme: 'accent' },
   secondary: { theme: 'neutral' },
@@ -55,7 +64,7 @@ const looks = {
     px: '$2',
     py: '$1',
     space: '$1.5',
-    ...whenTouched,
+    ...quietlyTouched,
   },
   soft: {
     chromeless: true,

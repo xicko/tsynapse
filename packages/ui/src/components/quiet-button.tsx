@@ -1,6 +1,6 @@
 import type { X } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { View, XStack } from 'tamagui';
+import { View, XStack, type ColorTokens } from 'tamagui';
 
 import { oneOff } from '../theme/one-off';
 import type { QuietSizes } from '../theme/quiet-sizes';
@@ -12,8 +12,8 @@ import { Swap } from './swap';
 import { useQuietSizes, useTouched } from './touched';
 
 type Picture = typeof X;
-type Color = (typeof colors)[Tone];
-type Tone = 'faint' | 'full' | 'success' | 'danger';
+type Tone = 'plain' | 'success' | 'danger';
+type Colors = { readonly words: ColorTokens; readonly picture: ColorTokens };
 
 export type QuietButtonProps = Omit<
   ButtonProps,
@@ -27,14 +27,14 @@ export type QuietButtonProps = Omit<
   readonly atEnd?: boolean;
 };
 
-const colors = {
-  faint: '$textQuiet',
-  full: '$color',
-  success: '$successText',
-  danger: '$dangerText',
+const atRest = {
+  plain: { words: '$color', picture: '$textQuiet' },
+  success: { words: '$successText', picture: '$successText' },
+  danger: { words: '$dangerText', picture: '$dangerText' },
 } as const;
 
-const calm = '400';
+const colorsOf = (tone: Tone, isLit: boolean): Colors =>
+  isLit ? { ...atRest[tone], picture: atRest[tone].words } : atRest[tone];
 
 function reachOf({ height, around, round }: QuietSizes): object {
   if (Platform.OS !== 'web') return { minH: height, rounded: round, hitSlop: around };
@@ -57,23 +57,22 @@ function reachOf({ height, around, round }: QuietSizes): object {
 
 type CaptionProps = {
   readonly picture: Picture;
-  readonly color: Color;
+  readonly colors: Colors;
   readonly sizes: QuietSizes;
   readonly children: string;
 };
 
-function Caption({ picture: Shown, color, sizes, children }: CaptionProps) {
+function Caption({ picture: Shown, colors, sizes, children }: CaptionProps) {
   return (
     <XStack items="center" gap="$1.5">
       <View shrink={0}>
-        <Shown size={sizes.icon} color={color} />
+        <Shown size={sizes.icon} color={colors.picture} />
       </View>
       <ButtonWords
         shrink={1}
         fontSize={sizes.letters}
         lineHeight="$2"
-        fontWeight={calm}
-        color={color}
+        color={colors.words}
         {...inOneLineOrTwo()}
         {...fromTheStart}
       >
@@ -106,7 +105,7 @@ export function QuietButton({
   icon: Picture,
   children: words,
   others,
-  tone = 'faint',
+  tone = 'plain',
   long = false,
   atEnd = false,
   disabled = false,
@@ -115,23 +114,22 @@ export function QuietButton({
   const { isTouched, watches } = useTouched(words !== undefined);
   const sizes = useQuietSizes();
   const isLit = (isTouched || rest.forceStyle !== undefined) && !disabled;
-  const color = isLit && tone === 'faint' ? colors.full : colors[tone];
+  const colors = colorsOf(tone, isLit);
   const shared = {
     ...reachOf(sizes),
     ...rest,
     ...watches,
     look: 'quiet',
     disabled,
-    fontWeight: calm,
   } as const;
   if (words === undefined) {
-    const picture = <Picture size={sizes.icon} color={color} />;
+    const picture = <Picture size={sizes.icon} color={colors.picture} />;
     return <Button width="$true" px={0} {...shared} icon={picture} />;
   }
   if (others) {
     return (
       <Button {...shared}>
-        <Steady picture={Picture} color={color} sizes={sizes} others={others} atEnd={atEnd}>
+        <Steady picture={Picture} colors={colors} sizes={sizes} others={others} atEnd={atEnd}>
           {words}
         </Steady>
       </Button>
@@ -140,9 +138,9 @@ export function QuietButton({
   return (
     <Button
       {...shared}
-      color={color}
+      color={colors.words}
       fontSize={sizes.letters}
-      icon={<Picture size={sizes.icon} color={color} />}
+      icon={<Picture size={sizes.icon} color={colors.picture} />}
       {...(long ? { textProps: { ...upToTwoLines, ...fromTheStart } } : {})}
     >
       {words}
