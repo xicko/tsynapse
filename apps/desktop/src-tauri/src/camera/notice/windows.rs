@@ -1,6 +1,5 @@
 use std::io;
 
-use log::Level;
 use tauri::{Monitor, WebviewWindow};
 use winsafe::{
     DwmAttr, EnumWindows, HWND, HwndPlace, POINT, RECT, SIZE,
@@ -56,12 +55,12 @@ pub fn is_in_front_of_somebody(window: &WebviewWindow) -> bool {
     let is_seen = is_on_this_desktop
         && is_mostly_on(&screens, area(place))
         && !THE_DESKTOP.contains(&on_top.as_str());
-    let level = if is_seen { Level::Debug } else { Level::Info };
-    log::log!(
-        level,
-        "the message is seen: {is_seen}, on this desktop: {is_on_this_desktop}, \
-         at {place}, on {screens:?}, over it: {on_top}"
-    );
+    if !is_seen {
+        log::info!(
+            "the message is hidden, on this desktop: {is_on_this_desktop}, \
+             at {place}, on {screens:?}, over it: {on_top}"
+        );
+    }
     is_seen
 }
 

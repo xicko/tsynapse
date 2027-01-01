@@ -28,7 +28,7 @@ const AGAIN: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_millis(500);
 const LONGEST_SENDING: Duration = Duration::from_secs(5);
 const LETS_GO: Duration = Duration::from_secs(2);
-const LONGEST_SHOWING: Duration = Duration::from_secs(5);
+const LONGEST_SHOWING: Duration = Duration::from_secs(9);
 const LONGEST_ANSWER: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
