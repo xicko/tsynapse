@@ -1,6 +1,10 @@
 package config
 
-import "github.com/xicko/tsynapse/server/internal/backuplink"
+import (
+	"slices"
+
+	"github.com/xicko/tsynapse/server/internal/backuplink"
+)
 
 type Live struct {
 	Capabilities       []string `json:"capabilities"`
@@ -18,6 +22,13 @@ func (n Node) With(live Live) Node {
 	n.HubDevice = live.HubDevice
 	n.NotificationReader = live.NotificationReader
 	n.StayAwake = live.StayAwake
+	return n
+}
+
+func (n Node) Also(capability string) Node {
+	if !n.Allows(capability) {
+		n.Capabilities = append(slices.Clone(n.Capabilities), capability)
+	}
 	return n
 }
 

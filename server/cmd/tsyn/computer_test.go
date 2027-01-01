@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/camera"
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
@@ -19,7 +20,8 @@ func TestTheAppAsksWhatWouldEnd(t *testing.T) {
 	for name, isRunning := range map[string]bool{"before it runs": false, "while it runs": true} {
 		t.Run(name, func(t *testing.T) {
 			var written bytes.Buffer
-			here := &computer{settings: settings, output: io.Discard, logger: slog.New(slog.NewJSONHandler(&written, nil))}
+			logger := slog.New(slog.NewJSONHandler(&written, nil))
+			here := &computer{settings: settings, output: io.Discard, logger: logger, app: camera.NewApp(logger)}
 			if isRunning {
 				if _, err := here.start(context.Background()); err != nil {
 					t.Fatal(err)
@@ -55,7 +57,8 @@ func TestTheAppAsksWhetherItsNodeCanRest(t *testing.T) {
 	for name, isRunning := range map[string]bool{"before it runs": false, "while it runs": true} {
 		t.Run(name, func(t *testing.T) {
 			var written bytes.Buffer
-			here := &computer{settings: settings, output: io.Discard, logger: slog.New(slog.NewJSONHandler(&written, nil))}
+			logger := slog.New(slog.NewJSONHandler(&written, nil))
+			here := &computer{settings: settings, output: io.Discard, logger: logger, app: camera.NewApp(logger)}
 			if isRunning {
 				if _, err := here.start(context.Background()); err != nil {
 					t.Fatal(err)

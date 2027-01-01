@@ -128,14 +128,40 @@ func (c *computer) adapt(live config.Live) {
 	c.settings = c.settings.With(live)
 	poke.Send(c.changed)
 	if c.running != nil {
-		c.running.Adapt(c.settings, executors(c.settings, c.app, c.output, c.logger))
+		offered := c.offered()
+		c.running.Adapt(offered, executors(offered, c.app, c.output, c.logger))
 	}
+}
+
+func (c *computer) offered() config.Node {
+	if c.app.IsThere() {
+		return c.settings.Also(string(nodelink.CapabilityCamera))
+	}
+	return c.settings
+}
+
+func (c *computer) followCameras(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-c.app.Changed():
+			c.adaptCameras()
+		}
+	}
+}
+
+func (c *computer) adaptCameras() {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.running.Adapt(c.offered(), []node.Executor{camera.New(c.app, c.logger)})
 }
 
 func (c *computer) start(ctx context.Context) (*node.Node, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	running, err := node.New(ctx, c.settings, executors(c.settings, c.app, c.output, c.logger), c.logger)
+	offered := c.offered()
+	running, err := node.New(ctx, offered, executors(offered, c.app, c.output, c.logger), c.logger)
 	if err != nil {
 		return nil, err
 	}
@@ -167,6 +193,7 @@ func (c *computer) run(ctx context.Context) error {
 	running.Accompany(c.care)
 	if camera.NeedsApp {
 		defer c.app.Close()
+		keeping.Go(func() { c.followCameras(ctx) })
 	}
 	if remove, err := bell.Hang(c.settings.StateDir, running, c.cameras()); err != nil {
 		c.logger.Warn("an installation cannot ask this node what it does", "error", err)

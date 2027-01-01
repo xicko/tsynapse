@@ -49,7 +49,11 @@ A proof is HMAC-SHA256 in lower-case hex. Its key is the text of `camerasKey` as
 - **The app closes the connection when the proof of the node is wrong or missing,** and sends nothing else before it, no list and no name of a camera.
 - **The node closes with 4003** when the proof of the app is wrong, or when the three messages take longer than 5 seconds. It closes with 1009 when one of them is over 1 KB. The app treats every end before its own proof was accepted as a refusal, whatever the code is.
 
-After that the newest connection counts. Text messages are JSON:
+After that the newest connection counts.
+
+**The node offers the capability `camera` as long as the app gives it a list,** also when its settings do not name it, so the switch in the app is enough beside an installed node. The settings stay as they are, and no other capability is disturbed. When the switch goes off or the app ends, the capability goes away, and a view ends with `app-closed`. The app connects only to a node of the hub that its owner said yes for, and a device still has to allow the camera on that hub. It is asked for once, and a later reconnect needs no new yes. (`TestTheCameraIsOfferedAsLongAsTheAppGivesIt`, `a_camera_is_given_only_to_a_node_of_the_hub_that_was_agreed_to`)
+
+Text messages are JSON:
 
 | From | Message | Meaning |
 | --- | --- | --- |

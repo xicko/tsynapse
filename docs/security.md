@@ -67,7 +67,7 @@ A name in brackets is an automated test that fails when the main part of the sen
 | `power` | in a new installation, never by an update | no. Its owner decides at the computer (`TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings`) |
 | `files`, `notifications` | no | no (`TestANodeReadsNothingPrivateUnlessItIsToldTo`) |
 | `adb` | in a new installation | yes (`TestANodeIsTrustedPerCapability`) |
-| `camera` | no, and never by an update | yes (`TestAFreshSetupTrustsNobody`) |
+| `camera` | no, and never by an update. On macOS and Windows the switch in the desktop app adds it, as long as the app runs | yes (`TestAFreshSetupTrustsNobody`, `TestTheCameraIsOfferedAsLongAsTheAppGivesIt`) |
 | `terminal`, `agent`, `folders`, `explorer` | no | yes (`a_new_computer_gives_nobody_a_shell_or_its_notifications`, `TestAFreshSetupTrustsNobody`) |
 | `backup` | offered by every node | yes (`TestAComputerKeepsCopiesOnlyWhenItIsAllowed`) |
 
@@ -87,7 +87,7 @@ A name in brackets is an automated test that fails when the main part of the sen
 
 ### Trust from the app
 
-Two sides have to agree: the computer offers the capability in its own settings, and another device allows it.
+Two sides have to agree: the computer offers the capability in its own settings or, for the camera, with the switch in its desktop app, and another device allows it.
 
 - **Never the computer itself, and never a tagged machine.** By default only a phone or tablet can allow it, one that never ran a node and is not [for tests by agents](security-of-agents.md#phones-for-tests), and only while a single login is allowed on the hub. With several people, one of them could otherwise send the PIN of somebody else's phone to their own computer. A phone that is controlled through tsynapse cannot allow anything until a minute after that ends. (`TestWhoMayAllow`, `TestAPhoneForTestsMayNotAllow`, `TestAPhoneThatRunsANodeMayNotAllow`)
 - **The same devices allow everything else that lasts:** a saved command that a computer made or changed, "always" for a command of an agent, workers of a project on another computer, comments and merges on GitHub, agents that read notifications or use a device, phones for tests, and the computer that watches the hub. Until a phone uses the hub, a computer may answer a single question of an agent, but none of these. On a device that may not, the app says which one can and shows no button. (`TestAComputerThatMayApproveHearsThatItMayNotAllowWhatLasts`)
@@ -243,7 +243,7 @@ The Android app opens a shell on its own phone. It runs as the app, so it reache
 - **Pictures are never stored or logged,** neither on the computer nor on the hub. (`TestTheComputerKeepsNoPicture`, `TestThePicturesAreInNoLogOfTheHub`)
 - **The audit log has who looked at which computer,** when it began, what was refused, and which device ended it. That is the computer itself when somebody stopped it there. (`TestOnlyTheOwnerOfAComputerSeesItsCamera`, `TestAViewBelongsToTheDeviceThatOpenedIt`)
 - **Agents have no tool for it,** and a computer [needs the phone each time](security-of-agents.md#what-a-computer-needs-the-phone-for), also where computers may approve. Without a phone it cannot look. (`TestNoToolOfAnAgentReachesACamera`, `TestAComputerNeedsThePhoneForEachLook`, `TestWhatOnlyAPhoneAllows`)
-- **A program of the same account is not stopped.** An agent or any other program there can open the camera by itself, without tsynapse and without this message. It can also read the key of the node, and then give the node false pictures or show the app false names of who looks. Cover the lens if that matters to you.
+- **A program of the same account is not stopped.** An agent or any other program there can open the camera by itself, without tsynapse and without this message. It can also read the key of the node, and then make the node offer a camera that still needs your yes, give the node false pictures or show the app false names of who looks. Cover the lens if that matters to you.
 
 ## Installing
 

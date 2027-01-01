@@ -1,6 +1,7 @@
 package camera
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,7 @@ import (
 
 const (
 	showingLasts = 10 * time.Second
+	partingLasts = 2 * time.Second
 
 	inUse = "somebody looks at the camera of this computer"
 )
@@ -130,7 +132,9 @@ func (c *Cameras) watch(ctx context.Context, body json.RawMessage, stream *nodel
 		return nil, err
 	}
 	c.logger.Info("a look at the camera ended", "reason", known.why, "error", known.cause)
-	return nil, stream.Send(ctx, nodelink.CameraOutput{Ended: known.why})
+	parting, cancel := context.WithTimeout(context.WithoutCancel(ctx), partingLasts)
+	defer cancel()
+	return nil, stream.Send(parting, nodelink.CameraOutput{Ended: known.why})
 }
 
 func (c *Cameras) look(v *viewer) error {
@@ -152,7 +156,7 @@ func (c *Cameras) look(v *viewer) error {
 		return err
 	}
 	if err := v.line.Send(v.life, nodelink.CameraOutput{Accepted: true}); err != nil {
-		return err
+		return cmp.Or(context.Cause(v.life), err)
 	}
 	return v.watch(c.pace, func() {
 		c.mutex.Lock()

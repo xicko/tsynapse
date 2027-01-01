@@ -209,7 +209,7 @@ In PowerShell, the options go before the last `}`:
 | `folders` | [sync folders](architecture/folders.md) between your computers |
 | `explorer` | show all files of your account on this computer |
 | `notifications` | show the notifications of this computer on your other devices. Only on Linux. On Windows, turn it on in the desktop app. macOS does not let programs read them |
-| `camera` | show the camera of this computer live, only to you. On macOS and Windows the desktop app has to run, with its switch on |
+| `camera` | show the camera of this computer live, only to you. Only Linux needs it in this list. On macOS and Windows the switch **Show the camera** in the desktop app turns it on, as long as the app runs |
 
 **The list replaces the previous one,** so include every capability that the node should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the full command. On Windows, run `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" install --capabilities …` as administrator.
 

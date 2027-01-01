@@ -15,6 +15,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/poke"
 )
 
 const (
@@ -36,6 +37,7 @@ type App struct {
 	key     string
 	proving time.Duration
 	refused rate.Sometimes
+	changed chan struct{}
 
 	mutex sync.Mutex
 	line  *appLine
@@ -46,13 +48,15 @@ type appLine struct {
 	socket *websocket.Conn
 	life   context.Context
 	end    context.CancelFunc
+	ready  chan<- struct{}
 
-	mutex  sync.Mutex
-	list   nodelink.CameraList
-	lenses map[uint32]*appLens
-	asked  uint32
-	answer chan bool
-	gone   func(nodelink.CameraEnd)
+	mutex   sync.Mutex
+	isReady bool
+	list    nodelink.CameraList
+	lenses  map[uint32]*appLens
+	asked   uint32
+	answer  chan bool
+	gone    func(nodelink.CameraEnd)
 }
 
 type fromApp struct {
@@ -89,10 +93,22 @@ type openedInApp struct {
 }
 
 func NewApp(logger *slog.Logger) *App {
-	return &App{logger: logger, key: rand.Text(), proving: provingLasts, refused: rate.Sometimes{Interval: refusedEvery}}
+	return &App{logger: logger, key: rand.Text(), proving: provingLasts, refused: rate.Sometimes{Interval: refusedEvery}, changed: make(chan struct{}, 1)}
 }
 
 func (a *App) Key() string { return a.key }
+
+func (a *App) Changed() <-chan struct{} { return a.changed }
+
+func (a *App) IsThere() bool {
+	line := a.current()
+	if line == nil {
+		return false
+	}
+	line.mutex.Lock()
+	defer line.mutex.Unlock()
+	return line.isReady
+}
 
 func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	socket, err := websocket.Accept(response, request, nil)
@@ -111,7 +127,7 @@ func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	socket.SetReadLimit(longestSent)
 	life, end := context.WithCancel(request.Context())
 	defer end()
-	arriving := &appLine{socket: socket, life: life, end: end, lenses: map[uint32]*appLens{}}
+	arriving := &appLine{socket: socket, life: life, end: end, ready: a.changed, lenses: map[uint32]*appLens{}}
 	a.mutex.Lock()
 	before := a.line
 	a.line = arriving
@@ -122,11 +138,15 @@ func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	a.logger.Info("the app gives the cameras of this computer")
 	err = arriving.listen()
 	a.mutex.Lock()
-	if a.line == arriving {
+	isReplaced := a.line != arriving
+	if !isReplaced {
 		a.line = nil
 	}
 	a.mutex.Unlock()
 	arriving.lose()
+	if !isReplaced {
+		poke.Send(a.changed)
+	}
 	a.logger.Info("the app gives no cameras any more", "error", err)
 }
 
@@ -156,6 +176,9 @@ func (a *App) List(context.Context) nodelink.CameraList {
 	}
 	line.mutex.Lock()
 	defer line.mutex.Unlock()
+	if !line.isReady {
+		return nodelink.CameraList{Lacks: nodelink.CameraAppClosed}
+	}
 	return line.list
 }
 
@@ -263,6 +286,10 @@ func (l *appLine) hear(said fromApp) {
 		if said.Lacks != "" {
 			l.list.Lacks = reasonOf(said.Lacks)
 		}
+		if !l.isReady {
+			l.isReady = true
+			poke.Send(l.ready)
+		}
 	}
 	if opened := l.lenses[said.Opened]; opened != nil {
 		opened.tellOpened()
@@ -305,8 +332,11 @@ func (l *appLine) vanish(why nodelink.CameraEnd) {
 
 func (l *appLine) lose() {
 	l.mutex.Lock()
-	defer l.mutex.Unlock()
-	l.vanish(nodelink.CameraAppClosed)
+	gone := l.gone
+	l.mutex.Unlock()
+	if gone != nil {
+		gone(nodelink.CameraAppClosed)
+	}
 }
 
 func (l *appLine) take(data []byte) bool {

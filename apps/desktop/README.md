@@ -50,7 +50,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 
 ## The camera
 
-On macOS and Windows the app reads the camera, also beside a node that was installed with the install command. That node needs the capability `camera`, too. On Linux the node reads it, and the app only passes the switch on.
+On macOS and Windows the app reads the camera, also beside a node that was installed with the install command. That node offers the capability `camera` as long as the switch is on, without a change of its settings. On Linux the node reads it, and the app only passes the switch on.
 
 - **The app connects to the node only while the switch is on,** and again every 5 seconds when the connection ended.
 - **A camera is read by a child, `tsynapse read-camera`,** so that a crash in a driver does not end the app. It ends with its input.
