@@ -106,9 +106,9 @@ function FailedJob({ deviceId, job, undoes, onLeave }: FailedJobProps) {
   return (
     <BottomLine title={title} detail={detail} lines={3}>
       {job.canRetry && retry ? (
-        <QuietButton icon={RotateCw} busy={isGoing} onPress={tryAgain}>
+        <Button look="outline" icon={RotateCw} busy={isGoing} onPress={tryAgain}>
           {t`Try again`}
-        </QuietButton>
+        </Button>
       ) : null}
       <IconButton label={t`Close`} icon={X} onPress={onLeave} />
     </BottomLine>
