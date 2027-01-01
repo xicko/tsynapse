@@ -6,6 +6,7 @@ import { YStack } from 'tamagui';
 
 import { CopyRow } from '@/components/copy-button';
 import { ComputerCommands } from '@/features/jobs/computer-commands';
+import { MockLocationRow } from '@/features/mock-location/mock-location-row';
 import { useNode, useNodes } from '@/features/nodes/nodes-queries';
 import { useChats } from '@/features/notes/notes-queries';
 import { openAddress } from '@/features/notes/open-address';
@@ -153,6 +154,7 @@ export function DeviceNow({ device, now }: NowProps) {
       <Group>
         <ChatRow device={device} />
         {isAndroid(device) ? <PhoneRows device={device} /> : null}
+        {isAndroid(device) ? <MockLocationRow deviceId={device.id} now={now} /> : null}
         {isComputer(device) ? (
           <ComputerRows device={device} hasPower={hasPower} hasTsyn={hasTsyn} />
         ) : null}

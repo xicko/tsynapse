@@ -25,7 +25,9 @@ type NumberFieldProps = FieldWords & {
   readonly disabled?: boolean;
   readonly canBeEmpty?: boolean;
   readonly isPlain?: boolean;
+  readonly autoFocus?: boolean;
   readonly onChange: (value: number | undefined) => void;
+  readonly onDone?: () => void;
 };
 
 type Typed = { readonly text: string; readonly gives: number | undefined };
@@ -48,7 +50,9 @@ export function NumberField({
   disabled = false,
   canBeEmpty = false,
   isPlain = false,
+  autoFocus = false,
   onChange,
+  onDone,
 }: NumberFieldProps) {
   const limits = { least, most, step };
   const [typed, setTyped] = useState<Typed>();
@@ -115,7 +119,11 @@ export function NumberField({
         value={text}
         onChangeText={type}
         onBlur={leave}
-        onSubmitEditing={leave}
+        autoFocus={autoFocus}
+        onSubmitEditing={() => {
+          leave();
+          onDone?.();
+        }}
         onKeyPress={keysOfNumber({ limits, moveBy, goTo })}
         after={
           <>

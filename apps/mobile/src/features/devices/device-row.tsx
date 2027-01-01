@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
+import { useHasMockLocation } from '@/features/mock-location/mock-location-queries';
 
 import { useWorkingAgents } from './characters/use-working-agents';
 import { UsualAction } from './device-actions';
@@ -40,9 +41,11 @@ export function DeviceLine({
 }: DeviceLineProps) {
   const warning = keyWarning(device, now);
   const workingAgents = useWorkingAgents(device);
+  const hasMockLocation = useHasMockLocation()(device.id);
   const said = [
     summaryOf(device),
     ...onlookersOf(device, now),
+    hasMockLocation && t`Mock location is on`,
     workingAgents > 0 && workOf(workingAgents),
     warning,
   ];
@@ -60,7 +63,13 @@ export function DeviceLine({
           actions={actions}
           onPress={() => openDevice(device)}
         >
-          <DeviceLines device={device} usualOwner={usualOwner} now={now} agents={workingAgents} />
+          <DeviceLines
+            device={device}
+            usualOwner={usualOwner}
+            now={now}
+            agents={workingAgents}
+            hasMockLocation={hasMockLocation}
+          />
         </Row>
       </View>
       {beside ? (

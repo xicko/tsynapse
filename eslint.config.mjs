@@ -48,6 +48,7 @@ const knowsNoFeature =
   '{characters,components,drafts,explained,lock,page,queries,selection,sentences,storage,theme,time,virtual-list}';
 const doesNotAskTheHub = [
   'apps/mobile/src/features/files/view/document/document-pages.tsx',
+  'apps/mobile/src/features/mock-location/location-map.tsx',
   'apps/mobile/src/features/gallery/examples/messages.tsx',
   'apps/mobile/src/features/page-view/{noisy-page,page-frame}.tsx',
   'apps/mobile/src/features/services/services-screen.tsx',

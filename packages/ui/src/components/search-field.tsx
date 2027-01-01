@@ -22,8 +22,10 @@ type SearchFieldProps = {
   readonly autoFocus?: boolean;
   readonly busy?: boolean;
   readonly disabled?: boolean;
+  readonly floats?: boolean;
   readonly list?: ListBelow;
   readonly onChange: (text: string) => void;
+  readonly onSubmit?: () => void;
 };
 
 const iconSize = scale.icon.standard;
@@ -48,13 +50,16 @@ export function SearchField({
   autoFocus = false,
   busy = false,
   disabled = false,
+  floats = false,
   list,
   onChange,
+  onSubmit,
 }: SearchFieldProps) {
   return (
     <View grow={1} shrink={1} minW={0} opacity={disabled ? faded.off : 1}>
       <BoxedInput
         role="searchbox"
+        floats={floats}
         aria-label={label}
         aria-busy={busy}
         aria-disabled={disabled}
@@ -65,6 +70,7 @@ export function SearchField({
         disabled={disabled}
         onChangeText={onChange}
         returnKeyType="search"
+        {...(onSubmit ? { onSubmitEditing: onSubmit } : {})}
         autoCorrect={false}
         autoCapitalize="none"
         px="$2.5"

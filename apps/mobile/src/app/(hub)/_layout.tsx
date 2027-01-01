@@ -153,6 +153,7 @@ function HubPages() {
       <Stack.Screen name="shell" options={page(t`Phone control`)} />
       <Stack.Screen name="devices/[deviceId]" options={page(t`Device`)} />
       <Stack.Screen name="devices/programs/[deviceId]" options={page(t`Installed programs`)} />
+      <Stack.Screen name="devices/location/[deviceId]" options={page(t`Mock location`)} />
       <Stack.Screen name="devices/left/[deviceId]" options={page(leftByAgents)} />
       <Stack.Screen
         name="devices/set-up/[deviceId]"

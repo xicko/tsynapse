@@ -73,6 +73,7 @@ const files = `${app}features/files/`;
 
 const holdNoTexts = [
   `${agents}{pages/reply,start/pull-task,text/markdown/languages}.ts`,
+  `${app}features/mock-location/{map-credits,map/map-view}.tsx`,
   `${app}features/nodes/add-computer.ts`,
   `${app}features/panel/panel-keys.ts`,
   `${app}keyboard/{free-keys,global-keys,use-shortcut.web,which-key}.ts`,

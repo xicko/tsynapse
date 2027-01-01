@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { ScanEye } from '@tamagui/lucide-icons';
+import { MapPin, ScanEye } from '@tamagui/lucide-icons';
 import { endGoesBelow, oneLineOrTwo, scale, StatusDot, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { PixelRatio } from 'react-native';
 import { XStack } from 'tamagui';
@@ -75,9 +75,16 @@ type DeviceLinesProps = {
   readonly usualOwner: string | undefined;
   readonly now: number;
   readonly agents: number;
+  readonly hasMockLocation: boolean;
 };
 
-export function DeviceLines({ device, usualOwner, now, agents }: DeviceLinesProps) {
+export function DeviceLines({
+  device,
+  usualOwner,
+  now,
+  agents,
+  hasMockLocation,
+}: DeviceLinesProps) {
   const { battery, online } = device;
   return (
     <>
@@ -88,6 +95,9 @@ export function DeviceLines({ device, usualOwner, now, agents }: DeviceLinesProp
         </Text>
         {device.controlledBy ? (
           <ScanEye aria-hidden testID="controlled" size="$icon.small" shrink={0} color="$accent" />
+        ) : null}
+        {hasMockLocation ? (
+          <MapPin aria-hidden testID="mocked" size="$icon.small" shrink={0} color="$accent" />
         ) : null}
       </XStack>
       <XStack {...endGoesBelow} items="center" columnGap="$2">

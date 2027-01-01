@@ -10,6 +10,7 @@ const documents = {
   'text/plain': 'Some words',
   'image/jpeg': readFileSync(new URL('../../assets/icon.png', import.meta.url)),
 };
+const emptyMap = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background' }] };
 const neverEmpty = new Set(['/devices', '/programs', '/problems', '/security-kinds']);
 
 const placesIn = (template) => template.split('{').length;
@@ -88,6 +89,7 @@ const onlyOfDevice = (value, template, deviceId) =>
     : value;
 
 function answerTo({ path, method = 'GET', search }, change) {
+  if (path.startsWith('/map/tiles/styles/')) return json(emptyMap);
   const template = operationOf(path, method);
   if (!template) return problem(404, `the contract has no ${method} ${path}`);
   const { status, type, schema } = bodyOf(contract.paths[template][method.toLowerCase()]);

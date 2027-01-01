@@ -43,4 +43,5 @@ export const storageKeys = {
   seenArrivals: 'seen-arrivals',
   pinsExplained: 'pins-explained',
   explorerLook: 'explorer-look',
+  mapSight: 'map-sight',
 } as const;

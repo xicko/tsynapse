@@ -264,6 +264,16 @@ msgstr "{0} архивт байна."
 msgid "{0} is not connected"
 msgstr "{0} холбогдоогүй байна"
 
+#. placeholder {0}: km < wholeFrom ? km.toFixed(1) : Math.round(km).toLocaleString('en')
+#: apps/mobile/src/features/mock-location/spans.ts
+msgid "{0} km"
+msgstr "{0} км"
+
+#. placeholder {0}: Math.round(meters)
+#: apps/mobile/src/features/mock-location/spans.ts
+msgid "{0} m"
+msgstr "{0} м"
+
 #. placeholder {0}: check.card
 #: apps/mobile/src/features/devices/waking/readiness.ts
 msgid "{0} may not wake the computer"
@@ -1291,6 +1301,7 @@ msgid "{hours, plural, one {# hour} other {# hours}}"
 msgstr "{hours, plural, one {# цаг} other {# цаг}}"
 
 #: apps/mobile/src/features/jobs/when-away.tsx
+#: apps/mobile/src/features/mock-location/spans.ts
 #: apps/mobile/src/time/format-time.ts
 msgid "{hours} h"
 msgstr "{hours} цаг"
@@ -1298,6 +1309,10 @@ msgstr "{hours} цаг"
 #: apps/mobile/src/time/format-time.ts
 msgid "{hours} h {minutes} min"
 msgstr "{hours} цаг {minutes} мин"
+
+#: apps/mobile/src/features/mock-location/spans.ts
+msgid "{hours} h {rest} min"
+msgstr "{hours} цаг {rest} мин"
 
 #: apps/mobile/src/time/format-time.ts
 msgid "{hours} h ago"
@@ -1638,6 +1653,10 @@ msgstr "{moreBranches, plural, one {# хуучин branch-ийг харуула�
 #: apps/mobile/src/features/agents/changes/changes-screen.tsx
 msgid "{mostComments} comments are the most for one message. Send them first."
 msgstr "Нэг мессежээр дээд тал нь {mostComments} сэтгэгдэл илгээж болно. Эхлээд сэтгэгдлүүдээ илгээнэ үү."
+
+#: apps/mobile/src/features/mock-location/speed-line.tsx
+msgid "{mostKmh} km/h"
+msgstr "{mostKmh} км/ц"
 
 #: apps/mobile/src/features/rules/rule-card.tsx
 msgid "{mostPerHour, plural, =1 {At most once an hour} one {At most # time an hour} other {At most # times an hour}}"
@@ -2230,6 +2249,10 @@ msgstr "{requests, plural, one {# хүсэлт харуулах} other {# хүс
 msgid "{rest} left"
 msgstr "{rest} үлдсэн"
 
+#: apps/mobile/src/features/mock-location/spans.ts
+msgid "{rest} min"
+msgstr "{rest} мин"
+
 #: apps/mobile/src/queries/query-view.tsx
 msgid "{said} Showing saved data."
 msgstr "{said} Хадгалсан мэдээллийг харуулж байна."
@@ -2249,6 +2272,10 @@ msgstr "{sent, plural, =0 {} one {# хуулсан.} other {# хуулсан.}}"
 #: apps/mobile/src/features/agents/load/computer-load.tsx
 msgid "{share} of the processor"
 msgstr "процессорын {share}"
+
+#: apps/mobile/src/features/mock-location/speed-line.tsx
+msgid "{shown} km/h"
+msgstr "{shown} км/ц"
 
 #: apps/mobile/src/features/jobs/run-output.tsx
 msgid "{size} before this are not kept"
@@ -2394,6 +2421,10 @@ msgstr "{total, plural, one {# зүйл} other {# зүйл}}"
 #: apps/mobile/src/features/devices/power/what-ends.ts
 msgid "{transfers, plural, =0 {} one {# transfer} other {# transfers}}"
 msgstr "{transfers, plural, =0 {} one {# дамжуулалт} other {# дамжуулалт}}"
+
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "{travelled} of {length}"
+msgstr "{travelled} / {length}"
 
 #: apps/mobile/src/features/agents/changes/file-list.tsx
 msgid "{unlisted, plural, one {# file more changed, which is not listed here.} other {# files more changed, which are not listed here.}}"
@@ -2959,6 +2990,10 @@ msgstr "Алга болсон төхөөрөмж асахад"
 #: apps/mobile/src/features/agents/unpushed/push-words.ts
 msgid "a repository of its own"
 msgstr "тусдаа repository-той"
+
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
+msgid "A route has at most {mostPoints} points"
+msgstr "Маршрут хамгийн ихдээ {mostPoints} цэгтэй байна"
 
 #: apps/mobile/src/features/notifications/blocked-screen.tsx
 msgid "A rule keeps notifications of an app, or with a text, out of the list and off your devices."
@@ -4212,6 +4247,7 @@ msgid "Archived: not in the list. The next message brings it back."
 msgstr "Архивласан: жагсаалтад байхгүй. Дараагийн мессежээр буцаж ирнэ."
 
 #: apps/mobile/src/features/files/files-screen.tsx
+#: apps/mobile/src/features/mock-location/running-panel.tsx
 msgid "Arrived"
 msgstr "Ирсэн"
 
@@ -4647,6 +4683,10 @@ msgstr "Аксолотль"
 msgid "Back"
 msgstr "Буцах"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Back and forth"
+msgstr "Нааш цааш"
+
 #: apps/mobile/src/features/agents/overload/switched-glance.tsx
 msgid "Back to {before}"
 msgstr "{before} руу буцах"
@@ -4814,6 +4854,10 @@ msgstr "Ярианы хажууд"
 msgid "Bigger"
 msgstr "Томруулах"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Bike"
+msgstr "Дугуй"
+
 #: apps/mobile/src/features/settings/this-device/lock-setting.tsx
 msgid "Biometric lock"
 msgstr "Биометр түгжээ"
@@ -4944,6 +4988,10 @@ msgstr "Гараар"
 msgid "by itself, to repair a pull request"
 msgstr "pull request засахаар өөрөө"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "By road"
+msgstr "Замаар"
+
 #: apps/mobile/src/features/agents/sessions/session-summary.tsx
 msgid "by the manager of its project"
 msgstr "төслийнх нь менежер эхлүүлсэн"
@@ -4988,6 +5036,7 @@ msgstr "Зөвхөн унших боломжтой"
 #: apps/mobile/src/features/devices/waking/waking-note.tsx
 #: apps/mobile/src/features/explorer/paste-line.tsx
 #: apps/mobile/src/features/files/upload-sheet.tsx
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
 #: apps/mobile/src/features/panel/panel-question.tsx
 #: apps/mobile/src/features/tags/write-sticker.tsx
 #: apps/mobile/src/hub/phone-consent.ts
@@ -5020,6 +5069,10 @@ msgstr "{names} руу холбогдож чадахгүй байна."
 #: apps/mobile/src/characters/characters.ts
 msgid "Capybara"
 msgstr "Капибара"
+
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Car"
+msgstr "Машин"
 
 #: apps/mobile/src/characters/characters.ts
 msgid "Caracal"
@@ -5540,6 +5593,10 @@ msgstr "Дараагийн хуудсан дээр хуанлийн товчоо
 #: apps/mobile/src/features/tags/tag-sheet.tsx
 msgid "Choose this tag in a rule, under Schedules, Rules."
 msgstr "Хуваарь, Дүрмүүд дотор дүрэмдээ энэ тагийг сонгоно уу."
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "Choose tsynapse as the mock location app in the developer options."
+msgstr "Хөгжүүлэгчийн тохиргоонд хуурамч байршлын аппаар tsynapse-г сонгоно уу."
 
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 msgid "Choose what {displayName} gets from another computer. Logins, passwords and keys are never copied."
@@ -6550,6 +6607,10 @@ msgstr "Нэвтрэлтийг эхлүүлж чадсангүй"
 msgid "Could not bring back {name}"
 msgstr "{name}-г сэргээж чадсангүй"
 
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
+msgid "Could not change it"
+msgstr "Өөрчилж чадсангүй"
+
 #: apps/mobile/src/features/terminals/watch/agent-watch-queries.ts
 msgid "Could not change it on {name}"
 msgstr "{name} дээр өөрчилж чадсангүй"
@@ -6784,6 +6845,10 @@ msgstr "Жагсаалтыг ачаалж чадсангүй."
 #: apps/mobile/src/features/devices/programs/set-up/set-up-screen.tsx
 msgid "Could not load the lists of the computers"
 msgstr "Компьютер бүрийн жагсаалтыг ачаалж чадсангүй"
+
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "Could not load the map"
+msgstr "Газрын зургийг ачаалж чадсангүй"
 
 #: apps/mobile/src/features/agents/sessions/session-timeline.tsx
 #: apps/mobile/src/features/jobs/run-output.tsx
@@ -7174,9 +7239,17 @@ msgstr "PDF-г харуулж чадсангүй"
 msgid "Could not show this here. A download still works."
 msgstr "Үүнийг энд харуулж чадсангүй. Татаж авч болно."
 
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
+msgid "Could not start"
+msgstr "Эхлүүлж чадсангүй"
+
 #: apps/mobile/src/features/devices/not-back/not-back-queries.ts
 msgid "Could not start {name}"
 msgstr "{name}-г эхлүүлж чадсангүй"
+
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
+msgid "Could not stop"
+msgstr "Зогсоож чадсангүй"
 
 #: apps/mobile/src/features/agents/load/stop-all.tsx
 msgid "Could not stop all agents"
@@ -7932,6 +8005,10 @@ msgstr "ноорог"
 #: apps/mobile/src/features/agents/publish/branch-words.ts
 msgid "Draft"
 msgstr "Ноорог"
+
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Drag it to move it"
+msgstr "Чирж зөөнө"
 
 #: apps/mobile/src/characters/characters.ts
 msgid "Dragon"
@@ -9099,6 +9176,10 @@ msgstr "Буцах"
 msgid "Go into what is shown"
 msgstr "Харуулж буй зүйл рүү орох"
 
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "Go on"
+msgstr "Үргэлжлүүлэх"
+
 #: apps/mobile/src/app/+not-found.tsx
 #: apps/mobile/src/features/devices/gone-computer.tsx
 msgid "Go to devices"
@@ -9420,11 +9501,16 @@ msgstr "Агент аль алхам хүртэл хийх вэ"
 msgid "how it is connected to the network"
 msgstr "сүлжээнд яаж холбогдсон"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "How it moves"
+msgstr "Хэрхэн явах"
+
 #: apps/mobile/src/features/agents/load/load-screen.tsx
 msgid "How load and limits work"
 msgstr "Ачаалал, хязгаар яаж ажилладаг вэ"
 
 #: apps/mobile/src/features/later/end-fields.tsx
+#: apps/mobile/src/features/mock-location/how-long.tsx
 msgid "How long"
 msgstr "Хэр удаан"
 
@@ -10252,6 +10338,14 @@ msgstr "Энд бүтнээр харуулахад хэт урт тул зөвш
 msgid "It is typed into a terminal on {0}, and starts when you press Enter there."
 msgstr "{0} дээрх терминалд бичигдэх бөгөөд таныг тэнд Enter дарахад эхэлнэ."
 
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
+msgid "It is unknown whether it started"
+msgstr "Эхэлсэн эсэх нь тодорхойгүй"
+
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
+msgid "It is unknown whether it stopped"
+msgstr "Зогссон эсэх нь тодорхойгүй"
+
 #: apps/mobile/src/features/devices/use-device-menu.ts
 msgid "It is waking"
 msgstr "Асаж байна"
@@ -10846,6 +10940,10 @@ msgstr "Төрөл: {channelName}"
 msgid "Kinds of files"
 msgstr "Файлын төрлүүд"
 
+#: apps/mobile/src/features/mock-location/speed-line.tsx
+msgid "km/h"
+msgstr "км/ц"
+
 #: apps/mobile/src/features/notifications/agent-apps-screen.tsx
 msgid "Known by the name, the publisher or the category in Google Play."
 msgstr "Нэр, хөгжүүлэгч эсвэл Google Play дэх ангиллаар нь таньсан."
@@ -11099,6 +11197,7 @@ msgstr "{name}-ийн агентуудад ногдох хэмжээг бага�
 msgid "Less than"
 msgstr "Бага тэмдэг"
 
+#: apps/mobile/src/features/mock-location/spans.ts
 #: apps/mobile/src/time/format-time.ts
 msgid "less than a minute"
 msgstr "нэг минут хүрэхгүй"
@@ -11424,6 +11523,10 @@ msgstr "Жагсаалтыг ачаалж байна…"
 msgid "Loading the lists…"
 msgstr "Жагсаалтуудыг ачаалж байна…"
 
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "Loading the map…"
+msgstr "Газрын зургийг ачаалж байна…"
+
 #: apps/mobile/src/features/notifications/notification-view.tsx
 msgid "Loading the notification…"
 msgstr "Мэдэгдлийг ачаалж байна…"
@@ -11545,6 +11648,10 @@ msgstr "Дотоод хаяг"
 #: apps/mobile/src/features/agents/sites/site-queries.ts
 msgid "local addresses"
 msgstr "дотоод хаягууд"
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "Location is off on the phone"
+msgstr "Утасны байршил унтраалттай байна"
 
 #: apps/mobile/src/features/devices/power/power-words.ts
 #: apps/mobile/src/features/jobs/commands.ts
@@ -11810,6 +11917,10 @@ msgstr "Хайж байна…"
 msgid "looks like a secret"
 msgstr "нууц мэдээлэл шиг харагдаж байна"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Loop"
+msgstr "Тойрог"
+
 #: apps/mobile/src/features/devices/lost-phone.tsx
 msgid "Lost phone"
 msgstr "Алдсан утас"
@@ -11912,6 +12023,10 @@ msgstr "Менежер"
 #: apps/mobile/src/features/agents/projects/project-line.tsx
 msgid "Manager of {name}"
 msgstr "{name}-ийн менежер"
+
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "Map"
+msgstr "Газрын зураг"
 
 #: packages/ui/src/dates/names.ts
 msgid "Mar"
@@ -12145,6 +12260,19 @@ msgstr "Дутуу"
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "Missing computers"
 msgstr "Алга болсон компьютер"
+
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
+msgid "mock location"
+msgstr "хуурамч байршил"
+
+#: apps/mobile/src/app/(hub)/_layout.tsx
+#: apps/mobile/src/features/mock-location/mock-location-row.tsx
+msgid "Mock location"
+msgstr "Хуурамч байршил"
+
+#: apps/mobile/src/features/devices/device-row.tsx
+msgid "Mock location is on"
+msgstr "Хуурамч байршил асаалттай"
 
 #: apps/mobile/src/features/agents/start/model-choice.tsx
 msgid "Model"
@@ -13030,6 +13158,10 @@ msgstr "Мэдэгдэл авахаар тохируулсан утас алга
 #: apps/mobile/src/features/rules/trigger-fields.tsx
 msgid "No phone of yours is in the tailnet yet."
 msgstr "Таны tailnet-д одоогоор утас алга."
+
+#: apps/mobile/src/features/mock-location/place-search.tsx
+msgid "No place found"
+msgstr "Газар олдсонгүй"
 
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
 msgid "No program has this in its name."
@@ -14197,9 +14329,17 @@ msgstr "{name}-д шууд хүрч чадаагүй тул хаб дээр ба
 msgid "On the hub. {name} takes it from there."
 msgstr "Хаб дээр байна. {name} тэндээс авна."
 
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "On the phone, choose tsynapse as the mock location app in the developer options."
+msgstr "Утасныхаа хөгжүүлэгчийн тохиргоонд хуурамч байршлын аппаар tsynapse-г сонгоно уу."
+
 #: apps/mobile/src/features/hub-status/app-trial.tsx
 msgid "On the screen there"
 msgstr "Дэлгэц дээр байсан"
+
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "On the way"
+msgstr "Явж байна"
 
 #: apps/mobile/src/features/files/arrived/arrived-tab.tsx
 msgid "On this device"
@@ -14213,6 +14353,10 @@ msgstr "Энэ утсанд ADB танаас асуухгүйгээр ямар �
 msgid "On to {later} of {count}"
 msgstr "Цааш: {later} / {count}"
 
+#: apps/mobile/src/features/mock-location/mock-location-row.tsx
+msgid "On until {until}"
+msgstr "{until} хүртэл асаалттай"
+
 #: apps/mobile/src/features/agents/conversations/on-computers.tsx
 msgid "On your computers"
 msgstr "Таны компьютерууд дээр"
@@ -14222,6 +14366,7 @@ msgid "On your phone, choose “Always…” for a command, or allow workers on 
 msgstr "Утсан дээрээ command-д “Үргэлж…” гэснийг сонгох эсвэл өөр компьютер дээр ажилтан зөвшөөрнө үү."
 
 #: apps/mobile/src/features/agents/loops/loop-words.ts
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
 msgid "Once"
 msgstr "Нэг удаа"
 
@@ -14575,6 +14720,10 @@ msgstr "Нээх их хаалт"
 #: apps/mobile/src/features/terminals/key-bar/key-bar.tsx
 msgid "Open bracket"
 msgstr "Нээх дөрвөлжин хаалт"
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "Open developer options"
+msgstr "Хөгжүүлэгчийн тохиргоог нээх"
 
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 msgid "Open Developer options, then Wireless debugging, and turn it on."
@@ -15207,6 +15356,7 @@ msgstr "Сонгомогц буулгах"
 #: apps/mobile/src/features/explorer/folder-head.tsx
 #: apps/mobile/src/features/files/search/found-file-sheet.tsx
 #: apps/mobile/src/features/files/search/use-found-file-menu.ts
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
 msgid "Path"
 msgstr "Зам"
 
@@ -15215,6 +15365,7 @@ msgid "Path of the new folder"
 msgstr "Шинэ фолдерын зам"
 
 #: apps/mobile/src/features/jobs/use-job-menu.ts
+#: apps/mobile/src/features/mock-location/running-panel.tsx
 #: apps/mobile/src/features/rules/use-rule-menu.ts
 msgid "Pause"
 msgstr "Түр зогсоох"
@@ -15249,6 +15400,7 @@ msgstr "Агентуудыг түр зогсоох эсвэл үргэлжлүү
 #: apps/mobile/src/features/files/transfers/transfer-text.ts
 #: apps/mobile/src/features/folders/folder-state.ts
 #: apps/mobile/src/features/jobs/job-card.tsx
+#: apps/mobile/src/features/mock-location/running-panel.tsx
 msgid "Paused"
 msgstr "Түр зогссон"
 
@@ -15505,6 +15657,10 @@ msgstr "Байршил"
 msgid "Place on {displayName}"
 msgstr "{displayName} дээрх байрлал"
 
+#: apps/mobile/src/features/mock-location/place-search.tsx
+msgid "Place or coordinates"
+msgstr "Газар эсвэл координат"
+
 #: apps/mobile/src/features/devices/place-sheet.tsx
 msgid "Place saved"
 msgstr "Байршлыг хадгаллаа"
@@ -15581,6 +15737,15 @@ msgctxt "the sign +"
 msgid "Plus"
 msgstr "Нэмэх тэмдэг"
 
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "Point"
+msgstr "Цэг"
+
+#. placeholder {0}: chosen + 1
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Point {0}"
+msgstr "Цэг {0}"
+
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/remote/pair-sheet.tsx
 msgid "Port"
@@ -15646,6 +15811,10 @@ msgstr "Тэнд нь дарна уу."
 #: apps/mobile/src/features/services/iphone-codes.tsx
 msgid "Press Show More. Choose POST, then JSON, and add a text field named text."
 msgstr "Show More дээр дараад POST, дараа нь JSON-г сонгож, text нэртэй текст талбар нэмнэ үү."
+
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
+msgid "Press the map to choose where {name} is."
+msgstr "{name} хаана байхыг газрын зураг дээр дарж сонгоно уу."
 
 #: apps/mobile/src/features/pages/offer-page.ts
 #: apps/mobile/src/features/rules/action-fields.tsx
@@ -16162,6 +16331,10 @@ msgstr "{name}-г хасах уу?"
 msgid "Remove {shown}"
 msgstr "{shown}-г хасах"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Remove all points"
+msgstr "Бүх цэгийг хасах"
+
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 msgid "Remove everything"
 msgstr "Бүгдийг устгах"
@@ -16187,6 +16360,11 @@ msgstr "Хабаас хасах"
 #: apps/mobile/src/features/agents/worktrees/use-worktree-removal.ts
 msgid "Remove it with its changes?"
 msgstr "Өөрчлөлттэй нь устгах уу?"
+
+#. placeholder {0}: chosen + 1
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Remove point {0}"
+msgstr "Цэг {0}-г хасах"
 
 #: apps/mobile/src/features/remote/command-kinds.ts
 msgid "Remove something from {phone}?"
@@ -16301,6 +16479,7 @@ msgid "Repair by itself"
 msgstr "Автоматаар засах"
 
 #: apps/mobile/src/features/later/when-fields.tsx
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
 msgid "Repeat"
 msgstr "Давтах"
 
@@ -17698,6 +17877,10 @@ msgstr "Дэлгэцийг харуулах"
 msgid "Show the tasks"
 msgstr "Даалгавруудыг харуулах"
 
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
+msgid "Show the whole route"
+msgstr "Маршрутыг бүтнээр харуулах"
+
 #: apps/mobile/src/features/services/permission-sections.tsx
 msgid "Show them here"
 msgstr "Энд харуулах"
@@ -18014,8 +18197,13 @@ msgstr "Асуултаа хэлэх"
 msgid "Speak what it should do"
 msgstr "Юу хийхийг нь хэлэх"
 
+#: apps/mobile/src/features/mock-location/speed-line.tsx
+msgid "Speed"
+msgstr "Хурд"
+
 #: apps/mobile/src/features/agents/forks/fork-sheet.tsx
 #: apps/mobile/src/features/devices/not-back/not-back-section.tsx
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
 #: apps/mobile/src/features/services/setup/setup-screen.tsx
 msgid "Start"
 msgstr "Эхлүүлэх"
@@ -18086,6 +18274,11 @@ msgstr "Ажилтан эхлүүлсэн"
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Started again {clockTime}, not read since"
 msgstr "{clockTime}-д дахин эхэлсэн, түүнээс хойш уншаагүй"
+
+#. placeholder {0}: startedBy.name
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "Started by {0}"
+msgstr "{0} эхлүүлсэн"
 
 #: apps/mobile/src/features/agents/overview/tmux-part.tsx
 msgid "Started on the computer, not by tsynapse."
@@ -18342,9 +18535,17 @@ msgstr "Төлөв"
 msgid "Stay connected"
 msgstr "Холболтыг барих"
 
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Stay here"
+msgstr "Энд байх"
+
 #: apps/mobile/src/features/agents/take-back/what-changes.tsx
 msgid "Stays as it is"
 msgstr "Хэвээрээ үлдэнэ"
+
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "Stays here"
+msgstr "Энд байна"
 
 #: apps/mobile/src/characters/characters.ts
 msgid "Stegosaur"
@@ -18382,6 +18583,7 @@ msgstr "Нээлттэй байгаа"
 #: apps/mobile/src/features/jobs/commands.ts
 #: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/jobs/use-stop-run.ts
+#: apps/mobile/src/features/mock-location/running-panel.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/command-card.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
@@ -18621,6 +18823,10 @@ msgstr "Хадгалах сан"
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "Storage of a phone"
 msgstr "Утасны хадгалах сан"
+
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Straight"
+msgstr "Шулуун"
 
 #: apps/mobile/src/features/jobs/kind-fields.tsx
 msgid "Stretch your legs"
@@ -19643,6 +19849,11 @@ msgstr "Хаб хариулсангүй. Өөрчлөлт хийгдсэн эс�
 msgid "The hub did not get it."
 msgstr "Хаб хүлээж аваагүй."
 
+#: apps/mobile/src/features/mock-location/location-map.tsx
+#: apps/mobile/src/features/mock-location/use-map-pieces.ts
+msgid "The hub did not send it."
+msgstr "Хаб илгээсэнгүй."
+
 #: apps/mobile/src/hub/check-hub.ts
 msgid "The hub does not answer to this name. Use its Tailscale name."
 msgstr "Хаб энэ нэрээр хариулдаггүй. Tailscale нэрийг нь ашиглана уу."
@@ -20060,17 +20271,31 @@ msgstr "Хуудсыг хаасан"
 msgid "The pages stay where you put them."
 msgstr "Хуудсууд таны тавьсан байрандаа үлдэнэ."
 
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
 #: apps/mobile/src/features/notifications/answer-area.tsx
 msgid "the phone"
 msgstr "утас"
 
+#: apps/mobile/src/features/mock-location/location-map.tsx
 #: apps/mobile/src/features/notifications/answer-words.ts
 msgid "The phone"
 msgstr "Утас"
 
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "The phone could not start it"
+msgstr "Утас эхлүүлж чадсангүй"
+
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "The phone could not turn it into text. The recording is still here."
 msgstr "Утас үүнийг текст болгож чадсангүй. Бичлэг энд хэвээр байна."
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "The phone did not answer"
+msgstr "Утас хариу өгсөнгүй"
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "The phone does not allow it yet"
+msgstr "Утас хараахан зөвшөөрөөгүй байна"
 
 #: apps/mobile/src/features/remote/screen/screen-pane.tsx
 msgid "The phone does not show that somebody looks."
@@ -20892,6 +21117,10 @@ msgstr "Энэ төхөөрөмж"
 #: apps/mobile/src/features/settings/backups/copy-keepers.tsx
 msgid "this device cannot allow it"
 msgstr "энэ төхөөрөмж үүнийг зөвшөөрч чадахгүй"
+
+#: apps/mobile/src/features/mock-location/location-map.tsx
+msgid "This device cannot draw it. A newer browser may help."
+msgstr "Энэ төхөөрөмж зурж чадахгүй байна. Шинэ хөтөч тус болж магадгүй."
 
 #: apps/mobile/src/features/terminals/here/shells-here.ts
 msgid "This device cannot open a shell of its own"
@@ -21901,6 +22130,7 @@ msgstr "{name}-г турших"
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/job-watch.tsx
 #: apps/mobile/src/features/files/view/not-shown.tsx
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/remote/obstacles.ts
 #: apps/mobile/src/features/remote/pairing-computer.tsx
@@ -22238,6 +22468,10 @@ msgstr "Текст бичих эсвэл буулгах"
 msgid "Type the code and the number after the colon from that window, not from the page before."
 msgstr "Код болон тодорхойлох цэгийн дараах тоог өмнөх хуудаснаас биш, тэр цонхноос бичнэ үү."
 
+#: apps/mobile/src/features/mock-location/speed-line.tsx
+msgid "Type the speed. Now {inWords}"
+msgstr "Хурдыг бичих. Одоо {inWords}"
+
 #: apps/mobile/src/features/devices/mac-address.ts
 msgid "Typed by you"
 msgstr "Та бичсэн"
@@ -22272,6 +22506,8 @@ msgstr "Доогуур зураас"
 #: apps/mobile/src/features/agents/todos/use-settling.ts
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/explorer/job-watch.tsx
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+#: apps/mobile/src/features/mock-location/mock-location-screen.tsx
 #: apps/mobile/src/features/notes/waiting/waiting-row.tsx
 #: apps/mobile/src/features/panel/panel-strips.tsx
 #: apps/mobile/src/features/remote/command-history-sheet.tsx
@@ -22377,6 +22613,10 @@ msgstr "{day} хүртэл"
 #: packages/ui/src/dates/parts/moment-spans.ts
 msgid "Until {last}"
 msgstr "{last} хүртэл"
+
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "Until {until}"
+msgstr "{until} хүртэл"
 
 #: apps/mobile/src/features/later/end-fields.tsx
 msgid "Until a day"
@@ -22940,6 +23180,10 @@ msgstr "{name}-тэй холбогдохыг хүлээж байна"
 msgid "Waiting for the hub"
 msgstr "Хабыг хүлээж байна"
 
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+msgid "Waiting for the phone…"
+msgstr "Утсыг хүлээж байна…"
+
 #: apps/mobile/src/features/agents/sessions/steps/crew-steps.ts
 msgid "Waiting for the workers"
 msgstr "Ажилтнуудыг хүлээж байна"
@@ -23266,6 +23510,10 @@ msgstr "Компьютерийг асааж байна…"
 #: apps/mobile/src/features/devices/wake-button.tsx
 msgid "Waking…"
 msgstr "Асааж байна…"
+
+#: apps/mobile/src/features/mock-location/draft-panel.tsx
+msgid "Walk"
+msgstr "Явган"
 
 #: apps/mobile/src/features/agents/sessions/steps/step-sentences.ts
 msgid "Wants to change {file}"

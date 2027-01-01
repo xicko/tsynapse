@@ -65,6 +65,15 @@ app or agent  -- PUT /devices/{id}/mock-location -->  hub  -- sealed push, NUDGE
 - **The hub asks for places and for routes at most once a second each,** keeps the answers for a day, and names the sources in each answer. An app asks for a place when a person submits the words, never while they type. The two servers can be replaced or turned off in the [settings](../settings.md). (`TestAPlaceIsAskedForOnce`, `TestAServerCanBeTurnedOff`)
 - **Tiles are kept on the disk,** at most 100 MB, and until 30 days after the last look. The hub removes old ones once a day. (`TestTheKeptMapStaysSmall`, `TestOldPartsOfTheMapGoWithoutALook`)
 
+### The page with the map
+
+`features/mock-location` in `apps/mobile` is one page for each Android phone. It works on the phone itself, on every other device and in a browser.
+
+- **The same map everywhere.** [MapLibre GL JS](https://maplibre.org) draws it as a [DOM component](https://docs.expo.dev/guides/dom-components/), so only this page loads it. Version 5 stays until Safari 16.4 is the oldest supported one, because version 6 needs it.
+- **Every part of the map comes through the connection to the hub.** The library asks a protocol of its own (`hub://map/`), and the app fetches the part. The map never sees the address of the hub.
+- **The route that a person draws stays in the page,** also after **Stop**, when the hub has forgotten it. It is never written to the device. Only the part of the map that was last in sight is.
+- **The page calculates the position like the hub and the phone,** and meets the same examples in `testdata/movement.json`.
+
 ### On the phone
 
 Android has test providers, which one app may use after the owner selected it under **Developer options > Select mock location app**. The app of tsynapse uses them (`mocklocation` in `modules/tsynapse-native`), and nothing that only a changed Android could do. Android marks such a location as a mock, and the app does nothing to hide that.

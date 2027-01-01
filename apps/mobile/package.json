@@ -95,6 +95,7 @@
     "expo-video": "~58.0.14",
     "franc": "^6.2.0",
     "intl-pluralrules": "2.0.1",
+    "maplibre-gl": "5.24.2",
     "pdfjs-dist": "~6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
