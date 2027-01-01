@@ -252,6 +252,7 @@ fn set_up(app: &App) -> error::Result<()> {
         screens: screen::openable(),
         version: app.package_info().version.to_string(),
         release: option_env!("TSYN_RELEASE").filter(|release| !release.is_empty()),
+        package: update::package(),
         show_message: Box::new(notify::about(app.clone())),
         withdraw_messages: Box::new(notify::withdraw(app.clone())),
         show_requests: Box::new(tray::about_requests(app.clone())),

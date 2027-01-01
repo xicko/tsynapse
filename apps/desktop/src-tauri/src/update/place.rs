@@ -3,6 +3,7 @@ use std::{
     net::IpAddr,
 };
 
+use serde::Serialize;
 use tauri::utils::{config::BundleType, platform::bundle_type};
 use tokio::net::lookup_host;
 use url::{Host, Url};
@@ -22,18 +23,36 @@ pub fn kind_of_package() -> Option<&'static str> {
     }
 }
 
-pub fn question(hub: &str, package: &str) -> Result<Url> {
-    let system = match OS {
-        "macos" => "darwin",
-        other => other,
-    };
-    let processor = match ARCH {
-        "x86_64" => "amd64",
-        "aarch64" => "arm64",
-        other => other,
-    };
-    let path = format!("/api/v1/desktop-updates/{system}/{processor}/{package}");
-    at_hub(hub, &path)
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Package {
+    pub os: &'static str,
+    pub arch: &'static str,
+    pub bundle: &'static str,
+}
+
+impl Package {
+    pub fn named(bundle: &'static str) -> Self {
+        Self {
+            os: match OS {
+                "macos" => "darwin",
+                other => other,
+            },
+            arch: match ARCH {
+                "x86_64" => "amd64",
+                "aarch64" => "arm64",
+                other => other,
+            },
+            bundle,
+        }
+    }
+}
+
+pub fn question(hub: &str, bundle: &'static str) -> Result<Url> {
+    let Package { os, arch, bundle } = Package::named(bundle);
+    at_hub(
+        hub,
+        &format!("/api/v1/desktop-updates/{os}/{arch}/{bundle}"),
+    )
 }
 
 pub fn at_hub(hub: &str, path: &str) -> Result<Url> {

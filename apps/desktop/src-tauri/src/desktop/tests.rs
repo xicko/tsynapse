@@ -53,6 +53,11 @@ fn setup(clipboard: &Fake, folder: &Path) -> Setup {
         screens: vec![System::MacOs],
         version: "1.2.3".into(),
         release: Some("2026-12-22-0123456789ab"),
+        package: Some(Package {
+            os: "linux",
+            arch: "amd64",
+            bundle: "deb",
+        }),
         show_message: Box::new(|_| {}),
         withdraw_messages: Box::new(|_| {}),
         show_requests: Box::new(|_| {}),

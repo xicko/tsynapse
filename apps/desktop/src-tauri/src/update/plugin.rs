@@ -37,7 +37,7 @@ const LARGEST_FILE: usize = 500 << 20;
 async fn look<R: Runtime>(
     app: &AppHandle<R>,
     hub: &str,
-    package: &str,
+    package: &'static str,
     before_exit: impl Fn() + Send + Sync + 'static,
 ) -> Result<Option<Update>> {
     let question = question_for(hub, package)?;

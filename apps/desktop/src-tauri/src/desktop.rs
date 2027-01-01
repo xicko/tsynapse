@@ -21,7 +21,7 @@ use crate::{
     panel::{Opening, Part, shortcut::Problems},
     screen::System,
     settings::{Allowed, PanelChoices, Settings, SettingsFile},
-    update::Step,
+    update::{Package, Step},
     words::{Reason, words},
 };
 
@@ -54,6 +54,7 @@ pub struct View {
     screens: Vec<System>,
     version: String,
     release: Option<&'static str>,
+    package: Option<Package>,
     update: Step,
 }
 
@@ -95,6 +96,7 @@ pub struct Setup {
     pub screens: Vec<System>,
     pub version: String,
     pub release: Option<&'static str>,
+    pub package: Option<Package>,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
     pub withdraw_messages: Box<dyn Fn(Vec<String>) + Send + Sync>,
     pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
@@ -134,6 +136,7 @@ impl Desktop {
                         screens: setup.screens,
                         version: setup.version,
                         release: setup.release,
+                        package: setup.package,
                         update: Step::default(),
                     },
                     watchers: HashMap::new(),

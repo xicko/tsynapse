@@ -51,6 +51,12 @@ export type TakenText = {
 
 export type ShellLanguage = 'en' | 'mn';
 
+export type DesktopPackage = {
+  readonly os: string;
+  readonly arch: string;
+  readonly bundle: string;
+};
+
 export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
@@ -93,6 +99,7 @@ export type DesktopState = {
   readonly screens: readonly string[];
   readonly version: string;
   readonly release: string | null;
+  readonly package?: DesktopPackage | null;
   readonly updateByItself: boolean;
   readonly update: DesktopUpdate;
 };

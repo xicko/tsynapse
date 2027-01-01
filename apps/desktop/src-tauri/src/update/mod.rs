@@ -18,6 +18,7 @@ use std::{path::Path, sync::Arc, thread};
 use tauri::{AppHandle, Config, Manager, async_runtime::block_on};
 
 pub use follower::Step;
+pub use place::Package;
 pub use system::leave;
 #[cfg(target_os = "macos")]
 pub use system::{folder_to_watch, watch};
@@ -70,6 +71,10 @@ impl Updates {
             follower.later();
         }
     }
+}
+
+pub fn package() -> Option<Package> {
+    place::kind_of_package().map(Package::named)
 }
 
 pub fn is_configured(config: &Config) -> bool {
