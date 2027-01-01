@@ -39,7 +39,7 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [folders.md](architecture/folders.md) | synced folders |
 | [explorer.md](architecture/explorer.md) | all files of a device, in one explorer |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
-| [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, and phones for tests by agents |
+| [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, mock locations, and phones for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of AI agents, their limits and the queue for heavy work |
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |

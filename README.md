@@ -54,6 +54,7 @@ self-hosted, made for one person.
 - **copy here, paste there.** copy a text or a screenshot on one device and paste it on another. pin the texts you use all the time. things that look like a password are held back.
 - **have the same folder everywhere.** pick a folder on two computers and they keep each other up to date, straight between them. a deleted or replaced file stays around for 30 days, so a mistake isn't final.
 - **use the phone in the drawer.** see and control an android phone from any screen, or let an agent test your app on it.
+- **put an android phone somewhere else.** pick a place or a route on a map and a speed, and every app on the phone sees that location. no root. agents can do it too, when they test your app.
 - **let things happen by themselves.** wake the pc when you get home, run a prompt at night, get told when a server goes quiet.
 
 also in there: reminders, health checks, nightly backups and signed updates.
