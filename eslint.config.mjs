@@ -26,6 +26,7 @@ import {
 } from './scripts/lint/movement.mjs';
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 import { picturesInRows } from './scripts/lint/pictures-in-rows.mjs';
+import { ranksOfButtons } from './scripts/lint/ranks-of-buttons.mjs';
 import { sidesForBrowsers, sidesOfSharedParts } from './scripts/lint/sides.mjs';
 import { words } from './scripts/lint/words.mjs';
 
@@ -36,6 +37,7 @@ const designRules = {
   ...picturesInRows,
   ...sidesForBrowsers,
   ...linesWithAnEnd,
+  ...ranksOfButtons,
 };
 const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
 const tests = ['**/*.test.*', '**/testing/**'];
