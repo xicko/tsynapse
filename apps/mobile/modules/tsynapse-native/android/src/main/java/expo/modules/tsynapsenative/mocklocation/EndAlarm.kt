@@ -20,10 +20,12 @@ internal class EndAlarm(private val context: Context) {
       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+  val isExact: Boolean
+    get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
+
   fun set(millisLeft: Long) {
     val at = SystemClock.elapsedRealtime() + millisLeft
-    val mayBeExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
-    if (mayBeExact) {
+    if (isExact) {
       alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, end)
     } else {
       alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, end)

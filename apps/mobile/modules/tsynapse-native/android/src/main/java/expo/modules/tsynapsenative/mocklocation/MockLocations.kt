@@ -35,6 +35,7 @@ internal class MockLocations(
   private val scope: CoroutineScope,
   private val allowWithRoot: suspend () -> Boolean,
   private val startService: suspend () -> Unit,
+  private val wasEndedByHand: () -> Boolean,
   private val tellLater: () -> Unit,
   private val uptime: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -45,10 +46,13 @@ internal class MockLocations(
 
   @Volatile
   private var stops = 0
+  private var askedBy: String? = null
 
   val current: StateFlow<MockLocation?> = shown.asStateFlow()
   val isRunning: Boolean
     get() = shown.value != null
+  val alarmEndsItOnTime: Boolean
+    get() = alarm.isExact
 
   fun processStarted() = inBackground("looking back at the mock location") {
     goOn()
@@ -86,7 +90,7 @@ internal class MockLocations(
     hasLookedBack = true
     val before = memory.revision
     val mock = memory.ofThisStart()?.takeUnless { it.isOver }
-    if (mock != null) return@withLock begin(mock)
+    if (mock != null && !wasEndedByHand()) return@withLock begin(mock)
     if (before != null) end(MockReport(before, MockState.STOPPED)) else giveBack()
   }
 
@@ -114,6 +118,8 @@ internal class MockLocations(
   }
 
   suspend fun hubChanged() = acting.withLock {
+    if (askedBy == settings.hubUrl) return@withLock
+    stops++
     end(null)
     memory.untold = null
   }
@@ -151,10 +157,14 @@ internal class MockLocations(
     val document = hub.mockLocation(hubUrl) ?: return false
     val readAt = uptime()
     acting.withLock {
-      if (stops != stopsBefore) return false
-      readToldLocation(document, readAt)?.let {
-        dropReportsBefore(it.revision)
-        carryOut(it, document, readAt)
+      if (stops != stopsBefore || settings.hubUrl != hubUrl) return false
+      when (val told = readToldLocation(document, readAt)) {
+        null -> if (isRunning) end(null)
+
+        else -> {
+          dropReportsBefore(told.revision)
+          carryOut(told, document, readAt)
+        }
       }
       memory.owesALook = false
     }
@@ -180,6 +190,7 @@ internal class MockLocations(
     val problem = if (isRunning) null else take() ?: trying("starting the service for the mock location") { startService() }
     if (problem != null) return end(reportOf(mock, problem))
     shown.value = mock
+    askedBy = settings.hubUrl
     alarm.set(mock.millisLeft)
     memory.untold = MockReport(mock.revision, MockState.RUNNING)
   }
@@ -200,10 +211,9 @@ internal class MockLocations(
   }
 
   private fun giveBack() {
-    if (!memory.hasTakenProviders) return
-    val isBack = providers.giveBack()
-    if (isBack) memory.hasTakenProviders = false
-    notice.show(!isBack)
+    val isLeft = !providers.giveBack() && memory.hasTakenProviders
+    if (!isLeft && memory.hasTakenProviders) memory.hasTakenProviders = false
+    notice.show(isLeft)
   }
 
   private fun tellSoon() {
@@ -229,16 +239,24 @@ internal class MockLocations(
       val report = memory.untold ?: return true
       val answer = hub.asDevice(hubUrl) { url, deviceId -> reportMockLocation(url, deviceId, report.write()) }
       if (answer is HubAnswer.Refused) logInfo("the hub refused what the phone said of its mock location: ${answer.status}")
-      if (answer is HubAnswer.Refused && answer.isAboutThisDevice) return true
+      if (answer is HubAnswer.Refused && answer.isAboutThisDevice) {
+        endWhatWasRefused(report)
+        return true
+      }
       val isSettled = answer is HubAnswer.Accepted ||
         (answer is HubAnswer.Refused && (answer.isFinal || answer.status in unknownRoute))
       if (!isSettled) return false
       acting.withLock {
         if (memory.untold == report) memory.untold = null
-        val isOver = answer is HubAnswer.Accepted && answer.state in overAtTheHub
+        val isOver = answer is HubAnswer.Refused || (answer is HubAnswer.Accepted && answer.state in overAtTheHub)
         if (isOver && shown.value?.revision == report.revision) end(null)
       }
     }
+  }
+
+  private suspend fun endWhatWasRefused(report: MockReport) = acting.withLock {
+    if (shown.value?.revision == report.revision) end(null)
+    if (memory.untold == report && report.state == MockState.RUNNING) memory.untold = null
   }
 
   private companion object {

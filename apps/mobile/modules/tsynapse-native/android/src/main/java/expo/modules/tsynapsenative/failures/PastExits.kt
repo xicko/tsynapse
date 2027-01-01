@@ -17,3 +17,6 @@ internal fun pastExits(context: Context): List<ApplicationExitInfo> = try {
   logFailure("asking why the app ended", failure)
   emptyList()
 }
+
+internal fun wasLastEndedByHand(context: Context): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+  pastExits(context).firstOrNull()?.reason == ApplicationExitInfo.REASON_USER_REQUESTED

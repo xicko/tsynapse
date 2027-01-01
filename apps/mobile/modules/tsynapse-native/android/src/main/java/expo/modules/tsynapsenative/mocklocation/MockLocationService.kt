@@ -10,6 +10,7 @@ import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.failures.wasLastEndedByHand
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.push.postNotice
@@ -67,7 +68,13 @@ internal class MockLocationService : Service() {
       postNotice(this, null, MOCK_LOCATION_ON) { noticeOf(mock) }
       while (true) {
         val position = mockLocations.place(mock) ?: return@collectLatest
-        if (position.metersPerSecond > 0) awake.acquire(mock.millisLeft.coerceAtLeast(1)) else letSleep()
+        if (position.metersPerSecond > 0 ||
+          !mockLocations.alarmEndsItOnTime
+        ) {
+          awake.acquire(mock.millisLeft.coerceAtLeast(1))
+        } else {
+          letSleep()
+        }
         delay(BETWEEN_POSITIONS)
       }
     }
@@ -131,5 +138,6 @@ internal fun mockLocationsOf(
   scope = scope,
   allowWithRoot = allowWithRoot,
   startService = { MockLocationService.start(context) },
+  wasEndedByHand = { wasLastEndedByHand(context) },
   tellLater = tellLater,
 )

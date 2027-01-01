@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.mocklocation
 import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
@@ -12,8 +13,10 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import com.google.firebase.messaging.RemoteMessage
+import expo.modules.tsynapsenative.failures.appEnded
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.push.PushService
+import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.ShadowTestProviders
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -200,6 +203,54 @@ class MockLocationsTest {
     startAgain()
     assertFalse(mocks.isRunning)
     waitUntil("the hub hears of it") { runBlocking { mocks.catchUp() } && lastReport() == "stopped" to "" }
+  }
+
+  @Test
+  fun `stopped in the list of active apps of Android, it does not go on`() {
+    asks()
+    nudge()
+    appEnded(at = System.currentTimeMillis(), ApplicationExitInfo.REASON_USER_REQUESTED)
+    startAgain()
+    assertFalse(mocks.isRunning)
+    assertFalse(isMocked())
+    waitUntil("the hub hears of it") { runBlocking { mocks.catchUp() } && lastReport() == "stopped" to "" }
+  }
+
+  @Test
+  fun `after its data was cleared the app still gives the real location back`() {
+    asks()
+    nudge()
+    test.current.settings.useHub("http://other.test:7420")
+    MockMemory(ServiceDatabase(context), ThisStart(context)).hasTakenProviders = false
+    startAgain()
+    assertFalse(isMocked())
+  }
+
+  @Test
+  fun `a hub that does not know the phone any more ends it, as does one that refuses it`() {
+    for (status in listOf(404, 403, 401)) {
+      hub.respond = { request -> if (request.path.endsWith("/report")) TestHub.noContent() else state?.let { TestHub.json("$it") } }
+      state?.let { asks(revision = it.getLong("revision") + 1) } ?: asks()
+      val usual = hub.respond
+      hub.respond = { if ("/mock-location" in it.path) usual(it) else null }
+      nudge()
+      assertTrue("$status", isMocked())
+      hub.respond = { if ("/mock-location" in it.path) TestHub.problem(status) else null }
+      runBlocking { mocks.look() }
+      assertFalse("$status", mocks.isRunning)
+      assertFalse("$status", isMocked())
+    }
+  }
+
+  @Test
+  fun `an answer of the hub before does not begin anything at the next one`() {
+    asks()
+    hub.respond = { request ->
+      if (request.path.endsWith("/mock-location")) test.current.settings.useHub("http://other.test:7420")
+      state?.let { TestHub.json("$it") }
+    }
+    assertFalse(runBlocking { mocks.look() })
+    assertFalse(mocks.isRunning)
   }
 
   @Test

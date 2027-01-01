@@ -99,18 +99,19 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     query: Map<String, String>,
     whenMissing: JSONObject? = null,
     whenRefused: JSONObject? = null,
+    whenForbidden: JSONObject? = null,
   ): JSONObject? {
     val address = addressOnHub(hubUrl, path, query) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken())
       .inTheLanguageOfTheReader().build()
-    return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused) }
+    return await(client.newCall(request), null) { readObject(it, whenMissing, whenRefused, whenForbidden) }
   }
 
   suspend fun reportRun(hubUrl: String, deviceId: String, run: JSONObject): JSONObject? {
     val address = addressOnHub(hubUrl, listOf("devices", deviceId, "app-run")) ?: return null
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, RouteTaken()).put(json(run.toString())).build()
     return await(client.newCall(request), null) { answer ->
-      if (answer.code in knowsNoTrials) JSONObject() else readObject(answer, whenMissing = null, whenRefused = null)
+      if (answer.code in knowsNoTrials) JSONObject() else readObject(answer)
     }
   }
 
@@ -145,7 +146,12 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     })
   }
 
-  private fun readObject(response: Response, whenMissing: JSONObject?, whenRefused: JSONObject?): JSONObject? = try {
+  private fun readObject(
+    response: Response,
+    whenMissing: JSONObject? = null,
+    whenRefused: JSONObject? = null,
+    whenForbidden: JSONObject? = null,
+  ): JSONObject? = try {
     when {
       response.isSuccessful && response.mediaType == "application/json" ->
         JSONObject(response.peekBody(LONGEST_LIST).string())
@@ -153,6 +159,8 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
       response.mediaType != PROBLEM -> null
 
       response.code == 404 -> whenMissing
+
+      response.code == 401 || response.code == 403 -> whenForbidden
 
       response.code == 422 -> whenRefused
 
