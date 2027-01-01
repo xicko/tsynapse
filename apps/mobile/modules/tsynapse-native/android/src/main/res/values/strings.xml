@@ -25,6 +25,12 @@
   <string name="tsynapse_onlookers_controlled">Controlled by %1$s</string>
   <string name="tsynapse_onlookers_watched">Watched by %1$s</string>
   <string name="tsynapse_onlookers_unknown">an unknown device</string>
+  <string name="tsynapse_channel_mock_location">Mock location</string>
+  <string name="tsynapse_mock_location_on">Mock location is on</string>
+  <string name="tsynapse_mock_location_until">Started by %1$s, ends at %2$s</string>
+  <string name="tsynapse_mock_location_stop">Stop</string>
+  <string name="tsynapse_mock_location_left">The mock location cannot be removed</string>
+  <string name="tsynapse_mock_location_left_how">Choose tsynapse again as the mock location app, then open tsynapse. Or restart the phone.</string>
   <string name="tsynapse_copy">Copy</string>
   <string name="tsynapse_copy_code">Copy %1$s</string>
   <string name="tsynapse_copied">Copied</string>

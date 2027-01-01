@@ -25,6 +25,12 @@
   <string name="tsynapse_onlookers_controlled">Удирдаж байна: %1$s</string>
   <string name="tsynapse_onlookers_watched">Харж байна: %1$s</string>
   <string name="tsynapse_onlookers_unknown">үл мэдэгдэх төхөөрөмж</string>
+  <string name="tsynapse_channel_mock_location">Хуурамч байршил</string>
+  <string name="tsynapse_mock_location_on">Хуурамч байршил асаалттай</string>
+  <string name="tsynapse_mock_location_until">Эхлүүлсэн: %1$s. Дуусах цаг: %2$s</string>
+  <string name="tsynapse_mock_location_stop">Зогсоох</string>
+  <string name="tsynapse_mock_location_left">Хуурамч байршлыг арилгаж чадсангүй</string>
+  <string name="tsynapse_mock_location_left_how">tsynapse-г хуурамч байршлын аппаар дахин сонгоод, tsynapse-г нээнэ үү. Эсвэл утсаа унтрааж асаана уу.</string>
   <string name="tsynapse_copy">Хуулах</string>
   <string name="tsynapse_copy_code">%1$s-г хуулах</string>
   <string name="tsynapse_copied">Хууллаа</string>

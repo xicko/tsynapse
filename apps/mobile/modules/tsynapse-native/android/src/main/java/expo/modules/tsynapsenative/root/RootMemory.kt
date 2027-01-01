@@ -33,6 +33,7 @@ internal enum class RootDeed(val value: String) {
   TAILSCALE_STARTED("tailscale-started"),
   SHELL_OPENED("shell-opened"),
   COPIES_READ("copies-read"),
+  MOCK_LOCATION("mock-location"),
 }
 
 internal data class DoneWithRoot(val deed: RootDeed, val at: Long, val detail: String?)

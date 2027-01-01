@@ -129,6 +129,7 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("openAdbPort") Coroutine { port: Int -> services.wirelessAdb.open(port).value }
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
+    Function("openMockLocationChoice") { screens.openMockLocationChoice() }
     Function("canPairItself") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
     Function("openWirelessDebugging") {
       services.reportAdbNow()

@@ -3649,6 +3649,10 @@ msgid "Allowed itself to read one-time codes"
 msgstr "Нэг удаагийн код унших зөвшөөрлийг өөртөө олголоо"
 
 #: apps/mobile/src/features/services/root/root-texts.ts
+msgid "Allowed itself to set a mock location"
+msgstr "Хуурамч байршил тогтоох зөвшөөрлийг өөртөө олголоо"
+
+#: apps/mobile/src/features/services/root/root-texts.ts
 msgid "Allowed itself to show notifications"
 msgstr "Мэдэгдэл харуулах зөвшөөрлийг өөртөө олголоо"
 

@@ -305,6 +305,7 @@ On a rooted phone the Android app works with root after the owner said yes once,
 - **The commands are fixed in the app,** except in a [shell with root](#a-shell-with-root) that the owner opens and types into. Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted. (`takes no value that is not what it should be`, `a command cannot take the words of the next one`)
 - **The hub cannot choose a command for root.** The app takes only its own updates from the hub, and checks them as below. (`root checks the file once more and does not install a changed one`)
 - **By itself the app changes with root only what belongs to it,** and the port of ADB with its firewall rules. It changes no other module, no partition and not SELinux. (`speaks only of this app`, `turning root off closes only what this app opened`)
+- **It selects itself as the app for mock locations** when somebody starts one for this phone and the phone does not allow it yet, with one fixed command that names only this app. This right stays, also after the end. When the owner took it away, the next start gives it back. (`speaks only of this app`)
 - **Tailscale is the only other app that it touches.** It exempts Tailscale from battery saving, and restarts it when it hangs, as long as **Stay connected** is on. After **Disconnect** and beside another VPN it leaves it alone. A Tailscale that is a module of Magisk is started again with the script of that module, and never while the module is turned off. (`never works against the owner, without the internet or without root`, `never takes the place of another VPN by itself`, `leaves a module alone that is turned off, goes away or is not the only one`)
 - **A permission that the owner takes away stays away,** and after a no the app does not ask again. But after an update of the app or of Android, or when the app did not check for more than 7 days, it cannot know who took the permission away, and gives it back. (`what the owner takes away by hand stays away until the owner asks for it here`, `what is missing after a long time without a look is put back`)
 - **An update is checked twice:** by the app, and by root for exactly the bytes that Android gets. Root is never told to allow an older version. (`root checks the file once more and does not install a changed one`)
@@ -350,6 +351,16 @@ What the limit does not do:
 - **Tailscale without an interface of its own** cannot be told from other apps. The app then opens nothing.
 - **A guest of the hotspot of the phone** cannot reach the same port number on other computers.
 - **After a restart without the module** the hub still knows the port, and another app could answer there.
+
+## The mock location of an Android phone
+
+A mock location deceives every app on the phone that does not look for the mark of a mock, also a map or an app that tells others where the phone is.
+
+- **The phone always shows that it is on,** who started it and when it ends, with **Stop** beside it. Stop works without the hub. When notifications of the app are turned off, only the list of active apps of Android shows it. (`the notification says who started it, and Stop works without the hub`)
+- **It always ends,** after 24 hours at the latest, also without the hub, after a restart of the phone and with another hub. (`it ends at its end, also when Android had stopped the app`, `it goes on after Android stopped the app, but not after a restart of the phone`, `another hub ends it`)
+- **The app needs a right of Android for it,** which the owner gives in the settings of the phone, or root as [above](#root-on-android). Without it nothing happens. (`it says why it cannot begin`)
+- **The app never reads where the phone is.** It has no permission for the location, and only sets one.
+- **No place is in the log of the phone.** (`no place is in the log of the phone`)
 
 ## The desktop app
 
@@ -465,7 +476,7 @@ A computer accepts files only with `files`, which is off at first.
 | Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule (`TestARuleBelongsToOnePerson`) |
 | Messages between two devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | these two devices. Every program on them can, also an agent (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`) |
 | Texts of alerts, problems, broadcasts and `tsyn tell`, the address of a page that was sent to a computer, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`, `TestWhatIsOverIsNoLongerUnread`) |
-| Route of a [mock location](architecture/phone-control.md#mock-locations) | the hub and its backups | until it ends, at most a day | every allowed login (`TestAMockLocationEndsAndItsRouteIsForgotten`) |
+| Route of a [mock location](architecture/phone-control.md#mock-locations) | the hub and its backups, and the phone | until it ends, at most a day | every allowed login (`TestAMockLocationEndsAndItsRouteIsForgotten`) |
 | Places in the approval of a mock location for an agent, and in the answer to it | the hub and its backups | as long as the output of the session, also after the mock location ended | every allowed login |
 | First and last point in the request of a computer for a mock location | the hub and its backups | 7 days | every allowed login |
 | Parts of the map that somebody looked at | the hub, in no backup | 30 days after the last look, and up to a day longer. At most 100 MB | whoever can read its folder (`TestTheKeptMapStaysSmall`, `TestOldPartsOfTheMapGoWithoutALook`) |

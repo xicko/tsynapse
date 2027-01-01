@@ -37,7 +37,8 @@ class CatchUpTest {
   private val service = Robolectric.buildService(PushService::class.java).get()
   private val notifications = context.getSystemService(NotificationManager::class.java)
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-  private val catchUp = CatchUp(push, lostMessages, services.current.lockFromElsewhere, scope, pauses = listOf(50, 50, 50))
+  private val lock = services.current.lockFromElsewhere
+  private val catchUp = CatchUp(push, lostMessages, lock, services.current.mockLocations, scope, pauses = listOf(50, 50, 50))
 
   @Volatile
   private var hubIsAway = true

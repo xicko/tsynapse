@@ -21,6 +21,7 @@ class RootCommandTest {
       RootCommand.allowBackgroundData(app) to "cmd netpolicy add restrict-background-whitelist 10354",
       RootCommand.showCodes(app) to "cmd appops set --user 0 com.example.app RECEIVE_SENSITIVE_NOTIFICATIONS allow",
       RootCommand.hideCodes(app) to "cmd appops set --user 0 com.example.app RECEIVE_SENSITIVE_NOTIFICATIONS ignore",
+      RootCommand.allowMockLocation(app) to "cmd appops set --user 0 com.example.app android:mock_location allow",
       RootCommand.allowInstalls(app) to "cmd appops set --user 0 com.example.app REQUEST_INSTALL_PACKAGES allow",
       RootCommand.keepPermissions(app) to "cmd appops set --user 0 com.example.app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore",
     )

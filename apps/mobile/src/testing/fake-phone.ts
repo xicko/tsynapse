@@ -340,6 +340,7 @@ export const tsynapseNative: TsynapseNative = {
     close: () => asRoot('close', { access: 'closed', keptOpen: false }),
     openDeveloperOptions: () => open('developer options'),
   },
+  mockLocation: { openChoice: () => open('mock location app') },
   pairing: {
     isSupported: () => phone.canPair,
     start: ({ nodeId, displayName }) => {

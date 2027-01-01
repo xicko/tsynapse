@@ -28,6 +28,9 @@ import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
 import expo.modules.tsynapsenative.storage.SettingName.LOCK_ASKED
 import expo.modules.tsynapsenative.storage.SettingName.LOCK_UNTOLD
 import expo.modules.tsynapsenative.storage.SettingName.MESSAGES_LOST
+import expo.modules.tsynapsenative.storage.SettingName.MOCK_ASKED
+import expo.modules.tsynapsenative.storage.SettingName.MOCK_LOCATION
+import expo.modules.tsynapsenative.storage.SettingName.MOCK_UNTOLD
 import expo.modules.tsynapsenative.storage.SettingName.NEIGHBOURS_LOOKED
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
@@ -104,6 +107,9 @@ private val perHub = listOf(
   CAMERA_SEEN,
   WORK_PUT_AWAY,
   RESCUE,
+  MOCK_LOCATION,
+  MOCK_UNTOLD,
+  MOCK_ASKED,
 )
 
 private val goesAlong = setOf(

@@ -128,6 +128,8 @@ internal class RootCommand private constructor(
 
     fun keepPermissions(app: AppOnPhone) = change(app, "AUTO_REVOKE_PERMISSIONS_IF_UNUSED", "ignore")
 
+    fun allowMockLocation(app: AppOnPhone) = change(app, "android:mock_location", "allow")
+
     fun install(app: AppOnPhone, apk: File, size: Long, sha256: String): RootCommand {
       require(size > 0) { "an app cannot be empty" }
       require(digestShape.matches(sha256)) { "this is not a SHA-256" }

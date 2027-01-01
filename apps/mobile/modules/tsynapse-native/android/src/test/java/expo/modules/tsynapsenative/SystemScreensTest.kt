@@ -88,6 +88,7 @@ class SystemScreensTest {
     setDeveloperOptions(1)
     assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openDeveloperOptions)
     assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openWirelessDebugging)
+    assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openMockLocationChoice)
     assertNull(ShadowToast.getTextOfLatestToast())
   }
 

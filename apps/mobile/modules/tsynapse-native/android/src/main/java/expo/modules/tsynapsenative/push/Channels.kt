@@ -24,6 +24,7 @@ internal object Channels {
   const val TRANSFERS = "transfers"
   const val SHELLS = "shells"
   const val ONLOOKERS = "onlookers"
+  const val MOCK_LOCATION = "mock-location"
   const val PROBLEMS = "problems"
   const val BEFORE_UNLOCK = "before-unlock"
 
@@ -95,6 +96,7 @@ internal object Channels {
         ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),
         ofThisPhone(context, SHELLS, R.string.tsynapse_channel_shells),
         ofThisPhone(context, ONLOOKERS, R.string.tsynapse_channel_onlookers),
+        ofThisPhone(context, MOCK_LOCATION, R.string.tsynapse_channel_mock_location),
       ),
     )
     notifications.deleteNotificationChannel(BEFORE_THERE_WERE_KINDS)

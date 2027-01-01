@@ -82,6 +82,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   openAdbPort(port: number): Promise<RootResult>;
   closeAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
+  openMockLocationChoice(): boolean;
   canPairItself(): boolean;
   openWirelessDebugging(): boolean;
   pairWithComputer(nodeId: string, name: string): PairingStart;
@@ -315,6 +316,7 @@ export const tsynapseNative: TsynapseNative = {
     close: () => android.closeAdbPort(),
     openDeveloperOptions: () => android.openDeveloperOptions(),
   },
+  mockLocation: { openChoice: () => android.openMockLocationChoice() },
   pairing: {
     isSupported: () => android.canPairItself(),
     start: ({ nodeId, displayName }) => android.pairWithComputer(nodeId, displayName),

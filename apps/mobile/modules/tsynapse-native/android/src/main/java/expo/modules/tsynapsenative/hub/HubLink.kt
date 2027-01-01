@@ -40,6 +40,12 @@ internal class HubLink(
     return api.read(hubUrl, listOf("devices", deviceId), emptyMap())
   }
 
+  suspend fun mockLocation(hubUrl: String): JSONObject? {
+    if (settings.deviceId == null) identify(hubUrl)
+    val deviceId = settings.deviceId ?: return null
+    return api.read(hubUrl, listOf("devices", deviceId, "mock-location"), emptyMap(), whenMissing = JSONObject())
+  }
+
   suspend fun unreadMessages(hubUrl: String): JSONObject? {
     if (settings.deviceId == null) identify(hubUrl)
     val deviceId = settings.deviceId ?: return null

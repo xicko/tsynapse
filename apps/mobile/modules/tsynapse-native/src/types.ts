@@ -64,7 +64,8 @@ export type RootDeed = {
     | 'bubbles-allowed'
     | 'tailscale-started'
     | 'shell-opened'
-    | 'copies-read';
+    | 'copies-read'
+    | 'mock-location';
   readonly at: number;
   readonly detail: string | null;
 };
@@ -197,6 +198,10 @@ export type WirelessAdb = {
   readonly open: (port: number) => Promise<RootResult>;
   readonly close: () => Promise<RootResult>;
   readonly openDeveloperOptions: () => boolean;
+};
+
+export type MockLocationApp = {
+  readonly openChoice: () => boolean;
 };
 
 export type PairingStart = 'started' | 'no-notifications' | 'no-settings';
@@ -513,6 +518,7 @@ export type TsynapseNative = {
   readonly root: PhoneRoot | null;
   readonly shells: PhoneShells | null;
   readonly wirelessAdb: WirelessAdb | null;
+  readonly mockLocation: MockLocationApp | null;
   readonly pairing: PhonePairing | null;
   readonly documents: Documents | null;
   readonly share: ShareTarget | null;

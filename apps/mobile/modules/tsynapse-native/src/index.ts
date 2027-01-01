@@ -19,6 +19,7 @@ export const tsynapseNative: TsynapseNative = {
   shells: null,
   aloud: null,
   wirelessAdb: null,
+  mockLocation: null,
   pairing: null,
   documents: null,
   share: null,

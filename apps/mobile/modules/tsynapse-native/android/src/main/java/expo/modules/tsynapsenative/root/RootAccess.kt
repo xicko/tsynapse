@@ -35,6 +35,12 @@ internal class RootAccess(private val shell: RootShell, private val memory: Root
     return shell.run(command).also { if (it == RootAnswer.Refused && isOn) memory.choice = RootChoice.REFUSED }
   }
 
+  suspend fun allow(right: RootCommand, deed: RootDeed): Boolean {
+    val isAllowed = RootResult.of(run(right)) == RootResult.DONE
+    if (isAllowed) memory.note(deed)
+    return isAllowed
+  }
+
   suspend fun stop() {
     memory.choice = null
     shell.close()

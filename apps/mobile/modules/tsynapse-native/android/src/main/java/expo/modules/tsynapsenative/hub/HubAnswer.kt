@@ -5,6 +5,7 @@ internal sealed interface HubAnswer {
     val deviceId: String?,
     val onTailnet: Boolean,
     val lastSequence: Long? = null,
+    val state: String? = null,
   ) : HubAnswer
 
   data class Refused(val status: Int) : HubAnswer {

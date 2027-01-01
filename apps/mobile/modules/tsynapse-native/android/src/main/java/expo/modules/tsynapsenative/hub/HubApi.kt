@@ -48,6 +48,9 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     return send(hubUrl, listOf("devices", deviceId, "activity")) { put(json(body.toString())) }
   }
 
+  suspend fun reportMockLocation(hubUrl: String, deviceId: String, report: String): HubAnswer =
+    send(hubUrl, listOf("devices", deviceId, "mock-location", "report"), longest = LONGEST_LIST) { post(json(report)) }
+
   suspend fun reportFacts(hubUrl: String, deviceId: String, facts: String): HubAnswer =
     send(hubUrl, listOf("devices", deviceId, "facts")) { put(json(facts)) }
 
@@ -123,13 +126,14 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     hubUrl: String,
     path: List<String>,
     client: OkHttpClient = this.client,
+    longest: Long = LONGEST_ANSWER,
     prepare: Request.Builder.() -> Request.Builder,
   ): HubAnswer {
     val address = addressOnHub(hubUrl, path) ?: return HubAnswer.Unreachable
     val route = RouteTaken()
     val request = Request.Builder().url(address).tag(RouteTaken::class.java, route)
       .inTheLanguageOfTheReader().prepare().build()
-    return await(client.newCall(request), HubAnswer.Unreachable) { read(it, route) }
+    return await(client.newCall(request), HubAnswer.Unreachable) { read(it, route, longest) }
   }
 
   private suspend fun <T> await(call: Call, lost: T, read: (Response) -> T): T = suspendCancellableCoroutine { waiting ->
@@ -160,22 +164,23 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     null
   }
 
-  private fun read(response: Response, route: RouteTaken): HubAnswer {
+  private fun read(response: Response, route: RouteTaken, longest: Long): HubAnswer {
     val type = response.mediaType
     return when {
       response.code == 204 -> HubAnswer.Accepted(null, route.onTailnet)
-      response.isSuccessful && type == "application/json" -> readBody(response, route)
+      response.isSuccessful && type == "application/json" -> readBody(response, route, longest)
       response.code >= 400 && type == PROBLEM -> HubAnswer.Refused(response.code)
       else -> HubAnswer.Unreachable
     }
   }
 
-  private fun readBody(response: Response, route: RouteTaken): HubAnswer = try {
-    val fields = readFields(response.peekBody(LONGEST_ANSWER).charStream())
+  private fun readBody(response: Response, route: RouteTaken, longest: Long): HubAnswer = try {
+    val fields = readFields(response.peekBody(longest).charStream())
     HubAnswer.Accepted(
       deviceId = fields["deviceId"]?.ifBlank { null },
       onTailnet = route.onTailnet,
       lastSequence = fields["lastSequence"]?.toLongOrNull(),
+      state = fields["state"],
     )
   } catch (_: IOException) {
     HubAnswer.Unreachable
@@ -202,6 +207,6 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     val knowsNoTrials = setOf(404, 422)
     val jsonType = "application/json".toMediaType()
     val wantedFields =
-      mapOf("deviceId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER)
+      mapOf("deviceId" to JsonToken.STRING, "lastSequence" to JsonToken.NUMBER, "state" to JsonToken.STRING)
   }
 }

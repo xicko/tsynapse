@@ -12,10 +12,14 @@ import expo.modules.tsynapsenative.mirror.MirrorListener
 
 private const val SHOWN_SETTING = ":settings:fragment_args_key"
 private const val WIRELESS_DEBUGGING = "toggle_adb_wireless"
+private const val MOCK_LOCATION_APP = "mock_location_app"
 private const val VOICE_SETTINGS = "com.android.settings.TTS_SETTINGS"
 
 internal fun wirelessDebuggingSettings(): Intent =
   Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(SHOWN_SETTING, WIRELESS_DEBUGGING)
+
+internal fun mockLocationSettings(): Intent =
+  Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(SHOWN_SETTING, MOCK_LOCATION_APP)
 
 internal class SystemScreens(private val context: Context, private val sdk: Int = Build.VERSION.SDK_INT) {
   private val thisApp = Uri.fromParts("package", context.packageName, null)
@@ -57,9 +61,13 @@ internal class SystemScreens(private val context: Context, private val sdk: Int 
   val lacksDeveloperOptions: Boolean
     get() = debuggingSetting(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, sdk) == SwitchState.OFF
 
-  fun openDeveloperOptions(): Boolean {
+  fun openDeveloperOptions(): Boolean = openOrSayWhere(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+
+  fun openMockLocationChoice(): Boolean = openOrSayWhere(mockLocationSettings())
+
+  private fun openOrSayWhere(page: Intent): Boolean {
     val leadsToBuildNumber = lacksDeveloperOptions
-    val isOpen = openForDevelopers(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+    val isOpen = openForDevelopers(page)
     if (isOpen && leadsToBuildNumber) sayWhereTheyAre()
     return isOpen
   }

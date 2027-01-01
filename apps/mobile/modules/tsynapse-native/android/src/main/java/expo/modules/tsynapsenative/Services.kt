@@ -56,6 +56,7 @@ import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.mirror.OutboxDelivery
 import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.mirror.Standing
+import expo.modules.tsynapsenative.mocklocation.mockLocationsOf
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.onlookers.Onlookers
@@ -77,7 +78,6 @@ import expo.modules.tsynapsenative.root.RootAccess
 import expo.modules.tsynapsenative.root.RootCommand
 import expo.modules.tsynapsenative.root.RootDeed
 import expo.modules.tsynapsenative.root.RootMemory
-import expo.modules.tsynapsenative.root.RootResult
 import expo.modules.tsynapsenative.root.RootShell
 import expo.modules.tsynapsenative.root.SelfSetup
 import expo.modules.tsynapsenative.root.SetupStep
@@ -290,7 +290,7 @@ internal class Services(
     tellRead = receipts::read,
     forgetMessages = kept::forgetSession,
     settleLater = schedule::settleBubblesLater,
-    allowWithRoot = ::allowBubbles,
+    allowWithRoot = { root.allow(RootCommand.allowBubbles(thisApp), RootDeed.BUBBLES_ALLOWED) },
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
   val readMessages = ReadMessages(shade, kept, bubbles, receipts, scope)
@@ -310,7 +310,10 @@ internal class Services(
   val lockFromElsewhere = LockFromElsewhere(context, settings, hub, appLock, widgets, schedule)
   private val onlookersNotice = OnlookersNotice(context, settings::deviceId)
   val onlookers = Onlookers(settings, hub, onlookersNotice)
-  private val catchUp = CatchUp(push, lostMessages, lockFromElsewhere, scope)
+  val mockLocations = mockLocationsOf(context, database, settings, hub, scope, schedule::deliver) {
+    root.allow(RootCommand.allowMockLocation(thisApp), RootDeed.MOCK_LOCATION)
+  }
+  private val catchUp = CatchUp(push, lostMessages, lockFromElsewhere, mockLocations, scope)
   val messagesBack =
     MessagesBack(settings, hub, kept, { Channels.isShown(context, it.channel) }, arriving::showAgain, arriving::takeAway)
   val tags = TagApi(quickCalls)
@@ -336,7 +339,7 @@ internal class Services(
   val explorer = Explorer(PhoneStorage(context), ::asPeopleCount, ::typeByEnding, scope, File(context.cacheDir, "looked-into"))
   val explorerJobs = ExplorerJobs(explorer, PartNotes(File(context.noBackupFilesDir, "explorer-parts")), scope, schedule::workOnFiles)
   val shells = Shells(context, scope, rootShell::program, noteRoot = { rootMemory.note(RootDeed.SHELL_OPENED) })
-  val rest = Rest({ transfers.engine.isMoving || explorerJobs.isBusy || shells.isAnyOpen })
+  val rest = Rest({ transfers.engine.isMoving || explorerJobs.isBusy || shells.isAnyOpen || mockLocations.isRunning })
   val failures = AppFailures(context, database)
   val updates = Updates(
     context = context,
@@ -356,6 +359,7 @@ internal class Services(
   init {
     scope.launch { inbox.follow(transfers.endings) }
     scope.launch(Dispatchers.IO) { updates.processStarted() }
+    mockLocations.processStarted()
   }
 
   fun useHub(hubUrl: String, before: String? = null) {
@@ -368,6 +372,7 @@ internal class Services(
       clipboard.hubChanged()
       bubbles.clear()
       answers.hubChanged()
+      scope.launch { mockLocations.hubChanged() }
       widgets.paint()
     }
     start()
@@ -427,6 +432,7 @@ internal class Services(
     if (!inFront) return
     bubbles.appCameToFront()
     scope.launch { push.register() }
+    scope.launch { mockLocations.giveBackWhatIsLeft() }
   }
 
   fun languageChanged() {
@@ -448,12 +454,6 @@ internal class Services(
     schedule.showMessagesAgain(delayMillis = if (isNewVersion) UNTIL_ANDROID_HAS_TIDIED_UP else 0)
     transfers.tellAgain()
     start()
-  }
-
-  private suspend fun allowBubbles() {
-    if (!root.isOn) return
-    val result = RootResult.of(root.run(RootCommand.allowBubbles(thisApp)))
-    if (result == RootResult.DONE) rootMemory.note(RootDeed.BUBBLES_ALLOWED)
   }
 
   private fun openAgain() {

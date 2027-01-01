@@ -65,6 +65,20 @@ app or agent  -- PUT /devices/{id}/mock-location -->  hub  -- sealed push, NUDGE
 - **The hub asks for places and for routes at most once a second each,** keeps the answers for a day, and names the sources in each answer. An app asks for a place when a person submits the words, never while they type. The two servers can be replaced or turned off in the [settings](../settings.md). (`TestAPlaceIsAskedForOnce`, `TestAServerCanBeTurnedOff`)
 - **Tiles are kept on the disk,** at most 100 MB, and until 30 days after the last look. The hub removes old ones once a day. (`TestTheKeptMapStaysSmall`, `TestOldPartsOfTheMapGoWithoutALook`)
 
+### On the phone
+
+Android has test providers, which one app may use after the owner selected it under **Developer options > Select mock location app**. The app of tsynapse uses them (`mocklocation` in `modules/tsynapse-native`), and nothing that only a changed Android could do. Every app can see that such a location is a mock.
+
+- **The push message only says that there is something new.** The phone then reads the state from the hub, begins, changes or ends, and answers with the revision that it carried out. When the hub does not answer, it asks again as soon as it has a connection.
+- **A foreground service sets the position each second,** for `gps`, `network` and `fused`, until the end. It computes the position with the clock of the hub: it takes the time that the state came with, and counts on from there with the time since the phone started. So nobody moves the phone by changing its clock. The rule is the one in `server/internal/mocklocations/testdata/movement.json`. (`a phone moves as the shared examples say`)
+- **The processor stays awake only while the phone moves.** At one point, in a pause and at the end of a route, a sleeping phone sleeps.
+- **Test providers stay when the app dies,** because they belong to Android. The app therefore writes down that it has set them, and removes them at every end, and at the next start of its process when nothing is running. An alarm that also goes off in Doze ends a mock location whose service is gone. (`it ends at its end, also when Android had stopped the app`)
+- **After Android stopped the app it goes on,** if it is not over, and asks the hub whether it still counts. After a restart of the phone or an update of the app it does not go on. An update by itself waits until the end. (`it goes on after Android stopped the app, but not after a restart of the phone`)
+- **Stop in the notification works without the hub.** The hub hears it later, and before that the phone takes nothing new from it. (`the notification says who started it, and Stop works without the hub`, `a change that arrives after a stop here does not begin it again`)
+- **The answers when it cannot begin** are `not-allowed`, `location-off` and `other`. With **Use root** the app first tries to allow itself. (`it says why it cannot begin`)
+
+What Android does not let the app do: when the owner selects another app for mock locations while one runs, Android does not let tsynapse remove its own any more. The phone then shows a notification that says how to end it. After **Force stop** nothing of the app runs until it is opened again. In both cases a restart of the phone removes the mock location. (`when the right is taken away meanwhile, the phone says what is left and gives it back later`)
+
 ## Test phones for agents
 
 The owner can turn on **For tests by agents** for a phone. It is off by default. Sessions that are not read-only then have tools to reserve it, install a build, look at it and control it.
