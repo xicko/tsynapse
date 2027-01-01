@@ -68,9 +68,9 @@ export function WaitingRow({ note, room, endsRun, onEdit }: WaitingRowProps) {
         <YStack items="flex-end" gap="$1">
           <Problem text="right">{t`Not sent. ${problem}`}</Problem>
           <XStack gap="$2">
-            <QuietButton icon={PenLine} onPress={edit}>
+            <Button look="outline" icon={PenLine} onPress={edit}>
               {t`Edit`}
-            </QuietButton>
+            </Button>
             <Button onPress={() => tryAgain(id)}>{t`Try again`}</Button>
           </XStack>
         </YStack>

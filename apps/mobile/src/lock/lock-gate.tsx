@@ -43,7 +43,7 @@ function LockScreen({ canAsk }: { readonly canAsk: boolean }) {
       onPress={canAsk ? undefined : comeBack}
     >
       {canAsk ? (
-        <Button icon={Fingerprint} onPress={() => void tryUnlock()}>
+        <Button look="primary" icon={Fingerprint} onPress={() => void tryUnlock()}>
           {t`Unlock`}
         </Button>
       ) : null}

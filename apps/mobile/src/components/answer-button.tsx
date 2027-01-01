@@ -4,7 +4,7 @@ const lowerForAMouse = {
   height: oneOff(34, 'as high as an answer has to be for a mouse'),
 } as const;
 const round = oneOff(9, 'the corners of an answer');
-const besideNothing = { px: '$3', mx: '$-3', self: 'flex-start', color: '$textMuted' } as const;
+const besideNothing = { px: '$3', mx: '$-3', self: 'flex-start', color: '$color' } as const;
 
 export function AnswerButton(props: ButtonProps) {
   const isForFingers = useForFingers();

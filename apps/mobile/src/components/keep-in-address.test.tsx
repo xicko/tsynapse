@@ -23,7 +23,7 @@ test('a filtered address opens the filtered notifications, and clearing it clean
   expect(lastQuery('/notifications')).toMatchObject({ appId: 'com.example.chat' });
   await waitFor(() => expect(app.getPathnameWithParams()).not.toContain('os='));
 
-  fireEvent.press(screen.getByRole('button', { name: 'Clear all' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Reset' }));
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/notifications'));
 });
 

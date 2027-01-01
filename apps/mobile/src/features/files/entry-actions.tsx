@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
-import { Download, Trash2 } from '@tamagui/lucide-icons';
+import { Download } from '@tamagui/lucide-icons';
 import { Problem } from '@tsynapse/ui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { WideButton } from '@/components/wide-button';
 import { problemOf } from '@/hub/failure';
 import { useHasDetails } from '@/navigation/layout-store';
@@ -34,20 +35,21 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
   );
 }
 
-type DeleteButtonProps = Pick<DetailsActions, 'onDelete'> & { readonly entry: StoredEntry };
+type DeleteEntryProps = Pick<DetailsActions, 'onDelete'> & {
+  readonly entry: StoredEntry;
+  readonly inRow: boolean;
+};
 
-export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
+export function DeleteEntry({ entry, inRow, onDelete }: DeleteEntryProps) {
   const { askAndRemove, isPending, error } = useEntryRemoval(entry);
   return (
     <>
-      <WideButton
-        look="outline"
-        icon={Trash2}
+      <DeleteButton
+        wide
+        {...(inRow ? { marginInlineStart: 'auto' } : {})}
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete(), saysProblem: true })}
-      >
-        {t`Delete`}
-      </WideButton>
+      />
       <Problem>{problemOf(error)}</Problem>
     </>
   );

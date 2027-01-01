@@ -5,7 +5,7 @@ import { PenLine } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
-import { QuietButton } from '@/components/quiet-button';
+import { DeleteButton } from '@/components/delete-button';
 import { useHasDetails } from '@/navigation/layout-store';
 import { PlainText } from '@/components/plain-text-view';
 import { TileChoice } from '@/components/tile-choice';
@@ -132,17 +132,21 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         </Group>
       ) : null}
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
-        <QuietButton icon={PenLine} aria-label={t`Edit ${name}`} onPress={() => editJob(job)}>
-          {t`Edit`}
-        </QuietButton>
-        <Button
-          look="outline"
+        <DeleteButton
           px="$3"
+          marginInlineEnd="auto"
           aria-label={t`Delete ${name}`}
           busy={deleting}
           onPress={() => void askAndDelete(onDelete?.())}
+        />
+        <Button
+          look="outline"
+          px="$3"
+          icon={PenLine}
+          aria-label={t`Edit ${name}`}
+          onPress={() => editJob(job)}
         >
-          {t`Delete`}
+          {t`Edit`}
         </Button>
         {canRun(job) ? (
           <Button

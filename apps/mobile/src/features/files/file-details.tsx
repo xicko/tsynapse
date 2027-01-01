@@ -12,7 +12,7 @@ import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 import { useHasDetails } from '@/navigation/layout-store';
 
-import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
+import { BrowserDownload, DeleteEntry, type DetailsActions } from './entry-actions';
 import { fileIsGone, groupCount, madeBy } from './entry-text';
 import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
@@ -116,7 +116,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         ) : (
           <BrowserDownload entry={entry} onStarted={onStarted} />
         )}
-        <DeleteButton entry={entry} onDelete={onDelete} />
+        <DeleteEntry entry={entry} inRow={inRow} onDelete={onDelete} />
       </Actions>
       {groupId ? <SentIn groupId={groupId} folder={folder} inRow={inRow} /> : null}
       <Fact label={t`Type`} icon="fileKind">

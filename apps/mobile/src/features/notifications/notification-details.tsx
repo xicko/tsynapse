@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { Notification } from '@tsynapse/api';
-import { Ban, Filter, Trash2, Workflow } from '@tamagui/lucide-icons';
-import { Button, Text } from '@tsynapse/ui';
+import { Ban, Filter, Workflow } from '@tamagui/lucide-icons';
+import { Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
-import { CopyButton } from '@/components/copy-button';
+import { QuietCopy } from '@/components/copy-button';
+import { DeleteButton } from '@/components/delete-button';
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { useOpenedAsRead } from '@/reading/use-opened-as-read';
 import { fullTime, timeAgo } from '@/time/format-time';
@@ -77,9 +78,7 @@ export function NotificationActions({
           isSecret={notification.code !== undefined}
         />
       </QuietActions>
-      <Button look="outline" self="flex-start" color="$dangerText" icon={Trash2} onPress={onDelete}>
-        {t`Delete`}
-      </Button>
+      <DeleteButton self="flex-start" onPress={onDelete} />
     </YStack>
   );
 }

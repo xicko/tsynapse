@@ -24,7 +24,7 @@ function RestrictedHelp({ services }: { readonly services: BackgroundServices })
       <Text fontSize="$2" color="$textMuted">
         {t`Restricted setting? Open App info, the menu at the top right, and Allow restricted settings.`}
       </Text>
-      <Button onPress={() => openScreen(services.openAppInfo)}>{t`App info`}</Button>
+      <Button look="outline" onPress={() => openScreen(services.openAppInfo)}>{t`App info`}</Button>
     </YStack>
   );
 }

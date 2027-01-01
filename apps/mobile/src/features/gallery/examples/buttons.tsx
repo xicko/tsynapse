@@ -27,6 +27,7 @@ import { KeyButton, ModifierButton } from '@/features/terminals/key-bar/key-butt
 import type { Examples } from '../catalog';
 import { InLine, nothingHappens, type ShownProps, State } from '../example';
 
+import { ending } from './buttons/ending';
 import { quiet } from './buttons/quiet';
 
 const looks: readonly ButtonLook[] = [
@@ -431,6 +432,7 @@ export const examples: Examples<'buttons'> = {
       empty: 'it is for words, so it always has some',
     },
   },
+  ...ending,
   ButtonGroup: {
     Shown: Groups,
     states: {

@@ -47,6 +47,8 @@ const catalog = [
       { name: 'SheetButtons', also: ['SheetButton'], words: 'dialog footer actions' },
       { name: 'FormButtons', words: 'submit save cancel' },
       { name: 'WideButton', words: 'full width block' },
+      { name: 'DeleteButton', words: 'remove trash bin danger destructive' },
+      { name: 'StopButton', words: 'end cancel abort' },
       { name: 'ButtonGroup', words: 'joined' },
       { name: 'SplitButton', words: 'caret dropdown' },
       { name: 'Toolbar', words: 'action bar' },

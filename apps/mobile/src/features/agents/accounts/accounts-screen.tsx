@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { endGoesBelow, Text, textBeforeAnEnd } from '@tsynapse/ui';
+import { endGoesBelow, QuietButton, Text, textBeforeAnEnd } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, XStack } from 'tamagui';

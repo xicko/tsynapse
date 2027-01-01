@@ -130,7 +130,8 @@ export const NotificationRow = memo(function NotificationRow({
               pr="$4"
               pt={code ? '$1' : 0}
               pb="$2"
-              gap="$1"
+              columnGap="$1"
+              rowGap="$2"
               flexWrap="wrap"
             >
               {code ? (

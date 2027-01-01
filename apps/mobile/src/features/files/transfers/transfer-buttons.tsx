@@ -29,6 +29,7 @@ function HubButton({ name, transfers }: ButtonsProps) {
   return (
     <Reveal open={waiting.length > 0 && !moves} inGap="$3">
       <Button
+        look="outline"
         icon={Server}
         aria-label={t`Send ${name} through the hub`}
         onPress={() => engine.takeTheHub(...idsOf(waiting))}

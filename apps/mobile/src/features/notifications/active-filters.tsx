@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
+import { pictures, QuietButton, Reveal } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
-import { FilterX } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
@@ -37,10 +36,10 @@ export function ActiveFilters({ filter, devices, deviceName, now, onChange }: Ac
             />
           ))}
           <QuietButton
-            icon={FilterX}
+            icon={pictures.takeBack}
             onPress={() => onChange({ ...noFilter, search: filter.search })}
           >
-            {t`Clear all`}
+            {t`Reset`}
           </QuietButton>
         </XStack>
       </ScrollView>

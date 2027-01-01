@@ -42,8 +42,13 @@ function Notice({ title, message, actions = [] }: NoticeProps) {
       ) : null}
       {actions.length > 0 ? (
         <XStack gap="$2" flexWrap="wrap">
-          {actions.map(({ label, onPress }) => (
-            <Button key={label} height="$true" onPress={onPress}>
+          {actions.map(({ label, onPress }, index) => (
+            <Button
+              key={label}
+              look={index === 0 ? 'secondary' : 'outline'}
+              height="$true"
+              onPress={onPress}
+            >
               {label}
             </Button>
           ))}
@@ -75,7 +80,7 @@ function NoticeOf({ device, state, isUnable, onRetry, onLeave }: ScreenNoticePro
             text={explain(state.error, device, now)}
             wayOut={wayOutOf(state.error, device, api, onRetry)}
           />
-          <Button height="$true" onPress={onRetry}>
+          <Button look="outline" onPress={onRetry}>
             {t`Try again`}
           </Button>
         </YStack>

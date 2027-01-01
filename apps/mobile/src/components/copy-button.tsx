@@ -86,7 +86,7 @@ export function QuietCopy({ label, text, isSecret, atEnd = false }: QuietCopyPro
         icon={icon}
         atEnd={atEnd}
         others={[words, ...Object.values(shortly)]}
-        tone={outcome ? tones[outcome] : 'faint'}
+        tone={outcome ? tones[outcome] : 'plain'}
         aria-label={caption}
         onPress={copy}
       >

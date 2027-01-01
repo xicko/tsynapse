@@ -8,6 +8,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { QuietButton } from '@/components/quiet-button';
 import { PlainText } from '@/components/plain-text-view';
+import { StopButton } from '@/components/stop-button';
 import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
@@ -101,19 +102,15 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           </Computer>
         );
       })}
-      <LinedRow justify="flex-end" flexWrap="wrap" gap="$2">
-        <QuietButton
-          icon={PenLine}
-          aria-label={t`Change ${name}`}
-          onPress={() => void openSheet('folder-sheet', { folderId: id })}
-        >{t`Change`}</QuietButton>
+      <LinedRow justify="space-between" flexWrap="wrap" gap="$2">
+        <StopButton label={t`Stop syncing ${name}`} busy={isPending} onPress={() => void stop()} />
         <Button
           look="outline"
           px="$3"
-          aria-label={t`Stop syncing ${name}`}
-          busy={isPending}
-          onPress={() => void stop()}
-        >{t`Stop`}</Button>
+          icon={PenLine}
+          aria-label={t`Change ${name}`}
+          onPress={() => void openSheet('folder-sheet', { folderId: id })}
+        >{t`Change`}</Button>
       </LinedRow>
     </Card>
   );

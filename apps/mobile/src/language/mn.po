@@ -5722,7 +5722,6 @@ msgid "Clear"
 msgstr "Арилгах"
 
 #: apps/mobile/src/features/files/list-caption.tsx
-#: apps/mobile/src/features/notifications/active-filters.tsx
 msgid "Clear all"
 msgstr "Бүгдийг арилгах"
 
@@ -7491,30 +7490,25 @@ msgstr "Үндсэн"
 msgid "Default model"
 msgstr "Үндсэн модель"
 
+#: apps/mobile/src/components/delete-button.tsx
 #: apps/mobile/src/features/agents/instructions/agent-note-sheet.tsx
-#: apps/mobile/src/features/agents/sessions/session-actions.tsx
 #: apps/mobile/src/features/agents/sessions/use-session-menu.ts
 #: apps/mobile/src/features/agents/sessions/use-session-removal.ts
-#: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/clipboard/clip-row.tsx
 #: apps/mobile/src/features/clipboard/picture-row.tsx
 #: apps/mobile/src/features/clipboard/search-row.tsx
 #: apps/mobile/src/features/devices/left-by-agents/use-build-removal.ts
 #: apps/mobile/src/features/explorer/use-changes.ts
 #: apps/mobile/src/features/explorer/use-removal.ts
-#: apps/mobile/src/features/files/entry-actions.tsx
 #: apps/mobile/src/features/files/use-chosen-entries.ts
 #: apps/mobile/src/features/files/use-entry-menu.ts
-#: apps/mobile/src/features/jobs/job-card.tsx
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 #: apps/mobile/src/features/notes/note-row.tsx
-#: apps/mobile/src/features/notifications/notification-details.tsx
 #: apps/mobile/src/features/notifications/notification-menu.ts
 #: apps/mobile/src/features/notifications/notification-row.tsx
 #: apps/mobile/src/features/notifications/notifications-screen.tsx
 #: apps/mobile/src/features/panel/panel-row.web.tsx
 #: apps/mobile/src/features/panel/use-panel-actions.ts
-#: apps/mobile/src/features/rules/rule-card.tsx
 #: apps/mobile/src/features/rules/use-rule-menu.ts
 #: apps/mobile/src/features/settings/history-time.tsx
 #: apps/mobile/src/features/tags/tag-row.tsx
@@ -12424,6 +12418,7 @@ msgstr "{year} оны сарууд"
 msgid "Months without this day are skipped."
 msgstr "Ийм өдөргүй сарыг алгасна."
 
+#: apps/mobile/src/features/devices/programs/set-up/offer-list.tsx
 #: apps/mobile/src/features/explorer/server-fields.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
@@ -16689,6 +16684,7 @@ msgstr "компьютеруудын хүсэлтүүд"
 
 #: apps/mobile/src/features/agents/artifacts/artifact-filter-sheet.tsx
 #: apps/mobile/src/features/agents/search/session-filter-sheet.tsx
+#: apps/mobile/src/features/notifications/active-filters.tsx
 #: apps/mobile/src/features/notifications/notification-filter-sheet.tsx
 msgid "Reset"
 msgstr "Арилгах"
@@ -18745,22 +18741,19 @@ msgstr "Ачаалсаар байна: {names}"
 msgid "Still open"
 msgstr "Нээлттэй байгаа"
 
-#: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
+#: apps/mobile/src/components/stop-button.tsx
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 #: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/folders/folder-card.tsx
 #: apps/mobile/src/features/jobs/commands.ts
-#: apps/mobile/src/features/jobs/run-output.tsx
 #: apps/mobile/src/features/jobs/use-stop-run.ts
 #: apps/mobile/src/features/mock-location/running-panel.tsx
 #: apps/mobile/src/features/mock-location/still-running.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
-#: apps/mobile/src/features/remote/command-card.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #: apps/mobile/src/features/settings/backups/copy-keepers.tsx
-#: apps/mobile/src/features/test-phones/phone-in-use.tsx
 msgid "Stop"
 msgstr "Зогсоох"
 

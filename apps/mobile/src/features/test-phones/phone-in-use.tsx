@@ -7,6 +7,7 @@ import { View } from 'tamagui';
 
 import { QuietButton } from '@/components/quiet-button';
 import { ActionLine } from '@/components/action-line';
+import { StopButton } from '@/components/stop-button';
 import { columnWidths } from '@/components/page-column';
 import { revealHidden } from '@/components/plain-text';
 import type { Glance } from '@/features/agents/glances/glance';
@@ -29,11 +30,7 @@ type StopProps = { readonly deviceId: string; readonly label: string };
 
 function StopUse({ deviceId, label }: StopProps) {
   const { mutate, isPending } = useTakeBackTestPhone(deviceId);
-  return (
-    <Button height="$true" px="$3" busy={isPending} aria-label={label} onPress={() => mutate()}>
-      {t`Stop`}
-    </Button>
-  );
+  return <StopButton label={label} busy={isPending} onPress={() => mutate()} />;
 }
 
 const stopOn = (name: string) => t`Stop the agent on ${name}`;
@@ -126,15 +123,7 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
           : t`It runs on its computer, only for this session`
       }
     >
-      <Button
-        height="$true"
-        px="$3"
-        busy={isPending}
-        aria-label={t`Stop the simulated phone`}
-        onPress={() => mutate()}
-      >
-        {t`Stop`}
-      </Button>
+      <StopButton label={t`Stop the simulated phone`} busy={isPending} onPress={() => mutate()} />
     </ActionLine>
   );
 }

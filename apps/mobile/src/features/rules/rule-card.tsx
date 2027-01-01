@@ -4,7 +4,7 @@ import { Button, Card, Problem, Reveal, Text } from '@tsynapse/ui';
 import { PenLine } from '@tamagui/lucide-icons';
 import { XStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
+import { DeleteButton } from '@/components/delete-button';
 import { useHasDetails } from '@/navigation/layout-store';
 import { failureMessage } from '@/hub/failure';
 
@@ -50,20 +50,24 @@ export function RuleCard({ rule, onDelete }: RuleCardProps) {
         <Problem>{trial.error ? failureMessage(trial.error) : undefined}</Problem>
       </Reveal>
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
-        <QuietButton icon={PenLine} aria-label={t`Edit ${name}`} onPress={() => editRule(rule)}>
-          {t`Edit`}
-        </QuietButton>
-        <Button
-          look="outline"
+        <DeleteButton
           px="$3"
+          marginInlineEnd="auto"
           aria-label={t`Delete ${name}`}
           onPress={() => {
             const goOn = onDelete();
             remove();
             goOn();
           }}
+        />
+        <Button
+          look="outline"
+          px="$3"
+          icon={PenLine}
+          aria-label={t`Edit ${name}`}
+          onPress={() => editRule(rule)}
         >
-          {t`Delete`}
+          {t`Edit`}
         </Button>
         <Button
           look={isBeside ? 'outline' : 'primary'}

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Linking, useWindowDimensions } from 'react-native';
 import { View, XStack, YStack } from 'tamagui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { GivingWay } from '@/components/giving-way';
 
 import { useRoomForField } from '../room-for-field';
@@ -70,7 +71,7 @@ function RecordingPart({ voice }: { readonly voice: Voice }) {
       <View flex={1}>
         <LevelMeter />
       </View>
-      <Button aria-label={t`Cancel the recording`} disabled={isOff} onPress={cancel}>
+      <Button look="outline" aria-label={t`Cancel the recording`} disabled={isOff} onPress={cancel}>
         {t`Cancel`}
       </Button>
       <Button aria-label={t`Stop the recording`} disabled={isOff} onPress={finish}>
@@ -121,10 +122,12 @@ function KeptPart({ voice, recording: { reason, millis } }: KeptPartProps) {
     <YStack gap="$2" role="group" aria-label={t`Kept recording${length}`}>
       <Words>{reasons[reason]}</Words>
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
-        <Button aria-label={t`Delete the recording`} onPress={voice.cancel}>
-          {t`Delete`}
-        </Button>
-        <Button aria-label={t`Continue recording`} onPress={voice.speak}>
+        <DeleteButton
+          marginInlineEnd="auto"
+          aria-label={t`Delete the recording`}
+          onPress={voice.cancel}
+        />
+        <Button look="outline" aria-label={t`Continue recording`} onPress={voice.speak}>
           {t`Continue`}
         </Button>
         <Button onPress={voice.turnIntoText}>
@@ -146,7 +149,7 @@ function NotePart({ voice, note }: { readonly voice: Voice; readonly note: Note 
     <YStack gap="$2">
       <Words>{notes[note]}</Words>
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
-        <Button onPress={voice.closeNote}>
+        <Button look="outline" onPress={voice.closeNote}>
           {note === 'needs_english' || note === 'blocked' ? t`Not now` : 'OK'}
         </Button>
         {note === 'needs_english' ? (

@@ -11,5 +11,5 @@ const growsWithItsWords = {
 type WideButtonProps = Omit<ButtonProps, 'textProps' | 'height' | 'justify'>;
 
 export function WideButton(props: WideButtonProps) {
-  return <Button {...growsWithItsWords} {...props} />;
+  return <Button look="outline" {...growsWithItsWords} {...props} />;
 }

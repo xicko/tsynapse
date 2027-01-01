@@ -25,7 +25,7 @@ type ActionButtonProps = {
 
 function ActionButton({ text, label, ...button }: ActionButtonProps) {
   return (
-    <Button grow={1} px="$2" aria-label={label} {...button}>
+    <Button look="outline" grow={1} px="$2" aria-label={label} {...button}>
       {text}
     </Button>
   );

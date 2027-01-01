@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
-import { CalendarClock, PenLine, Trash2 } from '@tamagui/lucide-icons';
+import { CalendarClock, PenLine } from '@tamagui/lucide-icons';
 import { Button, Reveal, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { XStack, YStack } from 'tamagui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { hasDetails } from '@/navigation/layout-store';
 
 import { bubbleItems } from '../bubbles/open-bubble';
@@ -92,14 +93,12 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
     <YStack gap="$2" pt="$2">
       <XStack gap="$2" flexWrap="wrap">
         {isOpinion(session) ? null : <OrganizeButtons session={session} organizing={organizing} />}
-        <Button
-          icon={Trash2}
+        <DeleteButton
+          marginInlineStart="auto"
           busy={removing}
           disabled={blocked !== undefined}
           onPress={() => void askAndRemove(leavePage(session.id))}
-        >
-          {t`Delete`}
-        </Button>
+        />
       </XStack>
       <Place>{pinned ? placeTexts.pinned : archived ? placeTexts.archived : undefined}</Place>
       {blocked ? (

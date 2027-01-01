@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { Device } from '@tsynapse/api';
-import { Reveal, Text } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { FolderGit2 } from '@tamagui/lucide-icons';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
@@ -41,17 +41,16 @@ export function LargestLeft({ deviceId }: { readonly deviceId: Device['id'] }) {
         {caches && !isLate ? (
           <Text color="$color">{t`Large caches of builds there: ${caches}.`}</Text>
         ) : null}
-        <QuietButtons>
-          <QuietButton
-            icon={FolderGit2}
-            aria-label={t`Left by agents on ${computer}`}
-            onPress={() =>
-              router.push({ pathname: '/devices/left/[deviceId]', params: { deviceId } })
-            }
-          >
-            {leftByAgents}
-          </QuietButton>
-        </QuietButtons>
+        <Button
+          look="outline"
+          icon={FolderGit2}
+          aria-label={t`Left by agents on ${computer}`}
+          onPress={() =>
+            router.push({ pathname: '/devices/left/[deviceId]', params: { deviceId } })
+          }
+        >
+          {leftByAgents}
+        </Button>
       </YStack>
     </Reveal>
   );

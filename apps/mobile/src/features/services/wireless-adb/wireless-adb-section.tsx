@@ -99,13 +99,22 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
         </Text>
       </Reveal>
       <Reveal open={root.result === 'debugging-off'} inGap="$2">
-        <Button icon={CodeXml} onPress={() => openScreen(wirelessAdb.openDeveloperOptions)}>
+        <Button
+          look="outline"
+          icon={CodeXml}
+          onPress={() => openScreen(wirelessAdb.openDeveloperOptions)}
+        >
           {t`Developer options`}
         </Button>
       </Reveal>
       <HubPort access={access} port={port} hub={hub} busy={root.isPending} />
       {usesRoot ? (
-        <Button icon={Search} disabled={root.isPending} onPress={() => change('askRoot')}>
+        <Button
+          look="outline"
+          icon={Search}
+          disabled={root.isPending}
+          onPress={() => change('askRoot')}
+        >
           {t`Check with root`}
         </Button>
       ) : null}

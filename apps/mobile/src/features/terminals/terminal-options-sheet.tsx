@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { Terminal } from '@tsynapse/api';
-import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
+import { AArrowDown, AArrowUp, LogOut } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Group, IconButton, Section, SwitchRow, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { useStillShown } from '@/components/use-still-shown';
 import { showFailure } from '@/hub/show-failure';
 import { canDivide } from '@/navigation/split/can-divide';
@@ -152,11 +153,10 @@ function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
     );
   };
   return (
-    <Button
-      icon={Trash2}
+    <DeleteButton
       busy={ending.isPending}
       onPress={() => void end()}
-    >{t`End the session`}</Button>
+    >{t`End the session`}</DeleteButton>
   );
 }
 
@@ -179,6 +179,7 @@ function CloseTerminal({ terminal: asked, computer }: OptionsRequest) {
     return (
       <Section label={`tmux · ${sessionTitle(tmux)}`}>
         <Button
+          look="outline"
           icon={LogOut}
           busy={closing.isPending}
           onPress={() => void close()}
@@ -188,11 +189,10 @@ function CloseTerminal({ terminal: asked, computer }: OptionsRequest) {
     );
   }
   return (
-    <Button
-      icon={Trash2}
+    <DeleteButton
       busy={closing.isPending}
       onPress={() => void close()}
-    >{t`Close the terminal`}</Button>
+    >{t`Close the terminal`}</DeleteButton>
   );
 }
 

@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { EmptyState, QuietButton, SearchField, Text } from '@tsynapse/ui';
-import { QuietActions, type QuietAction } from '@tsynapse/ui/content/quiet-actions';
+import { Button, EmptyState, QuietButton, SearchField, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
@@ -32,27 +31,37 @@ import { sourcesFor } from './set-up/set-up-plan';
 
 const searchedFrom = 20;
 
-function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly label: string }) {
-  const reading = useReadPrograms(deviceId);
+function ReadAgain({ deviceId }: { readonly deviceId: string }) {
+  const { mutate, isPending } = useReadPrograms(deviceId);
   return (
-    <QuietButton icon={RefreshCw} busy={reading.isPending} onPress={() => reading.mutate()}>
-      {label}
+    <QuietButton mx="$-2" icon={RefreshCw} busy={isPending} onPress={() => mutate()}>
+      {t`Read again`}
     </QuietButton>
   );
 }
 
-function useSetUp(deviceId: string): readonly QuietAction[] {
+function ReadNow({ deviceId }: { readonly deviceId: string }) {
+  const { mutate, isPending } = useReadPrograms(deviceId);
+  return (
+    <Button look="primary" icon={RefreshCw} busy={isPending} onPress={() => mutate()}>
+      {t`Read now`}
+    </Button>
+  );
+}
+
+function SetUp({ deviceId }: { readonly deviceId: string }) {
   const node = useNodes().data?.find(({ id }) => id === deviceId);
   const { data: remembered = [] } = useRememberedComputers();
-  if (!node || sourcesFor(node, remembered).length === 0) return [];
-  return [
-    {
-      name: 'set-up',
-      words: t`Set up like another computer`,
-      icon: Copy,
-      run: () => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } }),
-    },
-  ];
+  if (!node || sourcesFor(node, remembered).length === 0) return null;
+  return (
+    <Button
+      look="outline"
+      icon={Copy}
+      onPress={() => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } })}
+    >
+      {t`Set up like another computer`}
+    </Button>
+  );
 }
 
 type ProgramsProps = {
@@ -62,7 +71,6 @@ type ProgramsProps = {
 };
 
 function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
-  const setUp = useSetUp(deviceId);
   const now = useNow();
   const [typed, setTyped] = useState('');
   const words = typed.trim();
@@ -76,9 +84,10 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <QuietActions more={t`More`} actions={setUp}>
-            <ReadButton deviceId={deviceId} label={t`Read again`} />
-          </QuietActions>
+          <XStack items="center" flexWrap="wrap" columnGap="$4" rowGap="$2">
+            <SetUp deviceId={deviceId} />
+            <ReadAgain deviceId={deviceId} />
+          </XStack>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>
@@ -110,7 +119,6 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
 }
 
 function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
-  const setUp = useSetUp(deviceId);
   const wasRead = programs.readAt !== undefined;
   const help = obstacle ? `${obstacle.title}. ${obstacle.help}` : undefined;
   return (
@@ -123,13 +131,10 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
       }
     >
       {obstacle ? null : (
-        <XStack gap="$2" flexWrap="wrap" justify="center">
-          <ReadButton deviceId={deviceId} label={wasRead ? t`Read again` : t`Read now`} />
-          {setUp.map(({ name, words, icon, run }) => (
-            <QuietButton key={name} icon={icon} onPress={run}>
-              {words}
-            </QuietButton>
-          ))}
+        <XStack items="center" flexWrap="wrap" columnGap="$4" rowGap="$2" justify="center">
+          {wasRead ? null : <ReadNow deviceId={deviceId} />}
+          <SetUp deviceId={deviceId} />
+          {wasRead ? <ReadAgain deviceId={deviceId} /> : null}
         </XStack>
       )}
     </EmptyState>

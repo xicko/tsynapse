@@ -94,6 +94,7 @@ function Choices({ deviceId, jobId, question }: Asked) {
         {answersTo(question).map(({ whenThere, label, icon }) => (
           <Button
             key={whenThere}
+            look="outline"
             icon={icon}
             busy={given === whenThere}
             disabled={given !== undefined && given !== whenThere}

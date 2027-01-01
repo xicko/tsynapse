@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { ApiError, type AgentSession } from '@tsynapse/api';
-import type { MenuItem } from '@tsynapse/ui';
-import { RotateCcw, Square } from '@tamagui/lucide-icons';
+import { pictures, type MenuItem } from '@tsynapse/ui';
+import { RotateCcw } from '@tamagui/lucide-icons';
 import { router } from 'expo-router';
 
 import { startHref } from '../agent-routes';
@@ -89,7 +89,7 @@ export function inMenu(action: TurnAction | undefined, hasKeys: boolean): readon
     {
       name,
       label,
-      icon: name === 'restart' ? RotateCcw : Square,
+      icon: name === 'restart' ? RotateCcw : pictures.stop,
       ...(hasKeys && name === 'stop' ? { ways: [['Esc']] } : {}),
       run,
     },

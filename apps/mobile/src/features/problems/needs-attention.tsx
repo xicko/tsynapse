@@ -4,7 +4,7 @@ import { ArrowUpRight, Bell, BellOff, TriangleAlert, Workflow } from '@tamagui/l
 import { Button, Card, Section, Text } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { makeRuleFrom } from '@/features/rules/rule-start';
@@ -22,12 +22,26 @@ function LookedAt({ kind, title }: Pick<Problem, 'kind' | 'title'>) {
   return (
     <Button
       look="primary"
-      self="flex-start"
       busy={isPending}
       aria-label={t`I have checked this: ${title}`}
       onPress={() => mutate()}
     >
       {t`I have checked this`}
+    </Button>
+  );
+}
+
+type ShowDeviceProps = { readonly deviceId: string; readonly title: string };
+
+function ShowDevice({ deviceId, title }: ShowDeviceProps) {
+  return (
+    <Button
+      look="outline"
+      icon={ArrowUpRight}
+      aria-label={t`Show the device: ${title}`}
+      onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId } })}
+    >
+      {t`Show the device`}
     </Button>
   );
 }
@@ -52,32 +66,32 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
         </Text>
       </YStack>
       {kind === computerDisk && deviceId ? <LargestLeft deviceId={deviceId} /> : null}
-      {problem.endsByHand ? <LookedAt kind={kind} title={title} /> : null}
-      <QuietButtons>
-        {deviceId ? (
-          <QuietButton
-            icon={ArrowUpRight}
-            aria-label={t`Show the device: ${title}`}
-            onPress={() => router.push({ pathname: '/devices/[deviceId]', params: { deviceId } })}
-          >
-            {t`Show the device`}
-          </QuietButton>
-        ) : null}
-        <QuietButton
-          icon={muted ? Bell : BellOff}
-          aria-label={`${mutes}: ${title}`}
-          onPress={() => mute({ kind, label, muted: !muted })}
-        >
-          {mutes}
-        </QuietButton>
-        <QuietButton
-          icon={Workflow}
-          aria-label={t`Make a rule: ${title}`}
-          onPress={() => makeRuleFrom({ trigger: 'problem', problem: kind })}
-        >
-          {t`Make a rule`}
-        </QuietButton>
-      </QuietButtons>
+      {problem.endsByHand || deviceId ? (
+        <XStack flexWrap="wrap" gap="$2">
+          {problem.endsByHand ? <LookedAt kind={kind} title={title} /> : null}
+          {deviceId ? <ShowDevice deviceId={deviceId} title={title} /> : null}
+        </XStack>
+      ) : null}
+      <QuietActions
+        more={t`More for: ${title}`}
+        actions={[
+          {
+            name: 'mute',
+            words: mutes,
+            label: `${mutes}: ${title}`,
+            icon: muted ? Bell : BellOff,
+            run: () => mute({ kind, label, muted: !muted }),
+          },
+          {
+            name: 'rule',
+            words: t`Make a rule`,
+            label: t`Make a rule: ${title}`,
+            icon: Workflow,
+            opensDialog: true,
+            run: () => makeRuleFrom({ trigger: 'problem', problem: kind }),
+          },
+        ]}
+      />
     </Card>
   );
 }

@@ -15,7 +15,7 @@ import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 import { useHasDetails } from '@/navigation/layout-store';
 
-import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
+import { BrowserDownload, DeleteEntry, type DetailsActions } from './entry-actions';
 import { groupCount, groupDelivery } from './entry-text';
 import { groupEntryId, type StoredEntry } from './file-entries';
 import { formatBytes } from './file-facts';
@@ -103,7 +103,7 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         ) : (
           <BrowserDownload entry={entry} onStarted={onStarted} />
         )}
-        <DeleteButton entry={entry} onDelete={onDelete} />
+        <DeleteEntry entry={entry} inRow={inRow} onDelete={onDelete} />
       </Actions>
       <Fact label={t`Missing`} icon="missing">
         {missing > 0

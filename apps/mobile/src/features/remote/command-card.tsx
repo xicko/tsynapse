@@ -12,12 +12,12 @@ import {
 } from '@tsynapse/ui';
 import { Waiting } from '@tsynapse/ui/show/waiting';
 import type { AdbResult, Device } from '@tsynapse/api';
-import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
+import { CornerUpLeft, Radio } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
-import { useHub } from '@/hub/hub-session';
+import { StopButton } from '@/components/stop-button';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -70,9 +70,7 @@ function Running({ controller }: Pick<CommandRun, 'controller'>) {
       <View {...textBeforeAnEnd()}>
         <Waiting atOnce label={t`Running. You can leave this screen meanwhile.`} />
       </View>
-      <Button aria-label={t`Stop command`} icon={Square} onPress={() => controller.abort()}>
-        {t`Stop`}
-      </Button>
+      <StopButton label={t`Stop command`} onPress={() => controller.abort()} />
     </XStack>
   );
 }

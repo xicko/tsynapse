@@ -73,6 +73,7 @@ function PlayedView({ viewed, height, kind, side, onFailed }: PlayedProps) {
   if (kind === 'sound' && !playing) {
     return (
       <Button
+        look="outline"
         self={side}
         justify="flex-start"
         icon={Play}
@@ -101,7 +102,7 @@ function PlayedView({ viewed, height, kind, side, onFailed }: PlayedProps) {
               onFailed={() => setPictured(false)}
             />
           ) : null}
-          <Button look="primary" icon={Play} onPress={() => setPlaying(true)}>{t`Play`}</Button>
+          <Button icon={Play} onPress={() => setPlaying(true)}>{t`Play`}</Button>
         </>
       )}
     </View>
@@ -137,6 +138,7 @@ export function ContentView({ viewed, inRow, onReadHere }: ContentViewProps) {
       const open = isInBrowser ? () => void openAddress(address) : onReadHere;
       return open ? (
         <Button
+          look="outline"
           self={side}
           justify="flex-start"
           icon={isInBrowser ? ExternalLink : BookOpen}

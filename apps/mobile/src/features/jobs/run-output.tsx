@@ -1,14 +1,14 @@
 import { t } from '@lingui/core/macro';
 import type { JobRun } from '@tsynapse/api';
 import { useQuery } from '@tanstack/react-query';
-import { Square } from '@tamagui/lucide-icons';
-import { Button, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
 import { use } from 'react';
 import { YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
+import { StopButton } from '@/components/stop-button';
 import { PageIsShown } from '@/events/shown-age';
 import { formatBytes } from '@/features/files/file-facts';
 import { useHub } from '@/hub/hub-session';
@@ -73,19 +73,15 @@ function Printed(props: RunProps) {
   );
 }
 
-function StopButton({ jobId, name, run }: RunProps & { readonly name: string }) {
+function StopRun({ jobId, name, run }: RunProps & { readonly name: string }) {
   const { stop, stopping } = useStopRun({ jobId, name, runId: run.id });
   return (
-    <Button
-      look="outline"
+    <StopButton
       self="flex-start"
-      icon={Square}
-      aria-label={t`Stop ${name}`}
+      label={t`Stop ${name}`}
       busy={stopping}
       onPress={() => void stop()}
-    >
-      {t`Stop`}
-    </Button>
+    />
   );
 }
 
@@ -97,7 +93,7 @@ export function RunOutput({ jobId, name, run, opens }: RunOutputProps) {
       <Fold head={t`Output`} startsOpen={opens}>
         <Printed jobId={jobId} run={run} />
       </Fold>
-      {run.status === 'running' ? <StopButton jobId={jobId} name={name} run={run} /> : null}
+      {run.status === 'running' ? <StopRun jobId={jobId} name={name} run={run} /> : null}
     </YStack>
   );
 }

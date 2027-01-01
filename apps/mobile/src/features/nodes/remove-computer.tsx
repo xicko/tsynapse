@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { Node } from '@tsynapse/api';
-import { Button, confirm } from '@tsynapse/ui';
+import { confirm } from '@tsynapse/ui';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { DeleteButton } from '@/components/delete-button';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { useSingleMutation } from '@/queries/use-single-mutation';
@@ -42,8 +43,8 @@ export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
     if (agreed) mutate(undefined, { onSuccess: () => onRemoved?.() });
   };
   return (
-    <Button look="outline" busy={isPending} onPress={() => void remove()}>
+    <DeleteButton busy={isPending} onPress={() => void remove()}>
       {t`Remove ${{ displayName: node.displayName }}`}
-    </Button>
+    </DeleteButton>
   );
 }

@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { History, RotateCw, Square, Undo2, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, ProgressBar, QuietButton, Reveal } from '@tsynapse/ui';
-import { use, useEffect, useEffectEvent, useState } from 'react';
+import { Button, IconButton, pictures, ProgressBar, Reveal } from '@tsynapse/ui';
+import { use } from 'react';
 
 import { PageIsShown } from '@/events/shown-age';
 import { showFailure } from '@/hub/show-failure';
@@ -83,7 +82,7 @@ function OneJob({ one, shownOn, others }: OneJobProps) {
           onPress={() => void openSheet('taken-name-sheet', { deviceId, jobId: id, question })}
         >{t`Choose`}</Button>
       ) : null}
-      <IconButton label={t`Stop`} icon={Square} onPress={stop} />
+      <IconButton label={t`Stop`} icon={pictures.stop} onPress={stop} />
     </BottomLine>
   );
 }

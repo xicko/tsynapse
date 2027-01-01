@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Platform } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { PlainText } from '@/components/plain-text-view';
 
 import { MultilineField } from '../multiline-field';
@@ -112,11 +113,11 @@ export function CommentForm(props: CommentFormProps) {
       />
       <XStack gap="$2" flexWrap="wrap" justify="flex-end">
         {before ? (
-          <Button look="outline" color="$dangerText" onPress={() => onRemove(before)}>
+          <DeleteButton marginInlineEnd="auto" onPress={() => onRemove(before)}>
             {t`Remove`}
-          </Button>
+          </DeleteButton>
         ) : null}
-        <Button onPress={onClose}>{t`Cancel`}</Button>
+        <Button look="outline" onPress={onClose}>{t`Cancel`}</Button>
         <Button look="primary" disabled={isBlank} onPress={save}>
           {before ? t`Save` : t`Add the comment`}
         </Button>

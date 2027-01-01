@@ -35,15 +35,20 @@ export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProp
           <Explanation>
             {t`Nothing changes on this phone. Root only checks that ADB answers there.`}
           </Explanation>
-          <Button icon={Unplug} disabled={busy || hub.saving} onPress={() => onChange('verify')}>
+          <Button
+            look="outline"
+            icon={Unplug}
+            disabled={busy || hub.saving}
+            onPress={() => onChange('verify')}
+          >
             {t`Use it as it is`}
           </Button>
         </>
       ) : null}
-      <Button icon={Lock} disabled={busy} onPress={() => onChange('open')}>
+      <Button look="primary" icon={Lock} disabled={busy} onPress={() => onChange('open')}>
         {t`Limit it to your tailnet`}
       </Button>
-      <Button icon={X} disabled={busy} onPress={() => onChange('close')}>
+      <Button look="outline" icon={X} disabled={busy} onPress={() => onChange('close')}>
         {t`Close the port`}
       </Button>
     </Notice>

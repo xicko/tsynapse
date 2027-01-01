@@ -82,6 +82,7 @@ function ConsentBar({
         until={consent.expiresAt}
         first={
           <Button
+            look="outline"
             px="$2"
             icon={X}
             disabled={isPending || !ready}

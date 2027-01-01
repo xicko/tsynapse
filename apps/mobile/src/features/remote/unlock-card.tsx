@@ -56,7 +56,11 @@ export function UnlockCard({ device }: { readonly device: Device }) {
         textContentType="oneTimeCode"
         importantForAutofill="no"
       />
-      {wayOut ? <Button onPress={wayOut.onPress}>{wayOut.label}</Button> : null}
+      {wayOut ? (
+        <Button look="outline" onPress={wayOut.onPress}>
+          {wayOut.label}
+        </Button>
+      ) : null}
       <Button look="primary" busy={unlocking} onPress={submit}>
         {unlocking ? t`Unlocking…` : t`Unlock`}
       </Button>

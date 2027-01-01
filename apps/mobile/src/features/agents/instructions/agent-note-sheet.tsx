@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { AgentNote } from '@tsynapse/api';
-import { Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, confirm, Text } from '@tsynapse/ui';
+import { BottomSheet, confirm, Text } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { XStack, YStack } from 'tamagui';
 
+import { DeleteButton } from '@/components/delete-button';
 import { revealHidden } from '@/components/plain-text';
 import { showFailure } from '@/hub/show-failure';
 import { QueryView } from '@/queries/query-view';
@@ -60,14 +60,7 @@ function NoteText({ place, note }: NoteRequest) {
             <AnswerText what="document">{text}</AnswerText>
           )}
           <XStack>
-            <Button
-              color="$dangerText"
-              icon={Trash2}
-              busy={isPending}
-              onPress={() => void remove(version)}
-            >
-              {t`Delete`}
-            </Button>
+            <DeleteButton busy={isPending} onPress={() => void remove(version)} />
           </XStack>
         </YStack>
       )}

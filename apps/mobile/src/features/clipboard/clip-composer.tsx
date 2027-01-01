@@ -51,11 +51,12 @@ function SendCopied({ busy, withPictures, onText, onPicture }: SendCopiedProps) 
     else if (found.text) onText(found.text);
   };
   return (
-    <QuietButton
+    <Button
+      look="outline"
       icon={ClipboardPaste}
       busy={busy}
       onPress={() => void read()}
-    >{t`Send what I copied here`}</QuietButton>
+    >{t`Send what I copied here`}</Button>
   );
 }
 
@@ -89,7 +90,7 @@ export function ClipComposer({ withPictures }: { readonly withPictures: boolean 
           >{t`Send`}</Button>
         }
       />
-      <XStack mx="$-2" items="center" gap="$2">
+      <XStack items="center" gap="$2">
         <SendCopied
           busy={isPending || isSendingPicture}
           withPictures={withPictures}
