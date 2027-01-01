@@ -28,4 +28,5 @@ type MockLocation struct {
 	StarterName     string
 	SessionID       *uuid.UUID
 	WhileHeld       bool
+	MayLastUntil    time.Time
 }

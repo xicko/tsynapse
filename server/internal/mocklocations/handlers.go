@@ -14,7 +14,7 @@ import (
 )
 
 func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[MockLocationList], error) {
-	rows, err := s.queries.ListMockLocations(ctx)
+	rows, err := s.queries.ListShownMockLocations(ctx, s.now())
 	if err != nil {
 		return nil, fmt.Errorf("list the mock locations: %w", err)
 	}
@@ -22,6 +22,7 @@ func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[MockLocat
 	for _, row := range rows {
 		list.Items = append(list.Items, MockLocationNote{
 			DeviceID: row.DeviceID, State: row.State, Problem: row.Problem, IsPaused: row.IsPaused, EndsAt: row.EndsAt, StartedBy: *starterOf(row),
+			IsConfirmed: row.PhoneRevision == row.Revision, MayLastUntil: row.MayLastUntil,
 		})
 	}
 	return &core.Output[MockLocationList]{Body: list}, nil
@@ -129,6 +130,9 @@ func (s *Service) report(ctx context.Context, input *ReportInput) (*core.Output[
 				return nil
 			}
 		}
+		if told.Problem == problemNotAllowed && (row.State == stateRunning || told.HasBegun) {
+			told.Problem = problemTakenAway
+		}
 		row.State, row.Problem = stateFailed, cmp.Or(told.Problem, problemOther)
 		return nil
 	})
@@ -148,12 +152,13 @@ func (s *Service) shown(row store.MockLocation, err error) (*core.Output[MockLoc
 	now := s.now()
 	shown := MockLocation{
 		DeviceID: row.DeviceID, Revision: row.Revision, FirstRevision: row.FirstRevision, State: stateStopped, Points: []core.GeoPoint{}, MetersPerSecond: usualSpeed, Repeat: repeatOnce,
-		Since: now, EndsAt: now, Now: now, PhoneRevision: row.PhoneRevision, StartedBy: starterOf(row),
+		Since: now, EndsAt: now, MayLastUntil: now, Now: now, PhoneRevision: row.PhoneRevision, StartedBy: starterOf(row),
 	}
 	if row.Revision == 0 {
 		return &core.Output[MockLocation]{Body: shown}, nil
 	}
 	shown.MetersPerSecond, shown.Repeat, shown.Since, shown.EndsAt = row.MetersPerSecond, row.Repeat, row.Since, row.EndsAt
+	shown.MayLastUntil = row.MayLastUntil
 	if !isGoing(row) || !now.Before(row.EndsAt) {
 		shown.Since = row.EndsAt
 		return &core.Output[MockLocation]{Body: shown}, nil

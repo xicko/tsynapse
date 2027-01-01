@@ -4371,7 +4371,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the phones that have a mock location now */
+    /** List the phones that have a mock location now, or may still have one */
     readonly get: operations['list-mock-locations'];
     readonly put?: never;
     readonly post?: never;
@@ -10585,6 +10585,11 @@ export interface components {
        */
       readonly firstRevision?: number;
       readonly isPaused: boolean;
+      /**
+       * Format: date-time
+       * @description At the latest then it is over on the phone, also when the phone never hears of a stop or of a shorter time
+       */
+      readonly mayLastUntil: string;
       /** Format: double */
       readonly metersPerSecond: number;
       /**
@@ -10600,10 +10605,10 @@ export interface components {
       /** @description The route. One point means that the phone stays there. Empty when stopped, because the hub forgets it */
       readonly points: readonly components['schemas']['GeoPoint'][];
       /**
-       * @description Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin
+       * @description Why it failed. not-allowed: tsynapse is not the mock location app of the phone. taken-away: it was, until somebody changed that while it ran. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin
        * @enum {string}
        */
-      readonly problem?: 'not-allowed' | 'location-off' | 'no-answer' | 'other';
+      readonly problem?: 'not-allowed' | 'taken-away' | 'location-off' | 'no-answer' | 'other';
       /**
        * @description once: the phone stays at the last point until the end. loop: it goes from the last point straight to the first one
        * @enum {string}
@@ -10639,12 +10644,22 @@ export interface components {
       readonly deviceId: string;
       /** Format: date-time */
       readonly endsAt: string;
+      /** @description Whether the phone has answered the newest change */
+      readonly isConfirmed: boolean;
       readonly isPaused: boolean;
+      /**
+       * Format: date-time
+       * @description At the latest then it is over on the phone
+       */
+      readonly mayLastUntil: string;
       /** @enum {string} */
-      readonly problem?: 'not-allowed' | 'location-off' | 'no-answer' | 'other';
+      readonly problem?: 'not-allowed' | 'taken-away' | 'location-off' | 'no-answer' | 'other';
       readonly startedBy: components['schemas']['Starter'];
-      /** @enum {string} */
-      readonly state: 'asked' | 'running' | 'failed';
+      /**
+       * @description stopped: only while the phone has not confirmed that
+       * @enum {string}
+       */
+      readonly state: 'asked' | 'running' | 'failed' | 'stopped';
     };
     readonly NetworkCard: {
       /** Format: date-time */

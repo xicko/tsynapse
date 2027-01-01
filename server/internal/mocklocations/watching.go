@@ -100,7 +100,9 @@ func (s *Service) settleOne(ctx context.Context, deviceID string, seen int64, is
 		case !isGoing(*row):
 		case !now.Before(row.EndsAt):
 			stopAt(row, now)
-			row.PhoneRevision = row.Revision
+			if !now.Before(row.MayLastUntil) {
+				row.PhoneRevision = row.Revision
+			}
 		case isOver && row.Revision == seen:
 			stopAt(row, now)
 			hasLostItsSession = true

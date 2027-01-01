@@ -16,7 +16,8 @@ CREATE TABLE mock_locations (
     ends_at timestamptz NOT NULL,
     starter_name text NOT NULL,
     session_id uuid,
-    while_held boolean NOT NULL DEFAULT false
+    while_held boolean NOT NULL DEFAULT false,
+    may_last_until timestamptz NOT NULL
 );
 
 -- +goose Down

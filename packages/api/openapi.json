@@ -12139,6 +12139,11 @@
           "isPaused": {
             "type": "boolean"
           },
+          "mayLastUntil": {
+            "description": "At the latest then it is over on the phone, also when the phone never hears of a stop or of a shorter time",
+            "format": "date-time",
+            "type": "string"
+          },
           "metersPerSecond": {
             "format": "double",
             "maximum": 300,
@@ -12163,9 +12168,10 @@
             "type": "array"
           },
           "problem": {
-            "description": "Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin",
+            "description": "Why it failed. not-allowed: tsynapse is not the mock location app of the phone. taken-away: it was, until somebody changed that while it ran. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin",
             "enum": [
               "not-allowed",
+              "taken-away",
               "location-off",
               "no-answer",
               "other"
@@ -12225,7 +12231,8 @@
           "since",
           "endsAt",
           "now",
-          "phoneRevision"
+          "phoneRevision",
+          "mayLastUntil"
         ],
         "type": "object"
       },
@@ -12254,12 +12261,22 @@
             "format": "date-time",
             "type": "string"
           },
+          "isConfirmed": {
+            "description": "Whether the phone has answered the newest change",
+            "type": "boolean"
+          },
           "isPaused": {
             "type": "boolean"
+          },
+          "mayLastUntil": {
+            "description": "At the latest then it is over on the phone",
+            "format": "date-time",
+            "type": "string"
           },
           "problem": {
             "enum": [
               "not-allowed",
+              "taken-away",
               "location-off",
               "no-answer",
               "other"
@@ -12270,10 +12287,12 @@
             "$ref": "#/components/schemas/Starter"
           },
           "state": {
+            "description": "stopped: only while the phone has not confirmed that",
             "enum": [
               "asked",
               "running",
-              "failed"
+              "failed",
+              "stopped"
             ],
             "type": "string"
           }
@@ -12283,7 +12302,9 @@
           "state",
           "isPaused",
           "endsAt",
-          "startedBy"
+          "startedBy",
+          "isConfirmed",
+          "mayLastUntil"
         ],
         "type": "object"
       },
@@ -33592,7 +33613,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the phones that have a mock location now",
+        "summary": "List the phones that have a mock location now, or may still have one",
         "tags": [
           "mock-locations"
         ]

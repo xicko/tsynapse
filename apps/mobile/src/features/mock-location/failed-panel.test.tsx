@@ -25,6 +25,7 @@ const refused: MockLocation = {
   now: '2026-01-01T12:00:00Z',
   since: '2026-01-01T12:00:00Z',
   endsAt: '2026-01-01T13:00:00Z',
+  mayLastUntil: '2026-01-01T13:00:00Z',
 };
 
 beforeEach(resetPhone);

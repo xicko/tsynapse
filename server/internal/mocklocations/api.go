@@ -17,7 +17,7 @@ type MockLocation struct {
 	Revision        int64           `json:"revision" minimum:"0" doc:"Grows with each change of what the phone has to do. 0 when this phone never had a mock location"`
 	FirstRevision   int64           `json:"firstRevision,omitempty" doc:"The revision with which this start began. A change keeps it, and a new start in its place does not. Missing when this phone never had a mock location"`
 	State           string          `json:"state" enum:"stopped,asked,running,failed" doc:"asked: the phone has not answered yet. A mock location that is over is stopped"`
-	Problem         string          `json:"problem,omitempty" enum:"not-allowed,location-off,no-answer,other" doc:"Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin"`
+	Problem         string          `json:"problem,omitempty" enum:"not-allowed,taken-away,location-off,no-answer,other" doc:"Why it failed. not-allowed: tsynapse is not the mock location app of the phone. taken-away: it was, until somebody changed that while it ran. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin"`
 	Points          []core.GeoPoint `json:"points" nullable:"false" doc:"The route. One point means that the phone stays there. Empty when stopped, because the hub forgets it"`
 	MetersPerSecond float64         `json:"metersPerSecond" minimum:"0.1" maximum:"300"`
 	Repeat          string          `json:"repeat" enum:"once,loop,back-and-forth" doc:"once: the phone stays at the last point until the end. loop: it goes from the last point straight to the first one"`
@@ -28,6 +28,7 @@ type MockLocation struct {
 	StartedBy       *Starter        `json:"startedBy,omitempty" doc:"Missing when this phone never had a mock location"`
 	Now             time.Time       `json:"now" doc:"The clock of the hub. The position belongs to this clock, so a client takes the difference to its own clock into account"`
 	PhoneRevision   int64           `json:"phoneRevision" doc:"The last revision that the phone answered. While it is smaller than revision, the phone may still do what an earlier one said"`
+	MayLastUntil    time.Time       `json:"mayLastUntil" doc:"At the latest then it is over on the phone, also when the phone never hears of a stop or of a shorter time"`
 }
 
 type Starter struct {
@@ -37,12 +38,14 @@ type Starter struct {
 }
 
 type MockLocationNote struct {
-	DeviceID  string    `json:"deviceId"`
-	State     string    `json:"state" enum:"asked,running,failed"`
-	Problem   string    `json:"problem,omitempty" enum:"not-allowed,location-off,no-answer,other"`
-	IsPaused  bool      `json:"isPaused"`
-	EndsAt    time.Time `json:"endsAt"`
-	StartedBy Starter   `json:"startedBy"`
+	DeviceID     string    `json:"deviceId"`
+	State        string    `json:"state" enum:"asked,running,failed,stopped" doc:"stopped: only while the phone has not confirmed that"`
+	Problem      string    `json:"problem,omitempty" enum:"not-allowed,taken-away,location-off,no-answer,other"`
+	IsPaused     bool      `json:"isPaused"`
+	EndsAt       time.Time `json:"endsAt"`
+	StartedBy    Starter   `json:"startedBy"`
+	IsConfirmed  bool      `json:"isConfirmed" doc:"Whether the phone has answered the newest change"`
+	MayLastUntil time.Time `json:"mayLastUntil" doc:"At the latest then it is over on the phone"`
 }
 
 type MockLocationList struct {
@@ -91,7 +94,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	report := core.Operation("report-mock-location", http.MethodPost, path+"/report", tag, "Say what the phone does with its mock location", http.StatusOK)
 	report.Description = "Only the phone itself. The answer is the state that counts now. A report about an earlier revision changes nothing, except that a stop on the phone also stops later changes of the same start."
 
-	huma.Register(api, core.Operation("list-mock-locations", http.MethodGet, "/mock-locations", tag, "List the phones that have a mock location now", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-mock-locations", http.MethodGet, "/mock-locations", tag, "List the phones that have a mock location now, or may still have one", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-mock-location", http.MethodGet, path, tag, "Read the mock location of an Android phone", http.StatusOK), s.get)
 	huma.Register(api, start, s.start)
 	huma.Register(api, change, s.change)

@@ -234,6 +234,80 @@ func TestAStopOnThePhoneCounts(t *testing.T) {
 	wantState(t, b.reports(first.Revision, stateRunning, ""), stateStopped, "")
 }
 
+func TestAPhoneThatHasNotHeardOfAStopStaysInTheList(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	listed := func() []MockLocationNote {
+		read := b.desk.Get("/mock-locations")
+		coretest.WantStatus(t, read.Code, http.StatusOK)
+		return coretest.Decode[MockLocationList](t, read.Body.Bytes()).Items
+	}
+	started := b.start()
+	b.reports(started.Revision, stateRunning, "")
+	if all := listed(); len(all) != 1 || !all[0].IsConfirmed {
+		t.Fatalf("a phone that answered is %+v", all)
+	}
+	b.wants(b.desk.Patch(path, map[string]any{"minutes": 5}))
+	stopped := b.wants(b.desk.Delete(path))
+	if !stopped.MayLastUntil.Equal(started.EndsAt) || stopped.EndsAt.After(b.now) {
+		t.Fatalf("a phone that heard only of the start is %+v", stopped)
+	}
+	if all := listed(); len(all) != 1 || all[0].State != stateStopped || all[0].IsConfirmed || !all[0].MayLastUntil.Equal(started.EndsAt) {
+		t.Fatalf("a stop that the phone has not heard of is %+v", all)
+	}
+	b.now = started.EndsAt
+	if all := listed(); len(all) != 0 {
+		t.Fatalf("after the longest time it is %+v", all)
+	}
+	b.now = started.EndsAt.Add(-time.Minute)
+	b.reports(stopped.Revision, stateStopped, "")
+	if all := listed(); len(all) != 0 {
+		t.Fatalf("after the phone confirmed the stop it is %+v", all)
+	}
+}
+
+func TestASecondStopNeverShortensHowLongThePhoneMayGoOn(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	first := b.start()
+	b.reports(first.Revision, stateRunning, "")
+	b.wants(b.desk.Delete(path))
+	b.now = b.now.Add(time.Minute)
+	b.wants(b.desk.Put(path, map[string]any{"points": route, "minutes": 5}))
+	for range 2 {
+		b.now = b.now.Add(time.Minute)
+		if stopped := b.wants(b.desk.Delete(path)); stopped.State != stateStopped || !stopped.MayLastUntil.Equal(first.EndsAt) {
+			t.Fatalf("a phone that heard only of the first start is %+v", stopped)
+		}
+	}
+	if confirmed := b.reports(b.state().Revision, stateStopped, ""); confirmed.MayLastUntil.After(b.now) || confirmed.PhoneRevision != confirmed.Revision {
+		t.Fatalf("a phone that confirmed the stop is %+v", confirmed)
+	}
+}
+
+func TestNothingIsLeftOfAStartThatThePhoneRefused(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.reports(b.start().Revision, stateFailed, "location-off")
+	b.now = b.now.Add(time.Second)
+	if stopped := b.wants(b.desk.Delete(path)); stopped.MayLastUntil.After(b.now) {
+		t.Fatalf("a phone that had refused it is %+v", stopped)
+	}
+}
+
+func TestAShorterTimeThatThePhoneMissedIsNotOverYet(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	b.reports(started.Revision, stateRunning, "")
+	shorter := b.wants(b.desk.Patch(path, map[string]any{"minutes": 5}))
+	b.now = shorter.EndsAt
+	over := b.settle()
+	if over.State != stateStopped || over.PhoneRevision == over.Revision || !over.MayLastUntil.Equal(started.EndsAt) {
+		t.Fatalf("after a shorter time that the phone missed it is %+v", over)
+	}
+}
+
 func TestOnlyThePhoneSaysWhatItDoes(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
@@ -285,7 +359,7 @@ func TestARightThatIsTakenAwayWhileItRunsStaysAway(t *testing.T) {
 	b := newBench(t)
 	started := b.start()
 	b.reports(started.Revision, stateRunning, "")
-	wantState(t, b.reports(started.Revision, stateFailed, problemNotAllowed), stateFailed, problemNotAllowed)
+	wantState(t, b.reports(started.Revision, stateFailed, problemNotAllowed), stateFailed, problemTakenAway)
 	b.service.allowing.Wait()
 	b.wantsRecorded(startAction + " succeeded")
 }
@@ -299,7 +373,7 @@ func TestARightThatIsTakenAwayAfterALostReportStaysAway(t *testing.T) {
 		t.Fatalf("it began with %+v and is %+v", started, paused)
 	}
 	told := map[string]any{"revision": paused.Revision, "state": stateFailed, "problem": problemNotAllowed, "hasBegun": true}
-	wantState(t, b.wants(b.phone.Post(path+"/report", told)), stateFailed, problemNotAllowed)
+	wantState(t, b.wants(b.phone.Post(path+"/report", told)), stateFailed, problemTakenAway)
 	b.service.allowing.Wait()
 	if b.allowed != 0 {
 		t.Fatal("the hub allowed again what the owner took away")

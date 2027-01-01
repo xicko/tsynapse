@@ -26,6 +26,7 @@ const (
 	stateFailed  = "failed"
 
 	problemNotAllowed = "not-allowed"
+	problemTakenAway  = "taken-away"
 	problemNoAnswer   = "no-answer"
 	problemOther      = "other"
 	problemReplaced   = "replaced"
@@ -220,9 +221,11 @@ func (s *Service) alter(ctx context.Context, deviceID string, change func(row *s
 		return store.MockLocation{}, err
 	}
 	row := before
-	if err := change(&row, s.now()); err != nil {
+	now := s.now()
+	if err := change(&row, now); err != nil {
 		return before, err
 	}
+	row.MayLastUntil = mayLastUntil(before, row, now)
 	if isSame(before, row) {
 		return row, nil
 	}
@@ -235,6 +238,17 @@ func (s *Service) alter(ctx context.Context, deviceID string, change func(row *s
 	}
 	poke.Send(s.changed)
 	return row, nil
+}
+
+func mayLastUntil(before, row store.MockLocation, now time.Time) time.Time {
+	hasConfirmed := row.PhoneRevision == row.Revision
+	switch {
+	case hasConfirmed && row.State == stateFailed:
+		return now
+	case !hasConfirmed && before.MayLastUntil.After(row.EndsAt):
+		return before.MayLastUntil
+	}
+	return row.EndsAt
 }
 
 func isSame(one, other store.MockLocation) bool {

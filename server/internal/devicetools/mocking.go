@@ -48,6 +48,7 @@ var (
 	repeats     = []string{stopsOnce, "loop", "back-and-forth"}
 
 	whyNoMock = map[string]string{
+		"taken-away":   "Somebody took from tsynapse the right to set the location of this phone while it ran. The owner can choose tsynapse again in the developer options of the phone.",
 		"not-allowed":  "The phone does not let tsynapse set its location. The owner can choose tsynapse in the developer options of the phone, under the app for mock locations.",
 		"location-off": "Location is turned off on the phone. The owner can turn it on there.",
 		"no-answer":    "The phone did not answer in time, and does not begin later. It may be off or without a connection.",
