@@ -96,16 +96,13 @@ impl Notice {
             self.close().await?;
             step("the one that nobody saw is closed");
         }
-        let window = match self.window() {
-            Some(window) => {
-                window.set_size(size)?;
-                window.navigate(address)?;
-                window
-            }
-            None => {
-                step("a window is asked for");
-                self.create(address, size).await?
-            }
+        let window = if let Some(window) = self.window() {
+            window.set_size(size)?;
+            window.navigate(address)?;
+            window
+        } else {
+            step("a window is asked for");
+            self.create(address, size).await?
         };
         step("the window is there");
         let mut loaded = self.loaded.subscribe();
