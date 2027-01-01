@@ -29,6 +29,7 @@ import expo.modules.tsynapsenative.storage.SettingName.LOCK_ASKED
 import expo.modules.tsynapsenative.storage.SettingName.LOCK_UNTOLD
 import expo.modules.tsynapsenative.storage.SettingName.MESSAGES_LOST
 import expo.modules.tsynapsenative.storage.SettingName.MOCK_ASKED
+import expo.modules.tsynapsenative.storage.SettingName.MOCK_BEGUN
 import expo.modules.tsynapsenative.storage.SettingName.MOCK_LOCATION
 import expo.modules.tsynapsenative.storage.SettingName.MOCK_UNTOLD
 import expo.modules.tsynapsenative.storage.SettingName.NEIGHBOURS_LOOKED
@@ -110,6 +111,7 @@ private val perHub = listOf(
   MOCK_LOCATION,
   MOCK_UNTOLD,
   MOCK_ASKED,
+  MOCK_BEGUN,
 )
 
 private val goesAlong = setOf(

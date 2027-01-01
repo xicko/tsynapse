@@ -15,15 +15,25 @@ internal enum class MockProblem(val value: String) {
   OTHER("other"),
 }
 
-internal data class MockReport(val revision: Long, val state: MockState, val problem: MockProblem? = null) {
-  fun write(): String =
-    JSONObject().put("revision", revision).put("state", state.value).putOpt("problem", problem?.value).toString()
+internal data class MockReport(
+  val revision: Long,
+  val state: MockState,
+  val problem: MockProblem? = null,
+  val hasBegun: Boolean = false,
+) {
+  fun write(): String = JSONObject()
+    .put("revision", revision)
+    .put("state", state.value)
+    .putOpt("problem", problem?.value)
+    .putOpt("hasBegun", hasBegun.takeIf { it })
+    .toString()
 
   companion object {
     fun read(text: String): MockReport? = try {
       val saved = JSONObject(text)
       MockState.entries.find { it.value == saved.getString("state") }?.let { state ->
-        MockReport(saved.getLong("revision"), state, MockProblem.entries.find { it.value == saved.optString("problem") })
+        val problem = MockProblem.entries.find { it.value == saved.optString("problem") }
+        MockReport(saved.getLong("revision"), state, problem, saved.optBoolean("hasBegun"))
       }
     } catch (_: JSONException) {
       null

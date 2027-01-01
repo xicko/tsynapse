@@ -19,6 +19,7 @@ internal class HubClock(
 
 internal class MockLocation(
   val revision: Long,
+  val firstRevision: Long?,
   val startedBy: String,
   private val movement: Movement,
   private val endsAt: Instant,
@@ -52,6 +53,7 @@ internal fun readToldLocation(document: JSONObject, readAt: Long): ToldLocation?
 
 private fun readMock(document: JSONObject, revision: Long, readAt: Long) = MockLocation(
   revision = revision,
+  firstRevision = document.optLong("firstRevision").takeIf { it > 0 },
   startedBy = document.optJSONObject("startedBy")?.optString("name").orEmpty(),
   movement = Movement(
     points = readPoints(document),

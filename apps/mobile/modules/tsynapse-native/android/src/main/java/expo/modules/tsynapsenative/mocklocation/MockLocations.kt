@@ -47,6 +47,7 @@ internal class MockLocations(
   @Volatile
   private var stops = 0
   private var askedBy: String? = null
+  private var begun: MockLocation? = null
 
   val current: StateFlow<MockLocation?> = shown.asStateFlow()
   val isRunning: Boolean
@@ -97,13 +98,13 @@ internal class MockLocations(
   suspend fun stopHere() {
     stops++
     goOn()
-    acting.withLock { shown.value?.let { end(MockReport(it.revision, MockState.STOPPED)) } }
+    acting.withLock { shown.value?.let { end(reportOf(it, null)) } }
     tellSoon()
   }
 
   suspend fun endWhenOver() {
     goOn()
-    acting.withLock { shown.value?.takeIf { it.isOver }?.let { end(MockReport(it.revision, MockState.STOPPED)) } }
+    acting.withLock { shown.value?.takeIf { it.isOver }?.let { end(reportOf(it, null)) } }
     tellSoon()
   }
 
@@ -129,15 +130,23 @@ internal class MockLocations(
       mock.isOver -> null
       !providers.areAllowed -> MockProblem.NOT_ALLOWED
       !providers.locationIsOn -> MockProblem.LOCATION_OFF
-      else -> mock.position().let { position -> put(position) ?: return position }
+      else -> mock.position().let { position -> put(position) ?: return position.also { noteThatItBegan(mock) } }
     }
     acting.withLock { if (shown.value === mock) end(reportOf(mock, problem)) }
     tellSoon()
     return null
   }
 
+  private fun noteThatItBegan(mock: MockLocation) {
+    if (begun === mock) return
+    begun = mock
+    if (!hasBegun(mock)) memory.begunStart = mock.firstRevision
+  }
+
+  private fun hasBegun(mock: MockLocation) = mock.firstRevision != null && mock.firstRevision == memory.begunStart
+
   private fun reportOf(mock: MockLocation, problem: MockProblem?) =
-    MockReport(mock.revision, if (problem == null) MockState.STOPPED else MockState.FAILED, problem)
+    MockReport(mock.revision, if (problem == null) MockState.STOPPED else MockState.FAILED, problem, hasBegun(mock))
 
   private fun put(position: Position): MockProblem? = trying("setting the mock location") { providers.put(position) }
 
@@ -187,16 +196,17 @@ internal class MockLocations(
   }
 
   private suspend fun begin(mock: MockLocation) {
-    val problem = if (isRunning) null else take() ?: trying("starting the service for the mock location") { startService() }
+    val problem = if (isRunning) null else take(mock) ?: trying("starting the service for the mock location") { startService() }
     if (problem != null) return end(reportOf(mock, problem))
     shown.value = mock
     askedBy = settings.hubUrl
     alarm.set(mock.millisLeft)
-    memory.untold = MockReport(mock.revision, MockState.RUNNING)
+    memory.untold = MockReport(mock.revision, MockState.RUNNING, hasBegun = hasBegun(mock))
   }
 
-  private suspend fun take(): MockProblem? {
-    if (!providers.areAllowed && !(allowWithRoot() && providers.areAllowed)) return MockProblem.NOT_ALLOWED
+  private suspend fun take(mock: MockLocation): MockProblem? {
+    if (!providers.areAllowed && !hasBegun(mock)) allowWithRoot()
+    if (!providers.areAllowed) return MockProblem.NOT_ALLOWED
     if (!providers.locationIsOn) return MockProblem.LOCATION_OFF
     memory.hasTakenProviders = true
     return trying("taking the place of the location") { providers.take() }

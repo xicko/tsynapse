@@ -80,6 +80,7 @@ internal object SettingName {
   const val MOCK_TAKEN = "mock-location-taken"
   const val MOCK_UNTOLD = "mock-location-untold"
   const val MOCK_ASKED = "mock-location-asked"
+  const val MOCK_BEGUN = "mock-location-begun"
   const val CAMERA = "camera"
   const val CAMERA_OBSTACLE = "camera-obstacle"
   const val CAMERA_SEEN = "camera-seen"

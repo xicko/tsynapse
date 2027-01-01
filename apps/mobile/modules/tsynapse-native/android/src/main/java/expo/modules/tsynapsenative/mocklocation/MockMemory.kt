@@ -27,6 +27,10 @@ internal class MockMemory(private val database: ServiceDatabase, private val sta
     get() = database.readSetting(SettingName.MOCK_UNTOLD)?.let(MockReport::read)
     set(report) = database.saveSetting(SettingName.MOCK_UNTOLD, report?.write())
 
+  var begunStart: Long?
+    get() = database.readSetting(SettingName.MOCK_BEGUN)?.toLongOrNull()
+    set(firstRevision) = database.saveSetting(SettingName.MOCK_BEGUN, firstRevision?.toString())
+
   val revision: Long?
     get() = saved()?.optJSONObject("document")?.optLong("revision")
 

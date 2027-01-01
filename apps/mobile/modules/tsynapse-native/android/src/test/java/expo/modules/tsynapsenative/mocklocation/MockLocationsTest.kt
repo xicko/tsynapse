@@ -16,7 +16,10 @@ import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.failures.appEnded
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.push.PushService
+import expo.modules.tsynapsenative.root.RootChoice
+import expo.modules.tsynapsenative.root.RootMemory
 import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.testing.FakeSu
 import expo.modules.tsynapsenative.testing.ShadowTestProviders
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -32,7 +35,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -47,8 +52,12 @@ private const val HOUR = 3_600_000L
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowTestProviders::class])
 class MockLocationsTest {
-  private val test = TestServices()
-  private val hub = test.hub
+  @get:Rule
+  val folder = TemporaryFolder()
+
+  private val su by lazy { FakeSu(folder.root) }
+  private val test by lazy { TestServices(su.searchPath) }
+  private val hub by lazy { test.hub }
   private val providers: ShadowTestProviders = Shadow.extract(context.getSystemService(LocationManager::class.java))
   private val rights = shadowOf(context.getSystemService(AppOpsManager::class.java))
   private val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
@@ -339,6 +348,54 @@ class MockLocationsTest {
     assertTrue(mocks.isRunning)
     assertTrue(runBlocking { mocks.catchUp() })
     assertEquals(1, reports().size)
+  }
+
+  @Test
+  fun `a report says whether this start has begun, also after a restart of the app`() {
+    asks()
+    checkNotNull(state).put("firstRevision", 1)
+    nudge()
+    assertFalse(reports().last().has("hasBegun"))
+    place()
+    allow(false)
+    startAgain()
+    waitUntil("the hub hears of it") { lastReport() == "failed" to "not-allowed" }
+    assertTrue(reports().last().getBoolean("hasBegun"))
+    asks(revision = 2)
+    checkNotNull(state).put("firstRevision", 2)
+    nudge()
+    assertEquals(2, reports().last().getLong("revision"))
+    assertFalse(reports().last().has("hasBegun"))
+  }
+
+  @Test
+  fun `with root it allows itself at a start, but not what was taken away while it ran`() {
+    su.agrees().knows("cmd")
+    RootMemory(ServiceDatabase(context)).choice = RootChoice.AGREED
+    allow(false)
+    asks()
+    checkNotNull(state).put("firstRevision", 1)
+    nudge()
+    assertEquals(1, su.commands.count { "android:mock_location allow" in it })
+    allow(true)
+    asks(revision = 2)
+    checkNotNull(state).put("firstRevision", 2)
+    nudge()
+    place()
+    allow(false)
+    startAgain()
+    waitUntil("the hub hears of it") { lastReport() == "failed" to "not-allowed" }
+    assertEquals(1, su.commands.count { "android:mock_location allow" in it })
+  }
+
+  @Test
+  fun `a hub that does not send the start hears nothing of it`() {
+    asks()
+    nudge()
+    place()
+    runBlocking { mocks.stopHere() }
+    waitUntil("the hub hears of it") { lastReport() == "stopped" to "" }
+    assertFalse(reports().any { it.has("hasBegun") })
   }
 
   @Test
