@@ -13,7 +13,7 @@ SELECT EXISTS (
 UPDATE consents SET used_at = @now::timestamptz
 WHERE id = (
     SELECT id FROM consents AS given
-    WHERE given.device_id = @device_id AND given.login = @login AND given.digest = @digest
+    WHERE given.device_id = @device_id AND given.login = @login AND given.digest = @digest AND given.attempt = @attempt
         AND given.lasts_seconds = 0 AND given.allowed AND given.used_at IS NULL AND given.expires_at > @now
         AND NOT EXISTS (
             SELECT FROM devices
@@ -26,8 +26,8 @@ WHERE id = (
 -- name: FindOpenConsent :one
 SELECT * FROM consents
 WHERE device_id = @device_id AND login = @login AND digest = @digest AND expires_at > @now::timestamptz
-    AND allowed IS NOT TRUE
-ORDER BY created_at DESC LIMIT 1;
+    AND (allowed IS FALSE OR allowed IS NULL AND attempt = @attempt)
+ORDER BY allowed IS FALSE DESC, created_at DESC LIMIT 1;
 
 -- name: CountUnansweredConsents :one
 SELECT count(*) FROM consents
@@ -37,8 +37,8 @@ WHERE device_id = @device_id AND created_at > @since::timestamptz AND allowed IS
 SELECT pg_advisory_xact_lock(hashtextextended('consents:' || @device_id::text, 0));
 
 -- name: CreateConsent :one
-INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, only_phone, created_at, pushed_at, expires_at)
-VALUES (@login, @device_id, @device_name, @digest, @says, @detail, @lasts_seconds, @only_phone, @created_at, @created_at, @expires_at)
+INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, only_phone, attempt, created_at, pushed_at, expires_at)
+VALUES (@login, @device_id, @device_name, @digest, @says, @detail, @lasts_seconds, @only_phone, @attempt, @created_at, @created_at, @expires_at)
 RETURNING *;
 
 -- name: NotePushedConsent :execrows

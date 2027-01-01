@@ -143,7 +143,7 @@ func TestWhatOnlyAPhoneAllowsNeedsItAlsoWhereComputersMay(t *testing.T) {
 	look := func(caller identity.Caller, attempt string) (path string, isAllowed bool) {
 		t.Helper()
 		err := b.service.Need(identity.WithCaller(t.Context(), caller), core.Consent{
-			Kind: "camera.look", Subject: []any{"studio", attempt}, Says: wording.Say("Look at the camera of %s, live", "studio"), OnlyPhone: true,
+			Kind: "camera.look", Subject: "studio", Attempt: attempt, Says: wording.Say("Look at the camera of %s, live", "studio"), OnlyPhone: true,
 		})
 		if err == nil {
 			return "", true
@@ -182,6 +182,44 @@ func TestWhatOnlyAPhoneAllowsNeedsItAlsoWhereComputersMay(t *testing.T) {
 	sent := len(b.Push.Sent())
 	if path, isAllowed := look(desk, "third"); isAllowed || path != "" || len(b.Push.Sent()) != sent {
 		t.Fatalf("without a phone the computer got %v at %q", isAllowed, path)
+	}
+}
+
+func TestANoHoldsForEveryAttempt(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	look := func(camera, attempt string) (kind, path string) {
+		t.Helper()
+		err := b.service.Need(identity.WithCaller(t.Context(), desk), core.Consent{
+			Kind: "camera.look", Subject: camera, Attempt: attempt, Says: wording.Say("Look at the camera of %s, live", camera), OnlyPhone: true,
+		})
+		var known *huma.ErrorModel
+		if !errors.As(err, &known) {
+			t.Fatalf("the computer got %v", err)
+		}
+		return known.Type, strings.TrimPrefix(known.Instance, "/api/v1")
+	}
+	_, denied := look("studio", "first")
+	_, waiting := look("studio", "second")
+	if denied == waiting {
+		t.Fatal("two attempts share a request")
+	}
+	b.decide(phone, denied, "deny", http.StatusOK)
+	sent := len(b.Push.Sent())
+	for _, attempt := range []string{"first", "second", "third"} {
+		if kind, _ := look("studio", attempt); kind != core.ProblemType("consents:denied") {
+			t.Errorf("after a no the %s attempt got %q", attempt, kind)
+		}
+	}
+	if len(b.Push.Sent()) != sent {
+		t.Error("the phone is asked again after a no")
+	}
+	if kind, _ := look("workshop", "third"); kind != core.ProblemType(core.NeedsPhone) {
+		t.Errorf("another camera got %q", kind)
+	}
+	b.now = b.now.Add(waitsFor)
+	if kind, _ := look("studio", "third"); kind != core.ProblemType(core.NeedsPhone) {
+		t.Errorf("after 10 minutes the computer got %q", kind)
 	}
 }
 

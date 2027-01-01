@@ -30,9 +30,9 @@ func (q *Queries) CountUnansweredConsents(ctx context.Context, arg CountUnanswer
 }
 
 const createConsent = `-- name: CreateConsent :one
-INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, only_phone, created_at, pushed_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10)
-RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone
+INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, only_phone, attempt, created_at, pushed_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11)
+RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone, attempt
 `
 
 type CreateConsentParams struct {
@@ -44,6 +44,7 @@ type CreateConsentParams struct {
 	Detail       string
 	LastsSeconds int64
 	OnlyPhone    bool
+	Attempt      string
 	CreatedAt    time.Time
 	ExpiresAt    time.Time
 }
@@ -58,6 +59,7 @@ func (q *Queries) CreateConsent(ctx context.Context, arg CreateConsentParams) (C
 		arg.Detail,
 		arg.LastsSeconds,
 		arg.OnlyPhone,
+		arg.Attempt,
 		arg.CreatedAt,
 		arg.ExpiresAt,
 	)
@@ -79,6 +81,7 @@ func (q *Queries) CreateConsent(ctx context.Context, arg CreateConsentParams) (C
 		&i.LastsSeconds,
 		&i.DecidedByID,
 		&i.OnlyPhone,
+		&i.Attempt,
 	)
 	return i, err
 }
@@ -86,7 +89,7 @@ func (q *Queries) CreateConsent(ctx context.Context, arg CreateConsentParams) (C
 const decideConsent = `-- name: DecideConsent :one
 UPDATE consents SET allowed = $1::boolean, decided_by = $2, decided_by_id = $3, expires_at = $4
 WHERE id = $5 AND login = $6 AND allowed IS NULL AND expires_at > $7::timestamptz
-RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone
+RETURNING id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone, attempt
 `
 
 type DecideConsentParams struct {
@@ -127,6 +130,7 @@ func (q *Queries) DecideConsent(ctx context.Context, arg DecideConsentParams) (C
 		&i.LastsSeconds,
 		&i.DecidedByID,
 		&i.OnlyPhone,
+		&i.Attempt,
 	)
 	return i, err
 }
@@ -151,10 +155,10 @@ func (q *Queries) EndConsent(ctx context.Context, arg EndConsentParams) (int64, 
 }
 
 const findOpenConsent = `-- name: FindOpenConsent :one
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone FROM consents
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone, attempt FROM consents
 WHERE device_id = $1 AND login = $2 AND digest = $3 AND expires_at > $4::timestamptz
-    AND allowed IS NOT TRUE
-ORDER BY created_at DESC LIMIT 1
+    AND (allowed IS FALSE OR allowed IS NULL AND attempt = $5)
+ORDER BY allowed IS FALSE DESC, created_at DESC LIMIT 1
 `
 
 type FindOpenConsentParams struct {
@@ -162,6 +166,7 @@ type FindOpenConsentParams struct {
 	Login    string
 	Digest   []byte
 	Now      time.Time
+	Attempt  string
 }
 
 func (q *Queries) FindOpenConsent(ctx context.Context, arg FindOpenConsentParams) (Consent, error) {
@@ -170,6 +175,7 @@ func (q *Queries) FindOpenConsent(ctx context.Context, arg FindOpenConsentParams
 		arg.Login,
 		arg.Digest,
 		arg.Now,
+		arg.Attempt,
 	)
 	var i Consent
 	err := row.Scan(
@@ -189,6 +195,7 @@ func (q *Queries) FindOpenConsent(ctx context.Context, arg FindOpenConsentParams
 		&i.LastsSeconds,
 		&i.DecidedByID,
 		&i.OnlyPhone,
+		&i.Attempt,
 	)
 	return i, err
 }
@@ -203,7 +210,7 @@ func (q *Queries) ForgetConsents(ctx context.Context, before time.Time) error {
 }
 
 const getConsent = `-- name: GetConsent :one
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone FROM consents WHERE id = $1 AND login = $2
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone, attempt FROM consents WHERE id = $1 AND login = $2
 `
 
 type GetConsentParams struct {
@@ -231,6 +238,7 @@ func (q *Queries) GetConsent(ctx context.Context, arg GetConsentParams) (Consent
 		&i.LastsSeconds,
 		&i.DecidedByID,
 		&i.OnlyPhone,
+		&i.Attempt,
 	)
 	return i, err
 }
@@ -267,7 +275,7 @@ func (q *Queries) IsConsentCounting(ctx context.Context, arg IsConsentCountingPa
 }
 
 const listOpenConsents = `-- name: ListOpenConsents :many
-SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone FROM consents
+SELECT id, login, device_id, device_name, digest, says, detail, created_at, pushed_at, expires_at, allowed, decided_by, used_at, lasts_seconds, decided_by_id, only_phone, attempt FROM consents
 WHERE login = $1 AND (allowed IS NULL OR allowed AND lasts_seconds > 0) AND expires_at > $2::timestamptz
     AND NOT EXISTS (
         SELECT FROM devices
@@ -307,6 +315,7 @@ func (q *Queries) ListOpenConsents(ctx context.Context, arg ListOpenConsentsPara
 			&i.LastsSeconds,
 			&i.DecidedByID,
 			&i.OnlyPhone,
+			&i.Attempt,
 		); err != nil {
 			return nil, err
 		}
@@ -349,7 +358,7 @@ const useConsent = `-- name: UseConsent :execrows
 UPDATE consents SET used_at = $1::timestamptz
 WHERE id = (
     SELECT id FROM consents AS given
-    WHERE given.device_id = $2 AND given.login = $3 AND given.digest = $4
+    WHERE given.device_id = $2 AND given.login = $3 AND given.digest = $4 AND given.attempt = $5
         AND given.lasts_seconds = 0 AND given.allowed AND given.used_at IS NULL AND given.expires_at > $1
         AND NOT EXISTS (
             SELECT FROM devices
@@ -365,6 +374,7 @@ type UseConsentParams struct {
 	DeviceID string
 	Login    string
 	Digest   []byte
+	Attempt  string
 }
 
 func (q *Queries) UseConsent(ctx context.Context, arg UseConsentParams) (int64, error) {
@@ -373,6 +383,7 @@ func (q *Queries) UseConsent(ctx context.Context, arg UseConsentParams) (int64, 
 		arg.DeviceID,
 		arg.Login,
 		arg.Digest,
+		arg.Attempt,
 	)
 	if err != nil {
 		return 0, err

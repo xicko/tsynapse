@@ -30,6 +30,7 @@ import (
 const (
 	studio   = "studio"
 	builtIn  = "built-in"
+	attempt  = "0E3C4A0B-7C1B-4B6E-9F0A-52C0D5A1E7F1"
 	me       = "me@example.com"
 	stranger = "you@example.com"
 )
@@ -226,7 +227,7 @@ func (r *rig) asks(caller identity.Caller, method, path string, body any, want i
 }
 
 func wish(deviceID, cameraID string) map[string]any {
-	return map[string]any{"attemptId": "0E3C4A0B-7C1B-4B6E-9F0A-52C0D5A1E7F1", "deviceId": deviceID, "cameraId": cameraID, "quality": map[string]int{"longestSide": 640, "framesPerSecond": 10, "bytesPerSecond": 300_000}}
+	return map[string]any{"attemptId": attempt, "deviceId": deviceID, "cameraId": cameraID, "quality": map[string]int{"longestSide": 640, "framesPerSecond": 10, "bytesPerSecond": 300_000}}
 }
 
 func (r *rig) looks() (CameraView, *camera) {

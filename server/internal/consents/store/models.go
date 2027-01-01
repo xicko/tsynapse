@@ -27,4 +27,5 @@ type Consent struct {
 	LastsSeconds int64
 	DecidedByID  string
 	OnlyPhone    bool
+	Attempt      string
 }

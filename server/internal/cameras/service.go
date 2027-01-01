@@ -158,7 +158,7 @@ func (s *Service) start(ctx context.Context, deviceID, cameraID, attemptID strin
 		return nil, errUnknownCamera
 	}
 	err = s.dependencies.Consents.Need(ctx, core.Consent{
-		Kind: lookConsent, Subject: []any{deviceID, cameraID, attemptID}, OnlyPhone: true,
+		Kind: lookConsent, Subject: []any{deviceID, cameraID}, Attempt: attemptID, OnlyPhone: true,
 		Says:   wording.Say("Look at the camera of %s, live", core.NameOf(ctx, s.dependencies.Devices, deviceID)),
 		Detail: known.Items[place].Name,
 	})

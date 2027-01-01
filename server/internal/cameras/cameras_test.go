@@ -79,7 +79,7 @@ func TestAComputerNeedsThePhoneForEachLook(t *testing.T) {
 	r.asks(laptop, http.MethodPost, "/camera-views", wish(studio, builtIn), http.StatusForbidden)
 	r.wantAudit("camera.look studio refused")
 	asked := r.fixture.Consents.Asked()
-	if len(r.opened) != 0 || len(asked) != 1 || asked[0].Detail != "Built-in" || asked[0].LastsFor != 0 || !asked[0].OnlyPhone {
+	if len(r.opened) != 0 || len(asked) != 1 || asked[0].Detail != "Built-in" || asked[0].LastsFor != 0 || !asked[0].OnlyPhone || !strings.EqualFold(asked[0].Attempt, attempt) {
 		t.Errorf("the phone is asked %+v", asked)
 	}
 }

@@ -23,6 +23,7 @@ type Consent struct {
 	LastsFor time.Duration
 
 	OnlyPhone bool
+	Attempt   string
 }
 
 type Consents interface {
