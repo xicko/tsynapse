@@ -1,11 +1,16 @@
 import { getVersion, setWorkerUrl, type Map } from 'maplibre-gl';
+import workerText from 'maplibre-gl/dist/maplibre-gl-csp-worker';
 
 import { routeSource } from './way-layers';
 
 const patience = 20_000;
-const hasOwnFile = process.env.NODE_ENV === 'production' && window.location.protocol !== 'file:';
+const isBuilt = process.env.NODE_ENV === 'production';
 
-if (hasOwnFile) setWorkerUrl(`/_expo/static/map-worker-${getVersion()}.js`);
+if (workerText !== undefined) {
+  setWorkerUrl(URL.createObjectURL(new Blob([workerText], { type: 'text/javascript' })));
+} else if (isBuilt) {
+  setWorkerUrl(`/_expo/static/map-worker-${getVersion()}.js`);
+}
 
 type Told = { readonly onStart: () => void; readonly onFail: () => void };
 

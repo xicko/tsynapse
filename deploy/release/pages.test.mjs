@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32 } from 'node:zlib';
 
-import { checkPages, planPages } from './pages.mjs';
+import { workerText } from '../../apps/mobile/scripts/phone-map.mjs';
+import { checkMap, checkPages, planPages } from './pages.mjs';
 
 function archiveWith(name, content) {
   const about = Buffer.alloc(26);
@@ -30,11 +31,11 @@ function archiveWith(name, content) {
   return Buffer.concat([...file, listed, Buffer.from('PK\x05\x06'), end]);
 }
 
-async function appFor(t) {
+async function appFor(t, name = 'assets/index.android.bundle', content = 'the bytecode') {
   const folder = await mkdtemp(join(tmpdir(), 'tsynapse-pages-test-'));
   t.after(() => rm(folder, { recursive: true, force: true }));
   const apk = join(folder, 'app.apk');
-  await writeFile(apk, archiveWith('assets/index.android.bundle', 'the bytecode'));
+  await writeFile(apk, archiveWith(name, Buffer.from(content)));
   return apk;
 }
 
@@ -68,4 +69,11 @@ test('a computer that cannot build Hermes makes the release, and the summary say
     engine: 'hermes',
     summary: [],
   });
+});
+
+test('an app whose map has no worker stops the release', async (t) => {
+  const page = (worker) => `const a='maplibregl-canvas',b=${JSON.stringify(worker)};`;
+  const withMap = (worker) => appFor(t, 'assets/www.bundle/map.js', page(worker));
+  await checkMap(await withMap(workerText));
+  await assert.rejects(checkMap(await withMap('')), /map would not start on a phone/);
 });

@@ -1,12 +1,14 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { findEngine } from '../../apps/mobile/scripts/hermes/engine.mjs';
 import { loadPages } from '../../apps/mobile/scripts/hermes/pages.mjs';
+import { checkMapOnPhones } from '../../apps/mobile/scripts/phone-map.mjs';
 import { run } from './run.mjs';
 
 const packed = join('assets', 'index.android.bundle');
+const webPages = join('assets', 'www.bundle');
 const maps = join('app', 'build', 'generated', 'sourcemaps', 'react', 'release');
 
 export async function planPages(sdk, find = findEngine) {
@@ -16,6 +18,18 @@ export async function planPages(sdk, find = findEngine) {
     const [reason] = error.message.split('\n');
     const summary = `Android app: nothing loads its pages before the release, Hermes is not here: ${reason}`;
     return { summary: [summary] };
+  }
+}
+
+export async function checkMap(apk) {
+  const folder = await mkdtemp(join(tmpdir(), 'tsynapse-apk-'));
+  try {
+    run('unzip', ['-q', apk, `${webPages}/*.js`, '-d', folder]);
+    const inside = join(folder, webPages);
+    const names = await readdir(inside);
+    checkMapOnPhones(await Promise.all(names.map((name) => readFile(join(inside, name), 'utf8'))));
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 }
 

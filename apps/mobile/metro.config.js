@@ -6,7 +6,7 @@ const { lastingIds } = require('./bundler/module-ids');
 const config = getDefaultConfig(__dirname);
 config.resolver.assetExts.push('wasm');
 config.resolver.sourceExts.push('po');
-config.transformer.babelTransformerPath = require.resolve('@lingui/metro-transformer/expo');
+config.transformer.babelTransformerPath = require.resolve('./bundler/map-worker-text');
 config.serializer.mergeChunks = mergeSmallChunks;
 
 const { createModuleIdFactory } = config.serializer;

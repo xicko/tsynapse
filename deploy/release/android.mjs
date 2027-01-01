@@ -11,7 +11,7 @@ import { ask } from '../../scripts/licenses/ask.mjs';
 import { partsInside, worksInArchives, worksInParts } from '../../scripts/licenses/inside.mjs';
 import { librariesIn, worksInAndroid } from '../../scripts/licenses/maven.mjs';
 import { worksInReactNative } from '../../scripts/licenses/react-native.mjs';
-import { checkPages } from './pages.mjs';
+import { checkMap, checkPages } from './pages.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable, writeSecret } from './signing.mjs';
 import { minutesSince2026 } from './versions.mjs';
@@ -153,6 +153,7 @@ export async function buildAndroid({ sdk, java, key, engine, version, builtAt, f
   run(gradle, ['-p', generated, ':app:assembleRelease', only, '--no-daemon'], { environment });
   const built = join(generated, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   await checkApk(built, { sdk, versionCode, version, certificate: key.certificate });
+  await checkMap(built);
   await checkPages(built, { engine, generated });
   await copyFile(built, join(folder, fileName));
   await rm(generated, { recursive: true, force: true });
