@@ -21,11 +21,13 @@ const (
 	challengeLength = 32
 	longestProof    = 1 << 10
 	provingLasts    = 5 * time.Second
+	unprovenWord    = "prove that you are the app"
 )
 
 var (
 	errNoChallenge = errors.New("the first message is no challenge of 32 bytes in hex")
 	errWrongProof  = errors.New("the proof is wrong")
+	errTooLate     = errors.New("the proof did not come in time")
 )
 
 type proving struct {
@@ -34,8 +36,15 @@ type proving struct {
 }
 
 func (a *App) meet(ctx context.Context, socket *websocket.Conn, address string) error {
-	ctx, cancel := context.WithTimeout(ctx, provingLasts)
-	defer cancel()
+	late := time.AfterFunc(a.proving, func() { _ = socket.Close(statusUnproven, unprovenWord) })
+	err := a.exchange(ctx, socket, address)
+	if !late.Stop() {
+		return errTooLate
+	}
+	return err
+}
+
+func (a *App) exchange(ctx context.Context, socket *websocket.Conn, address string) error {
 	socket.SetReadLimit(longestProof)
 	first, err := readProving(ctx, socket)
 	if err != nil {

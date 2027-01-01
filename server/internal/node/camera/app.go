@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"golang.org/x/time/rate"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -21,6 +22,7 @@ const (
 	longestSent   = 16 << 20
 	sendTimeout   = 5 * time.Second
 	openingLasts  = 10 * time.Second
+	refusedEvery  = time.Minute
 	noPictureWord = "the app sent something else than a picture"
 )
 
@@ -30,8 +32,10 @@ var (
 )
 
 type App struct {
-	logger *slog.Logger
-	key    string
+	logger  *slog.Logger
+	key     string
+	proving time.Duration
+	refused rate.Sometimes
 
 	mutex sync.Mutex
 	line  *appLine
@@ -85,7 +89,7 @@ type openedInApp struct {
 }
 
 func NewApp(logger *slog.Logger) *App {
-	return &App{logger: logger, key: rand.Text()}
+	return &App{logger: logger, key: rand.Text(), proving: provingLasts, refused: rate.Sometimes{Interval: refusedEvery}}
 }
 
 func (a *App) Key() string { return a.key }
@@ -98,8 +102,10 @@ func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	}
 	defer func() { _ = socket.CloseNow() }()
 	if err := a.meet(request.Context(), socket, request.Host); err != nil {
-		a.logger.Warn("a program on this computer did not prove that it is the app", "error", err)
-		_ = socket.Close(statusUnproven, "prove that you are the app")
+		a.refused.Do(func() { a.logger.Warn("a program on this computer did not prove that it is the app", "error", err) })
+		if !errors.Is(err, websocket.ErrMessageTooBig) {
+			_ = socket.Close(statusUnproven, unprovenWord)
+		}
 		return
 	}
 	socket.SetReadLimit(longestSent)

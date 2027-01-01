@@ -123,7 +123,7 @@ func TestAMessageThatGoesAwayEndsTheView(t *testing.T) {
 			d.isSilent.Store(true)
 			until.Received(t, d.changed)()
 		}, nodelink.CameraNobodyThere},
-		"the session cannot be followed": {func(d *desktopStandIn) { close(d.lost) }, nodelink.CameraNobodyThere},
+		"the session cannot be followed": {func(d *desktopStandIn) { d.lost <- struct{}{} }, nodelink.CameraNobodyThere},
 		"the desktop refuses it":         {func(d *desktopStandIn) { d.signals(t, "NotificationClosed", uint32(1), uint32(4)) }, nodelink.CameraNobodyThere},
 		"the desktop ended": {func(d *desktopStandIn) {
 			if err := d.bus.HangUp(); err != nil {
@@ -137,6 +137,34 @@ func TestAMessageThatGoesAwayEndsTheView(t *testing.T) {
 			one.happens(desktop)
 			if why := until.Received(t, desktop.gone); why != one.want {
 				t.Fatalf("the view ends with %q, want %q", why, one.want)
+			}
+		})
+	}
+}
+
+func TestTheNextViewIsFollowedAfterTheBusEnded(t *testing.T) {
+	for name, ends := range map[string]func(desktop *desktopStandIn) error{
+		"of the system": func(d *desktopStandIn) error {
+			d.lost <- struct{}{}
+			return nil
+		},
+		"of the session": func(d *desktopStandIn) error { return d.bus.HangUp() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			desktop := newDesktop(t)
+			desktop.shows(t, looker{Login: "ann@example.com", Device: "phone"})
+			until.Received(t, desktop.changed)
+			if err := ends(desktop); err != nil {
+				t.Fatal(err)
+			}
+			if why := until.Received(t, desktop.gone); why != nodelink.CameraNobodyThere {
+				t.Fatalf("the view ends with %q", why)
+			}
+			desktop.shows(t, looker{Login: "ann@example.com", Device: "phone"})
+			desktop.isAway.Store(true)
+			until.Received(t, desktop.changed)()
+			if why := until.Received(t, desktop.gone); why != nodelink.CameraNobodyThere {
+				t.Fatalf("the next view ends with %q", why)
 			}
 		})
 	}

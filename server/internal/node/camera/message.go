@@ -145,7 +145,7 @@ func (m *screenMessage) listen(life context.Context, signals <-chan *dbus.Signal
 			return
 		case signal, isOpen := <-signals:
 			if !isOpen {
-				m.vanish(life, nodelink.CameraNobodyThere)
+				m.lose(life)
 				return
 			}
 			m.hear(life, signal)
@@ -215,7 +215,7 @@ func (m *screenMessage) watchSession(life context.Context) {
 	})
 	if life.Err() == nil {
 		m.logger.Warn("nobody can tell any more who sits at this computer", "error", err)
-		m.vanish(life, nodelink.CameraNobodyThere)
+		m.lose(life)
 	}
 }
 
@@ -236,9 +236,27 @@ func (m *screenMessage) vanish(life context.Context, why nodelink.CameraEnd) {
 	}
 }
 
+func (m *screenMessage) lose(life context.Context) {
+	m.mutex.Lock()
+	if life.Err() != nil {
+		m.mutex.Unlock()
+		return
+	}
+	gone := m.gone
+	m.disconnect()
+	m.mutex.Unlock()
+	if gone != nil {
+		gone(nodelink.CameraNobodyThere)
+	}
+}
+
 func (m *screenMessage) Remove() {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
+	m.disconnect()
+}
+
+func (m *screenMessage) disconnect() {
 	if m.bus == nil {
 		return
 	}

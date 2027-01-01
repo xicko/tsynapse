@@ -10,11 +10,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/node/camera/cameratest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -201,5 +203,47 @@ func TestAProgramThatDoesNotProveItselfGivesNoCameras(t *testing.T) {
 				t.Fatal("the node takes the cameras of this program")
 			}
 		})
+	}
+}
+
+func TestASilentProgramIsRefusedInTimeAndALoudOneAtOnce(t *testing.T) {
+	refused := func(proving time.Duration, says string) error {
+		t.Helper()
+		app := NewApp(slog.New(slog.DiscardHandler))
+		app.proving = proving
+		server := httptest.NewServer(app)
+		t.Cleanup(server.Close)
+		program := &standInApp{t: t, socket: dialed(t, server.URL)}
+		if says != "" {
+			program.says(says)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), until.Patience())
+		defer cancel()
+		_, _, err := program.socket.Read(ctx)
+		if err == nil || ctx.Err() != nil || app.current() != nil {
+			t.Fatalf("the node does not refuse the program: %v", err)
+		}
+		return err
+	}
+	if err := refused(50*time.Millisecond, ""); websocket.CloseStatus(err) != statusUnproven {
+		t.Errorf("a silent program hears %v, want the end %d", err, statusUnproven)
+	}
+	_ = refused(time.Hour, `{"challenge":"`+strings.Repeat("0f", longestProof)+`"}`)
+}
+
+func TestFailedProofsDoNotFillTheLog(t *testing.T) {
+	var log printedtest.Buffer
+	app := NewApp(slog.New(slog.NewTextHandler(&log, nil)))
+	server := httptest.NewServer(app)
+	t.Cleanup(server.Close)
+	for range 3 {
+		program := &standInApp{t: t, socket: dialed(t, server.URL)}
+		program.says(`{}`)
+		if _, _, err := program.socket.Read(t.Context()); websocket.CloseStatus(err) != statusUnproven {
+			t.Fatalf("the program hears %v, want the end %d", err, statusUnproven)
+		}
+	}
+	if lines := log.Count("did not prove"); lines != 1 {
+		t.Fatalf("the log has %d lines, want 1", lines)
 	}
 }
