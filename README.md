@@ -55,6 +55,7 @@ self-hosted, made for one person.
 - **have the same folder everywhere.** pick a folder on two computers and they keep each other up to date, straight between them. a deleted or replaced file stays around for 30 days, so a mistake isn't final.
 - **use the phone in the drawer.** see and control an android phone from any screen, or let an agent test your app on it.
 - **put an android phone somewhere else.** pick a place or a route on a map and a speed, and every app on the phone sees that location. no root. agents can do it too, when they test your app.
+- **look back into the room.** see the camera of your computer live on your phone, and nothing is recorded. it's off until you turn it on there and your phone says yes, and the computer always shows who's looking.
 - **let things happen by themselves.** wake the pc when you get home, run a prompt at night, get told when a server goes quiet.
 
 also in there: reminders, health checks, nightly backups and signed updates.
@@ -169,6 +170,7 @@ it connects all your devices, so whoever gets into one may reach the others. ter
 | :--- | :--- | :--- |
 | **your tailscale login** | whoever has it, or holds your unlocked phone, can do nearly everything you can | turn on 2fa and the app lock. if you lose a phone, take its access away from another device and remove it from tailscale |
 | **terminals** | a shell can do everything your user can | enable them only where you need them |
+| **the camera** | whoever holds your unlocked phone can look through it once it's on | turn it on only where you need it, or cover the lens |
 | **AI agents** | a web page or a package can trick them into running bad commands | keep the `ask` policy, and use folders you can restore |
 | **your data** | the hub can read your notifications, login codes, chat and files. so can whoever controls that computer | host it yourself on a computer you trust, and block apps you don't want stored |
 | **backups** | they aren't encrypted | encrypt the disk they're on |
