@@ -90,6 +90,7 @@ export function NumberField({
   const leave = () => {
     setIsLeft(typed !== undefined);
     if (value !== undefined) setTyped(undefined);
+    onDone?.();
   };
 
   const spin =
@@ -120,10 +121,6 @@ export function NumberField({
         onChangeText={type}
         onBlur={leave}
         autoFocus={autoFocus}
-        onSubmitEditing={() => {
-          leave();
-          onDone?.();
-        }}
         onKeyPress={keysOfNumber({ limits, moveBy, goTo })}
         after={
           <>
