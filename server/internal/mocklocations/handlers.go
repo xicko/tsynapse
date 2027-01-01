@@ -118,7 +118,7 @@ func (s *Service) report(ctx context.Context, input *ReportInput) (*core.Output[
 			row.State = stateRunning
 			return nil
 		}
-		if told.Problem == problemNotAllowed && row.State == stateAsked {
+		if told.Problem == problemNotAllowed && row.State == stateAsked && !told.HasBegun {
 			before := s.allowed[row.DeviceID]
 			if before.startedWith != row.FirstRevision {
 				s.allowed[row.DeviceID], asksForHelp = allowance{startedWith: row.FirstRevision}, true
@@ -147,7 +147,7 @@ func (s *Service) shown(row store.MockLocation, err error) (*core.Output[MockLoc
 	}
 	now := s.now()
 	shown := MockLocation{
-		DeviceID: row.DeviceID, Revision: row.Revision, State: stateStopped, Points: []core.GeoPoint{}, MetersPerSecond: usualSpeed, Repeat: repeatOnce,
+		DeviceID: row.DeviceID, Revision: row.Revision, FirstRevision: row.FirstRevision, State: stateStopped, Points: []core.GeoPoint{}, MetersPerSecond: usualSpeed, Repeat: repeatOnce,
 		Since: now, EndsAt: now, Now: now, PhoneRevision: row.PhoneRevision, StartedBy: starterOf(row),
 	}
 	if row.Revision == 0 {

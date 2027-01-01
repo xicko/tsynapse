@@ -15,6 +15,7 @@ const tag = "mock-locations"
 type MockLocation struct {
 	DeviceID        string          `json:"deviceId"`
 	Revision        int64           `json:"revision" minimum:"0" doc:"Grows with each change of what the phone has to do. 0 when this phone never had a mock location"`
+	FirstRevision   int64           `json:"firstRevision,omitempty" doc:"The revision with which this start began. A change keeps it, and a new start in its place does not. Missing when this phone never had a mock location"`
 	State           string          `json:"state" enum:"stopped,asked,running,failed" doc:"asked: the phone has not answered yet. A mock location that is over is stopped"`
 	Problem         string          `json:"problem,omitempty" enum:"not-allowed,location-off,no-answer,other" doc:"Why it failed. not-allowed: tsynapse is not the mock location app of the phone. no-answer: the phone did not answer within a minute, and a phone that hears of it later does not begin"`
 	Points          []core.GeoPoint `json:"points" nullable:"false" doc:"The route. One point means that the phone stays there. Empty when stopped, because the hub forgets it"`
@@ -77,6 +78,7 @@ type ReportInput struct {
 		Revision int64  `json:"revision" minimum:"1" doc:"The revision that the phone has read"`
 		State    string `json:"state" enum:"running,stopped,failed"`
 		Problem  string `json:"problem,omitempty" enum:"not-allowed,location-off,other" doc:"With failed"`
+		HasBegun bool   `json:"hasBegun,omitempty" doc:"The phone has already set a location since firstRevision, also when its report about that got lost"`
 	}
 }
 

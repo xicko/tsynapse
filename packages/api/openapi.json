@@ -12131,6 +12131,11 @@
             "format": "date-time",
             "type": "string"
           },
+          "firstRevision": {
+            "description": "The revision with which this start began. A change keeps it, and a new start in its place does not. Missing when this phone never had a mock location",
+            "format": "int64",
+            "type": "integer"
+          },
           "isPaused": {
             "type": "boolean"
           },
@@ -15155,6 +15160,10 @@
       "ReportInputBody": {
         "additionalProperties": false,
         "properties": {
+          "hasBegun": {
+            "description": "The phone has already set a location since firstRevision, also when its report about that got lost",
+            "type": "boolean"
+          },
           "problem": {
             "description": "With failed",
             "enum": [

@@ -290,6 +290,25 @@ func TestARightThatIsTakenAwayWhileItRunsStaysAway(t *testing.T) {
 	b.wantsRecorded(startAction + " succeeded")
 }
 
+func TestARightThatIsTakenAwayAfterALostReportStaysAway(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	started := b.start()
+	paused := b.wants(b.phone.Patch(path, map[string]any{"isPaused": true}))
+	if started.FirstRevision != started.Revision || paused.FirstRevision != started.Revision || paused.Revision == started.Revision {
+		t.Fatalf("it began with %+v and is %+v", started, paused)
+	}
+	told := map[string]any{"revision": paused.Revision, "state": stateFailed, "problem": problemNotAllowed, "hasBegun": true}
+	wantState(t, b.wants(b.phone.Post(path+"/report", told)), stateFailed, problemNotAllowed)
+	b.service.allowing.Wait()
+	if b.allowed != 0 {
+		t.Fatal("the hub allowed again what the owner took away")
+	}
+	if again := b.start(); again.FirstRevision != again.Revision || again.FirstRevision == started.FirstRevision {
+		t.Fatalf("a new start is %+v", again)
+	}
+}
+
 func TestAPhoneThatStillSaysNoHasFailed(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

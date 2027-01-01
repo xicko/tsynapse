@@ -10579,6 +10579,11 @@ export interface components {
        * @description It ends by itself then, also when the phone does not reach the hub
        */
       readonly endsAt: string;
+      /**
+       * Format: int64
+       * @description The revision with which this start began. A change keeps it, and a new start in its place does not. Missing when this phone never had a mock location
+       */
+      readonly firstRevision?: number;
       readonly isPaused: boolean;
       /** Format: double */
       readonly metersPerSecond: number;
@@ -11679,6 +11684,8 @@ export interface components {
       readonly problem?: string;
     };
     readonly ReportInputBody: {
+      /** @description The phone has already set a location since firstRevision, also when its report about that got lost */
+      readonly hasBegun?: boolean;
       /**
        * @description With failed
        * @enum {string}
