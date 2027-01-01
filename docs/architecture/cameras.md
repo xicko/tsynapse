@@ -34,7 +34,22 @@ Before a view begins, `POST /camera-views` answers 409 with the word in its `typ
 
 ## Between the desktop app and the node
 
-The node writes the address `cameras` and a `token` to `node.bell` in its folder, which only its account can read. The app connects there with a WebSocket and the header `Authorization: Bearer <token>`, and without `Origin`. The newest connection counts. Text messages are JSON:
+The node writes two values to `node.bell` in its folder, which only its account can read: `cameras`, the address such as `ws://127.0.0.1:49213/cameras`, and `camerasKey`, a secret that is new after each start of the node. The app reads the file again before each attempt, and connects there with a WebSocket without `Origin` and without `Authorization`.
+
+**Both prove that they know the key, and nobody sends it.** Otherwise another account could wait on the port of a node that has ended, and receive the pictures. The first three messages are:
+
+| From | Message | Meaning |
+| --- | --- | --- |
+| app | `{"challenge":"…"}` | 32 random bytes in hex, new for each connection |
+| node | `{"challenge":"…","proof":"…"}` | its own 32 random bytes, and its proof |
+| app | `{"proof":"…"}` | its proof, sent only after the one of the node is right |
+
+A proof is HMAC-SHA256 in lower-case hex. Its key is the text of `camerasKey` as UTF-8. Its message has four lines, joined with `\n` and without one at the end: the word `node` or `app` for who proves it, the host and port that the app connected to, such as `127.0.0.1:49213`, the challenge of the app, and the challenge of the node. Both sides compare in constant time. The port is in it, so nobody can pass the messages on to the node at another port.
+
+- **The app closes the connection when the proof of the node is wrong or missing,** and sends nothing else before it, no list and no name of a camera.
+- **The node closes with 4003** when the proof of the app is wrong, or when the three messages take longer than 5 seconds.
+
+After that the newest connection counts. Text messages are JSON:
 
 | From | Message | Meaning |
 | --- | --- | --- |
@@ -46,7 +61,14 @@ The node writes the address `cameras` and a `token` to `node.bell` in its folder
 | app | `{"opened":number}` or `{"ended":{"number","why"}}` | it is open, or it ended with `in-use`, `unplugged`, `not-allowed` or `other` |
 | node | `{"close":number}` | close this camera |
 
-A picture is a binary message: the format in 4 letters (`MJPG`, `YUYV` or `NV12`), then the number of the opening, the width and the height, each as 4 bytes, big-endian, then the bytes of the picture without gaps between its lines. `YUYV` and `NV12` have the usual range of video, 16 to 235. The node has 5 seconds of patience for `shown` and 10 for `opened`, and it asks for a camera only after `shown`.
+**The app opens a camera only while its own message is visible.** It does not rely on the node for this:
+
+- The message names every viewer of the last `show`, each with `login` and `device`: "LOGIN looks at the camera of this computer, from DEVICE". When `device` is empty, it names only the login. It has a button that ends all views.
+- An `open` without a visible message with at least one viewer is answered with `{"ended":{"number","why":"other"}}`, and the camera stays off.
+- When the message disappears, the app closes every camera by itself, and then sends `notShown`. After the button it closes them, and then sends `stop`.
+- When the connection ends, the app closes every camera and takes the message away.
+
+A picture is a binary message: the format in 4 letters (`MJPG`, `YUYV` or `NV12`), then the number of the opening, the width and the height, each as 4 bytes, big-endian, then the bytes of the picture without gaps between its lines. `YUYV` and `NV12` have the usual range of video, 16 to 235. The node has 5 seconds of patience for `shown` and 10 for `opened`, and it asks for a camera only after `shown`. A message has at most 16 MB.
 
 ## Trying it without a camera
 
