@@ -84,3 +84,48 @@ test('a browser with field-sizing does the work itself', async () => {
   expect(field().style.height).toBe('');
   await remove();
 });
+
+describe('the movement to a new height', () => {
+  const animate = jest.fn(() => ({ cancel: jest.fn() }));
+  const placed = { top: 0 };
+
+  beforeEach(() => {
+    animate.mockClear();
+    placed.top = 0;
+    Object.assign(HTMLTextAreaElement.prototype, { animate });
+    Object.defineProperty(HTMLTextAreaElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get(this: HTMLTextAreaElement) {
+        return linesOf(this) * lineHeight;
+      },
+    });
+    HTMLTextAreaElement.prototype.getBoundingClientRect = function (this: HTMLTextAreaElement) {
+      return new DOMRect(0, placed.top, 300, this.offsetHeight);
+    };
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'animate');
+    Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'offsetHeight');
+    Reflect.deleteProperty(HTMLTextAreaElement.prototype, 'getBoundingClientRect');
+  });
+
+  test('goes from the old height to the new one', async () => {
+    const remove = await drawInBrowser(<Field />, 390, 844);
+    await doing(() => write('a\nb'));
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(animate).toHaveBeenCalledWith(
+      [{ height: '20px' }, { height: '40px' }],
+      expect.anything(),
+    );
+    await remove();
+  });
+
+  test('is left out where the new line is past the edge, so the browser scrolls to it', async () => {
+    const remove = await drawInBrowser(<Field />, 390, 844);
+    placed.top = 810;
+    await doing(() => write('a\nb'));
+    expect(animate).not.toHaveBeenCalled();
+    await remove();
+  });
+});

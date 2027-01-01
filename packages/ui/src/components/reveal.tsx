@@ -50,6 +50,8 @@ type FoldProps = RevealProps & { readonly openAtFirst: boolean; readonly duratio
 
 const InsideMoves = createContext<() => void>(() => undefined);
 
+export const useTellInsideMoves = () => use(InsideMoves);
+
 function useOpening(open: boolean, openAtFirst: boolean, duration: number) {
   const wasOpen = useRef(openAtFirst);
   const isOpening = useRef(open && !openAtFirst);

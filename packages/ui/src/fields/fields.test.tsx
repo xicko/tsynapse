@@ -9,7 +9,21 @@ import { FieldWithEnd } from './field-with-end';
 import { SecretField } from './secret-field';
 import { TextBox } from './text-box';
 
-type KeyProps = { readonly key: string; readonly ctrlKey?: boolean; readonly metaKey?: boolean };
+const mockBeginLine = jest.fn();
+let mockIsFree = true;
+jest.mock('../components/new-line', () => ({
+  beginLine: () => mockBeginLine() as unknown,
+  ctrlJIsFree: () => mockIsFree,
+}));
+
+type KeyProps = {
+  readonly key: string;
+  readonly code?: string;
+  readonly ctrlKey?: boolean;
+  readonly metaKey?: boolean;
+  readonly shiftKey?: boolean;
+  readonly isComposing?: boolean;
+};
 
 const press = (label: string, nativeEvent: KeyProps) => {
   const preventDefault = jest.fn();
@@ -25,6 +39,46 @@ test('a text of several lines is sent with Enter and Ctrl, and Enter alone start
   expect(press('Message', { key: 'Enter', ctrlKey: true })).toHaveBeenCalled();
   press('Message', { key: 'Enter', metaKey: true });
   expect(onSubmit).toHaveBeenCalledTimes(2);
+});
+
+test('a word that is still being written is not sent', () => {
+  const onSubmit = jest.fn();
+  renderThemed(<TextBox label="Message" value="Milk" minH={44} onSubmit={onSubmit} />);
+  const prevented = press('Message', { key: 'Enter', ctrlKey: true, isComposing: true });
+  expect(prevented).not.toHaveBeenCalled();
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+describe('Ctrl+J', () => {
+  beforeEach(() => {
+    mockIsFree = true;
+    mockBeginLine.mockClear();
+    renderThemed(<TextBox label="Message" value="Milk" minH={44} />);
+  });
+
+  test.each([
+    ['in Latin letters', { key: 'j', code: 'KeyJ' }],
+    ['in Cyrillic letters', { key: 'о', code: 'KeyJ' }],
+    ['where J has another place', { key: 'j', code: 'KeyC' }],
+  ])('begins a line %s', (_name, pressed) => {
+    expect(press('Message', { ...pressed, ctrlKey: true })).toHaveBeenCalled();
+    expect(mockBeginLine).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ['another letter at its place', { key: 'h', code: 'KeyJ', ctrlKey: true }],
+    ['with Shift', { key: 'J', code: 'KeyJ', ctrlKey: true, shiftKey: true }],
+    ['without Ctrl', { key: 'j', code: 'KeyJ' }],
+  ])('is not %s', (_name, pressed) => {
+    expect(press('Message', pressed)).not.toHaveBeenCalled();
+    expect(mockBeginLine).not.toHaveBeenCalled();
+  });
+
+  test('stays with the browser where it opens the downloads', () => {
+    mockIsFree = false;
+    expect(press('Message', { key: 'j', code: 'KeyJ', ctrlKey: true })).not.toHaveBeenCalled();
+    expect(mockBeginLine).not.toHaveBeenCalled();
+  });
 });
 
 test('a list above the field gets its keys first, but none with a modifier', () => {

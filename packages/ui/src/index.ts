@@ -88,6 +88,7 @@ export { scale } from './theme/scale';
 export { shadow } from './theme/shadows';
 export { focusRing, focusRingOutside } from './theme/focus-ring';
 export { headerFontFamily } from './theme/font';
+export { beginLine, ctrlJIsFree } from './components/new-line';
 export { motion, settle } from './theme/motion';
 export { tamaguiConfig } from './theme/tamagui.config';
 export { terminalColors } from './theme/terminal-colors';

@@ -12753,6 +12753,10 @@ msgstr "Шинэ оролт"
 msgid "New job"
 msgstr "Шинэ ажил"
 
+#: apps/mobile/src/features/agents/sessions/new-line-item.ts
+msgid "New line"
+msgstr "Шинэ мөр"
+
 #: apps/mobile/src/features/notes/chat-list.tsx
 msgid "new message"
 msgstr "шинэ мессеж"

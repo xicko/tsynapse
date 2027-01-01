@@ -492,6 +492,10 @@ export default defineConfig([
     rules: { 'no-extend-native': ['error', { exceptions: ['Array'] }] },
   },
   {
+    files: ['**/new-line.web.ts'],
+    rules: { '@typescript-eslint/no-deprecated': 'off' },
+  },
+  {
     files: ['packages/ui/src/components/text.tsx'],
     rules: forbid(words, code, drawnByHand, foldedByHand, ...movement),
   },

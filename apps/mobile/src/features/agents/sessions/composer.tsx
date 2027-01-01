@@ -36,6 +36,7 @@ import { MessageBox } from './message-box';
 import { MessageControls } from './message-controls';
 import { extrasOf } from './message-request';
 import { useQuietSize } from './quiet-size';
+import { newLineItem } from './new-line-item';
 import { SendOrStop } from './send-or-stop';
 import { sessionDraft } from './session-draft';
 import { useSendMessage, type Outgoing } from './session-queries';
@@ -124,6 +125,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const notYet = isReady ? undefined : t`It can be sent when everything above is uploaded.`;
   const ways = [
     ...waysToSend({ canWait, blocked: notYet, hasKeys, onSend: send, onLater: sendLater }),
+    ...(hasKeys ? [newLineItem(offer.focusField)] : []),
     ...inMenu(action, hasKeys),
   ];
 

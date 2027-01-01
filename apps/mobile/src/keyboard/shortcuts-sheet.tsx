@@ -4,6 +4,7 @@ import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Keys } from '@tsynapse/ui/show/keys';
 import { XStack, YStack } from 'tamagui';
 
+import { newLineInText, newLineWhereEnterSends } from './new-line-keys';
 import { useOneKeyStore } from './one-key-store';
 import { hasPageKeys, pageLetters } from './page-keys';
 import { shortcutLabel } from './use-shortcut';
@@ -153,7 +154,7 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
           action: t`Send it after this turn`,
           ways: [onApple ? ['⌥', '↵'] : ['Alt', 'Enter']],
         },
-        { action: t`Begin a new line`, ways: [onApple ? ['⇧', '↵'] : ['Shift', 'Enter']] },
+        { action: t`Begin a new line`, ...newLineWhereEnterSends() },
         { action: t`Stop this turn`, ways: [['Esc']] },
         { action: t`Show only the answers, the steps or everything`, ways: held('o') },
       ],
@@ -161,6 +162,7 @@ function groupsHere(withOneKey: boolean): readonly ActionGroup[] {
     {
       title: t`In a text`,
       actions: [
+        { action: t`Begin a new line`, ...newLineInText() },
         { action: t`Send a message`, ways: held('↵') },
         {
           action: t`Take the message that is suggested`,
