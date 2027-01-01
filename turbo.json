@@ -20,7 +20,7 @@
         "!**/*.test.*",
         "!**/testing/**",
         "!scripts/**",
-        "scripts/{prepare-start,write-licenses}.mjs",
+        "scripts/{bring-map-worker,prepare-start,write-licenses}.mjs",
         "!**/*.md"
       ],
       "outputs": ["dist/**"]

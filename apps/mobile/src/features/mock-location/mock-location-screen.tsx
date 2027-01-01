@@ -23,6 +23,7 @@ import { PhoneNews } from './phone-news';
 import { PlaceSearch } from './place-search';
 import { RunningPanel } from './running-panel';
 import { toMetersPerSecond } from './speeds';
+import { isUnanswered } from './unconfirmed';
 
 const noPoints: readonly GeoPoint[] = [];
 
@@ -62,6 +63,8 @@ export function MockLocationScreen() {
   const [aim, setAim] = useState<MapAim>({ turn: 0, points: [] });
 
   const running = isOn(data, now) ? data : undefined;
+  const goesOn = data && isUnanswered(data, now) ? data : undefined;
+  const toStop = running?.state === 'failed' ? goesOn : (running ?? goesOn);
   const isDrawing = draft.points.length > 0 && !(running && draft.isSent);
   const shown = running && !isDrawing ? running : undefined;
   const points = isDrawing ? draft.points : noPoints;
@@ -141,7 +144,7 @@ export function MockLocationScreen() {
             <YStack gap="$3">
               <PhoneNews
                 location={data}
-                running={shown || running?.state === 'failed' ? undefined : running}
+                running={shown ? undefined : toStop}
                 now={now}
                 clockAhead={clockAhead}
               />

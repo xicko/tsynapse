@@ -17,14 +17,18 @@ export function StillRunning({ location, clockAhead }: StillRunningProps) {
   const now = useNow() + clockAhead;
   const stop = useStop(location.deviceId);
   const starter = useStarter(location);
-  const until = clockTime(Date.parse(location.endsAt) - clockAhead, now);
+  const isLost = location.state === 'failed';
+  const last = Date.parse(isLost ? location.mayLastUntil : location.endsAt);
+  const until = clockTime(last - clockAhead, now);
   const isAtEnd = followerOf(location)(now)?.isAtEnd === true;
   return (
     <XStack items="center" gap="$2">
       <Spoken role="status" flex={1} minW={0}>
         <Text numberOfLines={1}>{doesWhat(location, isAtEnd)}</Text>
         <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
-          {[t`Until ${until}`, starter].filter(Boolean).join(' · ')}
+          {[isLost ? t`May be on until ${until}` : t`Until ${until}`, starter]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       </Spoken>
       <QuietButton

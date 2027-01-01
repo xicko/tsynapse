@@ -82,3 +82,20 @@ test('a change that the phone has not confirmed is said', async () => {
   show({ ...aLocation, revision: 2, isPaused: true });
   expect(await screen.findByText('The phone has not confirmed yet.')).toBeOnTheScreen();
 });
+
+test('a phone that never answered a start can be stopped while somebody draws', async () => {
+  draw.add(place);
+  show({ ...aLocation, revision: 2, state: 'failed', problem: 'no-answer' });
+  hub.answer('delete', path, { ...stopped, revision: 3 });
+  expect(await screen.findByText('The phone did not answer')).toBeOnTheScreen();
+  expect(await button('Start')).toBeOnTheScreen();
+  fireEvent.press(await button('Stop'));
+  await waitFor(() => expect(hub.countOf('delete', path)).toBe(1));
+});
+
+test('a start that the phone refused needs no stop while somebody draws', async () => {
+  draw.add(place);
+  show({ ...aLocation, state: 'failed', problem: 'not-allowed' });
+  expect(await button('Start')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+});

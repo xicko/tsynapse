@@ -7,5 +7,11 @@ export function mayGoOn(
   { state, isConfirmed: isSure, mayLastUntil }: MockLocationNote,
   now: number,
 ): boolean {
-  return state === 'stopped' && !isSure && Date.parse(mayLastUntil) > now;
+  const isOver = state === 'stopped' || state === 'failed';
+  return isOver && !isSure && Date.parse(mayLastUntil) > now;
+}
+
+export function isUnanswered(location: MockLocation, now: number): boolean {
+  const { state, mayLastUntil } = location;
+  return state === 'failed' && !isConfirmed(location) && Date.parse(mayLastUntil) > now;
 }

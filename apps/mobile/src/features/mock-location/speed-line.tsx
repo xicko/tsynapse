@@ -19,6 +19,7 @@ type TypedSpeedProps = Pick<SpeedLineProps, 'kmh' | 'tellsWhileTyped' | 'onChang
 };
 
 function TypedSpeed({ kmh, tellsWhileTyped = false, onChange, onDone }: TypedSpeedProps) {
+  const [first] = useState(kmh);
   const [typed, setTyped] = useState<number | undefined>(kmh);
   return (
     <NumberField
@@ -34,7 +35,7 @@ function TypedSpeed({ kmh, tellsWhileTyped = false, onChange, onDone }: TypedSpe
         if (tellsWhileTyped && next !== undefined) onChange(next);
       }}
       onDone={() => {
-        if (typed !== undefined && typed !== kmh) onChange(typed);
+        if (typed !== undefined && typed !== first) onChange(typed);
         onDone();
       }}
     />
