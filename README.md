@@ -55,7 +55,7 @@ self-hosted, made for one person.
 - **have the same folder everywhere.** pick a folder on two computers and they keep each other up to date, straight between them. a deleted or replaced file stays around for 30 days, so a mistake isn't final.
 - **use the phone in the drawer.** see and control an android phone from any screen, or let an agent test your app on it.
 - **put an android phone somewhere else.** pick a place or a route on a map and a speed, and every app on the phone sees that location. no root. agents can do it too, when they test your app.
-- **look back into the room.** see the camera of your computer live on your phone, and nothing is recorded. it's off until you turn it on there and your phone says yes, and the computer always shows who's looking.
+- **look back into the room.** see the camera of your computer live on your phone, and nothing is recorded. it's off until you turn it on there and your phone says yes, and the computer gets a message with who's looking.
 - **let things happen by themselves.** wake the pc when you get home, run a prompt at night, get told when a server goes quiet.
 
 also in there: reminders, health checks, nightly backups and signed updates.

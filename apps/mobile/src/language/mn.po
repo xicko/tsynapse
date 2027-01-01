@@ -22410,6 +22410,14 @@ msgstr "Тэнд tsynapse ажиллахгүй байна"
 msgid "tsynapse is not open there"
 msgstr "tsynapse тэнд нээлттэй биш байна"
 
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "tsynapse is not the mock location app any more. Choose it again in the developer options."
+msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
+
+#: apps/mobile/src/features/mock-location/failed-panel.tsx
+msgid "tsynapse is not the mock location app any more. On the phone, choose it again in the developer options."
+msgstr "tsynapse хуурамч байршлын апп байхаа больсон. Утасныхаа хөгжүүлэгчийн тохиргооноос дахин сонгоно уу."
+
 #: apps/mobile/src/features/problems/problem-topics.ts
 msgid "tsynapse is off"
 msgstr "tsynapse унтраалттай"
