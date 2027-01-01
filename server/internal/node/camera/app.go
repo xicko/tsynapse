@@ -132,21 +132,19 @@ func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	before := a.line
 	a.line = arriving
 	a.mutex.Unlock()
+	poke.Send(a.changed)
 	if before != nil {
 		before.end()
 	}
 	a.logger.Info("the app gives the cameras of this computer")
 	err = arriving.listen()
 	a.mutex.Lock()
-	isReplaced := a.line != arriving
-	if !isReplaced {
+	if a.line == arriving {
 		a.line = nil
 	}
 	a.mutex.Unlock()
 	arriving.lose()
-	if !isReplaced {
-		poke.Send(a.changed)
-	}
+	poke.Send(a.changed)
 	a.logger.Info("the app gives no cameras any more", "error", err)
 }
 

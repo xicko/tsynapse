@@ -134,7 +134,7 @@ func (c *computer) adapt(live config.Live) {
 }
 
 func (c *computer) offered() config.Node {
-	if c.app.IsThere() {
+	if camera.NeedsApp && c.app.IsThere() {
 		return c.settings.Also(string(nodelink.CapabilityCamera))
 	}
 	return c.settings

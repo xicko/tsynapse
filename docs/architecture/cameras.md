@@ -51,7 +51,7 @@ A proof is HMAC-SHA256 in lower-case hex. Its key is the text of `camerasKey` as
 
 After that the newest connection counts.
 
-**The node offers the capability `camera` as long as the app gives it a list,** also when its settings do not name it, so the switch in the app is enough beside an installed node. The settings stay as they are, and no other capability is disturbed. When the switch goes off or the app ends, the capability goes away, and a view ends with `app-closed`. The app connects only to a node of the hub that its owner said yes for, and a device still has to allow the camera on that hub. It is asked for once, and a later reconnect needs no new yes. (`TestTheCameraIsOfferedAsLongAsTheAppGivesIt`, `a_camera_is_given_only_to_a_node_of_the_hub_that_was_agreed_to`)
+**The node offers the capability `camera` as long as the app gives it a list,** also when its settings do not name it, so the switch in the app is enough beside an installed node. The settings stay as they are, and no other capability is disturbed. When the switch goes off, the app ends or another connection takes its place without a list, the capability goes away, and a view ends with `app-closed`. The app connects only to a node of the hub that its owner said yes for, and a device still has to allow the camera on that hub. It is asked for once, and a later reconnect needs no new yes. (`TestTheCameraIsOfferedAsLongAsTheAppGivesIt`, `a_camera_is_given_only_to_a_node_of_the_hub_that_was_agreed_to`)
 
 Text messages are JSON:
 

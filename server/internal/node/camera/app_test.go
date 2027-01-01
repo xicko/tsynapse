@@ -156,6 +156,25 @@ func TestACameraEndsWithItsApp(t *testing.T) {
 	look(t, hub, "phone", middling).endsWith(nodelink.CameraAppClosed)
 }
 
+func TestANewAppWithoutAListTakesThePlaceOfTheOneBefore(t *testing.T) {
+	app, open := appBeside(t)
+	_ = open()
+	until.Received(t, app.Changed())
+	if !app.IsThere() {
+		t.Fatal("the app gave its cameras and is not there")
+	}
+	server := httptest.NewServer(app)
+	t.Cleanup(server.Close)
+	next := &standInApp{t: t, socket: dialed(t, server.URL)}
+	next.proves(app.Key(), server.Listener.Addr().String())
+	until.Received(t, app.Changed())
+	if app.IsThere() {
+		t.Fatal("the cameras of the app before still count")
+	}
+	next.says(`{"cameras":[]}`)
+	until.True(t, "the next app gives its list", app.IsThere)
+}
+
 func TestTheProofsAreWhatTheContractNames(t *testing.T) {
 	ofApp, ofNode := strings.Repeat("a", 64), strings.Repeat("b", 64)
 	for who, want := range map[string]string{

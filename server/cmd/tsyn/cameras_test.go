@@ -145,13 +145,18 @@ func TestTheCameraIsOfferedAsLongAsTheAppGivesIt(t *testing.T) {
 	hub.wants(t, nodelink.CapabilityWake)
 
 	app := giveCameras(t, here.app, here.app.Key())
-	hub.wants(t, nodelink.CapabilityWake, nodelink.CapabilityCamera)
-	here.adapt(config.Live{Capabilities: []string{"battery", "wake"}})
-	hub.wants(t, nodelink.CapabilityWake, nodelink.CapabilityCamera)
-	if camera.NeedsApp {
-		endsAsClosed(t, hub.peer, app)
+	until.True(t, "the app is there", here.app.IsThere)
+	if !camera.NeedsApp {
+		here.adapt(config.Live{Capabilities: []string{"wake"}, StayAwake: true})
+		if offered := here.offered().Capabilities; !slices.Equal(offered, []string{"wake"}) {
+			t.Errorf("a node that reads the camera itself offers %v because of an app", offered)
+		}
+		return
 	}
-	_ = app.CloseNow()
+	hub.wants(t, nodelink.CapabilityWake, nodelink.CapabilityCamera)
+	here.adapt(config.Live{Capabilities: []string{"wake"}, StayAwake: true})
+	hub.wants(t, nodelink.CapabilityWake, nodelink.CapabilityCamera)
+	endsAsClosed(t, hub.peer, app)
 	hub.wants(t, nodelink.CapabilityWake)
 
 	if kept := here.current().Capabilities; slices.Contains(kept, "camera") {
