@@ -76,6 +76,59 @@ func TestWhoMayApprove(t *testing.T) {
 	}
 }
 
+func TestWhatOnlyAPhoneAllows(t *testing.T) {
+	t.Parallel()
+	guest := identity.Caller{Login: "guest@example.com", DeviceID: server.DeviceID}
+	for name, test := range map[string]struct {
+		from    string
+		used    []identity.Caller
+		tests   testPhones
+		setting bool
+		isLost  bool
+		runs    bool
+		caller  identity.Caller
+		refusal string
+		canAsk  bool
+	}{
+		"a phone":                           {used: []identity.Caller{phone}, caller: phone},
+		"a computer":                        {used: []identity.Caller{phone}, caller: laptop, refusal: onlyPhoneApproves, canAsk: true},
+		"a computer that may approve":       {used: []identity.Caller{phone}, setting: true, caller: laptop, refusal: onlyPhoneApproves, canAsk: true},
+		"a computer where any device may":   {from: "any", used: []identity.Caller{phone}, caller: laptop, refusal: onlyPhoneApproves, canAsk: true},
+		"a named computer":                  {from: laptop.DeviceID, used: []identity.Caller{laptop}, caller: laptop, refusal: noPhoneApproves},
+		"a computer before any phone":       {caller: laptop, refusal: noPhoneApproves},
+		"a computer that may, and no phone": {setting: true, caller: laptop, refusal: noPhoneApproves},
+		"a computer beside a test phone":    {used: []identity.Caller{phone}, tests: testPhones{phone.DeviceID}, caller: laptop, refusal: noPhoneApproves},
+		"a computer beside a lost phone":    {used: []identity.Caller{phone}, isLost: true, caller: laptop, refusal: noPhoneApproves},
+		"a computer beside a phone's node":  {used: []identity.Caller{phone}, runs: true, caller: laptop, refusal: noPhoneApproves},
+		"a computer of somebody else":       {used: []identity.Caller{phone}, caller: guest, refusal: noPhoneApproves},
+		"a phone for tests":                 {used: []identity.Caller{phone}, tests: testPhones{phone.DeviceID}, caller: phone, refusal: testPhoneApprovesNo},
+		"a phone that runs a node":          {used: []identity.Caller{phone}, setting: true, runs: true, caller: phone, refusal: noPhoneApproves},
+		"a machine":                         {used: []identity.Caller{phone}, setting: true, caller: runner, refusal: noPersonApproves},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newTrustHarness(t)
+			if err := h.fixture.Dependencies.Config.TrustFrom.UnmarshalText([]byte(test.from)); err != nil {
+				t.Fatal(err)
+			}
+			h.fixture.Settings.Values.ComputersApprove = test.setting
+			h.phones = test.tests
+			h.restart()
+			h.used(test.used...)
+			for index, device := range h.fixture.Devices.Items {
+				h.fixture.Devices.Items[index].HasNoAccess = test.isLost && device.ID == phone.DeviceID
+			}
+			if test.runs {
+				h.link(phone, nodelink.CapabilityBattery).unlink()
+			}
+			refusal, canAsk, err := h.service.WhyNotPhone(t.Context(), test.caller)
+			if err != nil || refusal != test.refusal || canAsk != test.canAsk {
+				t.Fatalf("the hub says %q, %v, %v", refusal, canAsk, err)
+			}
+		})
+	}
+}
+
 func TestAPhoneThatRunsANodeMayNotApprove(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)

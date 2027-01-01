@@ -37,8 +37,8 @@ WHERE device_id = @device_id AND created_at > @since::timestamptz AND allowed IS
 SELECT pg_advisory_xact_lock(hashtextextended('consents:' || @device_id::text, 0));
 
 -- name: CreateConsent :one
-INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, created_at, pushed_at, expires_at)
-VALUES (@login, @device_id, @device_name, @digest, @says, @detail, @lasts_seconds, @created_at, @created_at, @expires_at)
+INSERT INTO consents (login, device_id, device_name, digest, says, detail, lasts_seconds, only_phone, created_at, pushed_at, expires_at)
+VALUES (@login, @device_id, @device_name, @digest, @says, @detail, @lasts_seconds, @only_phone, @created_at, @created_at, @expires_at)
 RETURNING *;
 
 -- name: NotePushedConsent :execrows

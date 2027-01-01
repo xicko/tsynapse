@@ -30,6 +30,7 @@ type view struct {
 
 	mutex    sync.Mutex
 	ended    nodelink.CameraEnd
+	endedBy  identity.Caller
 	alone    *time.Timer
 	screen   *screen
 	underway int
@@ -72,14 +73,28 @@ func (v *view) run() nodelink.CameraEnd {
 }
 
 func (v *view) stop(reason nodelink.CameraEnd) nodelink.CameraEnd {
+	by := v.viewer
+	if reason == nodelink.CameraStopped {
+		by = identity.Caller{Login: v.viewer.Login, DeviceID: v.shown.DeviceID}
+	}
+	return v.stopBy(by, reason)
+}
+
+func (v *view) stopBy(caller identity.Caller, reason nodelink.CameraEnd) nodelink.CameraEnd {
 	v.mutex.Lock()
 	defer v.mutex.Unlock()
 	if v.ended == "" {
-		v.ended = reason
+		v.ended, v.endedBy = reason, caller
 		v.alone.Stop()
 		close(v.over)
 	}
 	return v.ended
+}
+
+func (v *view) whoEnded() context.Context {
+	v.mutex.Lock()
+	defer v.mutex.Unlock()
+	return identity.WithCaller(v.context, v.endedBy)
 }
 
 func (v *view) reason() string {
@@ -101,13 +116,15 @@ func (v *view) show(shown message) {
 
 func (v *view) attach(arriving *screen) {
 	v.mutex.Lock()
-	defer v.mutex.Unlock()
 	v.alone.Stop()
 	if v.screen != nil {
 		close(v.screen.replaced)
 	}
 	v.screen = arriving
-	v.acknowledge(v.underway)
+	missed := v.underway
+	v.underway = 0
+	v.mutex.Unlock()
+	v.send(nodelink.CameraInput{Acknowledged: missed})
 }
 
 func (v *view) detach(leaving *screen, isDone bool) {
@@ -137,20 +154,19 @@ func (v *view) hear(from *screen, text []byte) bool {
 		return false
 	}
 	v.mutex.Lock()
-	defer v.mutex.Unlock()
-	if v.screen != from {
-		return true
+	isShown, arrived := v.screen == from, min(notice.Acknowledged, v.underway)
+	if isShown {
+		v.underway -= arrived
 	}
-	v.acknowledge(min(notice.Acknowledged, v.underway))
-	if notice.Quality != nil {
-		_ = v.stream.Send(v.context, nodelink.CameraInput{Quality: (*nodelink.CameraQuality)(notice.Quality)})
+	v.mutex.Unlock()
+	if isShown {
+		v.send(nodelink.CameraInput{Acknowledged: arrived, Quality: (*nodelink.CameraQuality)(notice.Quality)})
 	}
 	return true
 }
 
-func (v *view) acknowledge(count int) {
-	if count > 0 {
-		v.underway -= count
-		_ = v.stream.Send(v.context, nodelink.CameraInput{Acknowledged: count})
+func (v *view) send(input nodelink.CameraInput) {
+	if input.Acknowledged > 0 || input.Quality != nil {
+		_ = v.stream.Send(v.context, input)
 	}
 }

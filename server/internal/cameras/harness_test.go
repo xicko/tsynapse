@@ -50,8 +50,22 @@ type rig struct {
 	service *Service
 	access  *access
 	address string
+	actors  *actors
 	refusal nodelink.CameraEnd
 	opened  chan *camera
+}
+
+type actors struct {
+	core.Audit
+	ended chan identity.Caller
+}
+
+func (a *actors) Record(ctx context.Context, action, target string, outcome core.Outcome) error {
+	if action == closeAction {
+		caller, _ := identity.FromContext(ctx)
+		a.ended <- caller
+	}
+	return a.Audit.Record(ctx, action, target, outcome)
 }
 
 type access struct {
@@ -85,6 +99,8 @@ func newRig(t *testing.T) *rig {
 	}
 	r.access = &access{Devices: r.fixture.Dependencies.Devices}
 	r.fixture.Dependencies.Devices = r.access
+	r.actors = &actors{Audit: r.fixture.Dependencies.Audit, ended: make(chan identity.Caller, 9)}
+	r.fixture.Dependencies.Audit = r.actors
 	r.service = New(r.fixture.Dependencies)
 	r.service.limits = limits{unseen: patience, left: patience, ping: patience, silence: patience}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -210,7 +226,7 @@ func (r *rig) asks(caller identity.Caller, method, path string, body any, want i
 }
 
 func wish(deviceID, cameraID string) map[string]any {
-	return map[string]any{"deviceId": deviceID, "cameraId": cameraID, "quality": map[string]int{"longestSide": 640, "framesPerSecond": 10, "bytesPerSecond": 300_000}}
+	return map[string]any{"attemptId": "0E3C4A0B-7C1B-4B6E-9F0A-52C0D5A1E7F1", "deviceId": deviceID, "cameraId": cameraID, "quality": map[string]int{"longestSide": 640, "framesPerSecond": 10, "bytesPerSecond": 300_000}}
 }
 
 func (r *rig) looks() (CameraView, *camera) {

@@ -122,10 +122,11 @@ func TestTheLockOfADesktopIsHeard(t *testing.T) {
 	t.Parallel()
 	fake := atTheScreen(nil)
 	here, bus := fake.start(t)
-	heard, ended := make(chan struct{}), make(chan error, 1)
+	began, heard, ended := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	ctx, stop := context.WithCancel(t.Context())
-	go func() { ended <- here.follow(ctx, func() { heard <- struct{}{} }) }()
+	go func() { ended <- here.follow(ctx, func() { began <- struct{}{} }, func() { heard <- struct{}{} }) }()
 	until.Received(t, fake.followed)
+	until.Received(t, began)
 	for _, isLocked := range []bool{true, false} {
 		if err := bus.Signal(screenPath, properties, "PropertiesChanged", sessionName, map[string]dbus.Variant{"LockedHint": dbus.MakeVariant(isLocked)}, []string{}); err != nil {
 			t.Fatal(err)
@@ -143,7 +144,7 @@ func TestABusThatEndsIsNoticed(t *testing.T) {
 	fake := atTheScreen(nil)
 	here, bus := fake.start(t)
 	ended := make(chan error, 1)
-	go func() { ended <- here.follow(t.Context(), func() {}) }()
+	go func() { ended <- here.follow(t.Context(), func() {}, func() {}) }()
 	until.Received(t, fake.followed)
 	if err := bus.HangUp(); err != nil {
 		t.Fatal(err)

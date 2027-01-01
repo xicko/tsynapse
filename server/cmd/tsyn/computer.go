@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
-	"net/http"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -182,7 +181,7 @@ func (c *computer) run(ctx context.Context) error {
 	return running.Run(ctx)
 }
 
-func (c *computer) cameras() http.Handler {
+func (c *computer) cameras() bell.App {
 	if !camera.NeedsApp {
 		return nil
 	}

@@ -31,16 +31,37 @@ func appBeside(t *testing.T) (*App, func() *standInApp) {
 	t.Cleanup(app.Close)
 	return app, func() *standInApp {
 		t.Helper()
-		socket, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = socket.CloseNow() })
-		opened := &standInApp{t: t, socket: socket}
+		opened := &standInApp{t: t, socket: dialed(t, server.URL)}
+		opened.proves(app.Key(), server.Listener.Addr().String())
 		opened.says(`{"cameras":[{"id":"built-in","name":"Built-in camera"}]}`)
 		until.True(t, "the node knows the cameras of the app", func() bool { return len(app.List(t.Context()).Items) == 1 })
 		return opened
 	}
+}
+
+func dialed(t *testing.T, address string) *websocket.Conn {
+	t.Helper()
+	socket, _, err := websocket.Dial(t.Context(), strings.Replace(address, "http", "ws", 1), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = socket.CloseNow() })
+	return socket
+}
+
+func (a *standInApp) proves(key, address string) {
+	a.t.Helper()
+	challenge := strings.Repeat("0f", challengeLength)
+	a.says(`{"challenge":"` + challenge + `"}`)
+	_, data, err := a.socket.Read(a.t.Context())
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	var node proving
+	if err := json.Unmarshal(data, &node); err != nil || len(node.Challenge) != 2*challengeLength || node.Proof != proofOf(key, byNode, address, challenge, node.Challenge) {
+		a.t.Fatalf("the node does not prove itself: %s, %v", data, err)
+	}
+	a.says(`{"proof":"` + proofOf(key, byApp, address, challenge, node.Challenge) + `"}`)
 }
 
 func (a *standInApp) says(text string) {
@@ -131,4 +152,54 @@ func TestACameraEndsWithItsApp(t *testing.T) {
 	phone.endsWith(nodelink.CameraAppClosed)
 	until.True(t, "the node knows that the app is closed", func() bool { return app.List(t.Context()).Lacks == nodelink.CameraAppClosed })
 	look(t, hub, "phone", middling).endsWith(nodelink.CameraAppClosed)
+}
+
+func TestTheProofsAreWhatTheContractNames(t *testing.T) {
+	ofApp, ofNode := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	for who, want := range map[string]string{
+		byNode: "57199e5fbcc7312efbb7bd55286a4f8efadc2f5ff0a150d4ef9cb28c24e0e7eb",
+		byApp:  "2ab8438bba5d4114fcaccb8707da184f37a22e115ee875a908deeb5580b595fb",
+	} {
+		if got := proofOf("key", who, "127.0.0.1:49213", ofApp, ofNode); got != want {
+			t.Errorf("the proof of the %s is %s, want %s", who, got, want)
+		}
+	}
+}
+
+func TestAProgramThatDoesNotProveItselfGivesNoCameras(t *testing.T) {
+	app, _ := appBeside(t)
+	server := httptest.NewServer(app)
+	t.Cleanup(server.Close)
+	address, challenge := server.Listener.Addr().String(), strings.Repeat("0f", challengeLength)
+	for name, answer := range map[string]func(ofNode proving) string{
+		"no challenge":             nil,
+		"another key":              func(node proving) string { return proofOf("nope", byApp, address, challenge, node.Challenge) },
+		"the proof of the node":    func(node proving) string { return node.Proof },
+		"another address":          func(node proving) string { return proofOf(app.Key(), byApp, "127.0.0.1:1", challenge, node.Challenge) },
+		"another challenge before": func(proving) string { return proofOf(app.Key(), byApp, address, challenge, challenge) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			program := &standInApp{t: t, socket: dialed(t, server.URL)}
+			if answer == nil {
+				program.says(`{"cameras":[{"id":"built-in","name":"Built-in camera"}]}`)
+			} else {
+				program.says(`{"challenge":"` + challenge + `"}`)
+				_, data, err := program.socket.Read(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				var node proving
+				if err := json.Unmarshal(data, &node); err != nil {
+					t.Fatal(err)
+				}
+				program.says(`{"proof":"` + answer(node) + `"}`)
+			}
+			if _, _, err := program.socket.Read(t.Context()); websocket.CloseStatus(err) != statusUnproven {
+				t.Fatalf("the program hears %v, want the end %d", err, statusUnproven)
+			}
+			if app.current() != nil {
+				t.Fatal("the node takes the cameras of this program")
+			}
+		})
+	}
 }

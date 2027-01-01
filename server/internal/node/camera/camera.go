@@ -141,6 +141,9 @@ func (c *Cameras) look(v *viewer) error {
 	if err := c.announce(); err != nil {
 		return err
 	}
+	if v.life.Err() != nil {
+		return context.Cause(v.life)
+	}
 	held, err := c.hold(v)
 	if held != nil {
 		defer c.letGo(held, v)

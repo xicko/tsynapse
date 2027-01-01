@@ -2,6 +2,7 @@ package camera
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -30,6 +31,7 @@ var (
 
 type App struct {
 	logger *slog.Logger
+	key    string
 
 	mutex sync.Mutex
 	line  *appLine
@@ -83,8 +85,10 @@ type openedInApp struct {
 }
 
 func NewApp(logger *slog.Logger) *App {
-	return &App{logger: logger}
+	return &App{logger: logger, key: rand.Text()}
 }
+
+func (a *App) Key() string { return a.key }
 
 func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	socket, err := websocket.Accept(response, request, nil)
@@ -93,6 +97,11 @@ func (a *App) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 	defer func() { _ = socket.CloseNow() }()
+	if err := a.meet(request.Context(), socket, request.Host); err != nil {
+		a.logger.Warn("a program on this computer did not prove that it is the app", "error", err)
+		_ = socket.Close(statusUnproven, "prove that you are the app")
+		return
+	}
 	socket.SetReadLimit(longestSent)
 	life, end := context.WithCancel(request.Context())
 	defer end()

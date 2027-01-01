@@ -22,17 +22,17 @@ type Page struct {
 }
 
 func Open(path, variable string, handler http.Handler) (*Page, error) {
-	return OpenPaths(path, variable, map[string]http.Handler{path: handler})
+	return OpenBeside(path, variable, handler, nil)
 }
 
-func OpenPaths(path, variable string, handlers map[string]http.Handler) (*Page, error) {
+func OpenBeside(path, variable string, handler http.Handler, proveThemselves map[string]http.Handler) (*Page, error) {
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("listen on this computer: %w", err)
 	}
 	opened := &Page{host: listener.Addr().String(), path: path, variable: variable, token: rand.Text()}
 	opened.server = &http.Server{
-		Handler:           opened.guard(handlers),
+		Handler:           opened.guard(handler, proveThemselves),
 		ReadHeaderTimeout: headerPatience,
 		ErrorLog:          slog.NewLogLogger(slog.DiscardHandler, slog.LevelError),
 	}
@@ -40,15 +40,21 @@ func OpenPaths(path, variable string, handlers map[string]http.Handler) (*Page, 
 	return opened, nil
 }
 
-func (p *Page) guard(handlers map[string]http.Handler) http.Handler {
+func (p *Page) guard(handler http.Handler, proveThemselves map[string]http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, received *http.Request) {
-		isKnown := subtle.ConstantTimeCompare([]byte(received.Header.Get("Authorization")), []byte("Bearer "+p.token)) == 1
-		if !isKnown || received.Host != p.host || received.Header.Get("Origin") != "" {
+		if received.Host != p.host || received.Header.Get("Origin") != "" {
 			http.Error(response, "forbidden", http.StatusForbidden)
 			return
 		}
-		handler := handlers[received.URL.Path]
-		if handler == nil {
+		if provesItself := proveThemselves[received.URL.Path]; provesItself != nil {
+			provesItself.ServeHTTP(response, received)
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(received.Header.Get("Authorization")), []byte("Bearer "+p.token)) != 1 {
+			http.Error(response, "forbidden", http.StatusForbidden)
+			return
+		}
+		if received.URL.Path != p.path {
 			http.NotFound(response, received)
 			return
 		}

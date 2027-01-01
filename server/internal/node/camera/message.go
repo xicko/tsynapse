@@ -58,7 +58,7 @@ type screenMessage struct {
 }
 
 func newScreenMessage(logger *slog.Logger) *screenMessage {
-	return &screenMessage{dial: idle.SessionBus, inFront: idle.InFront, follow: idle.Follow, logger: logger}
+	return &screenMessage{dial: idle.SessionBus, inFront: idle.InFront, follow: idle.FollowFront, logger: logger}
 }
 
 func (m *screenMessage) Show(ctx context.Context, lookers []looker, gone func(nodelink.CameraEnd)) error {
@@ -208,11 +208,15 @@ func (m *screenMessage) putAgain(ctx context.Context) error {
 }
 
 func (m *screenMessage) watchSession(life context.Context) {
-	_ = m.follow(life, func() {
+	err := m.follow(life, func() {
 		if m.isHidden(life) {
 			m.vanish(life, nodelink.CameraNobodyThere)
 		}
 	})
+	if life.Err() == nil {
+		m.logger.Warn("nobody can tell any more who sits at this computer", "error", err)
+		m.vanish(life, nodelink.CameraNobodyThere)
+	}
 }
 
 func (m *screenMessage) isHidden(ctx context.Context) bool {
@@ -220,7 +224,7 @@ func (m *screenMessage) isHidden(ctx context.Context) bool {
 	if err != nil {
 		m.logger.Debug("the system does not say who sits at this computer", "error", err)
 	}
-	return err == nil && !isInFront
+	return err != nil || !isInFront
 }
 
 func (m *screenMessage) vanish(life context.Context, why nodelink.CameraEnd) {

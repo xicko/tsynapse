@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func errAsClose(err error) (websocket.CloseError, bool) {
@@ -39,11 +40,8 @@ func TestTheOwnerSeesTheCameraAndTheComputerKnowsWho(t *testing.T) {
 	if err := viewer.Write(t.Context(), websocket.MessageText, []byte(`{"acknowledged":99,"quality":{"longestSide":320,"framesPerSecond":5,"bytesPerSecond":50000}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if input := open.hears(); input.Acknowledged != 12 {
-		t.Errorf("the computer hears %+v, want no more than it sent", input)
-	}
-	if input := open.hears(); input.Quality == nil || input.Quality.LongestSide != 320 {
-		t.Errorf("the computer hears %+v", input)
+	if input := open.hears(); input.Acknowledged != 12 || input.Quality == nil || input.Quality.LongestSide != 320 {
+		t.Errorf("the computer hears %+v, want the new quality and no more than it sent", input)
 	}
 	open.gives(nodelink.CameraOutput{Ended: nodelink.CameraUnplugged})
 	r.wantEnd(viewer, statusGone, nodelink.CameraUnplugged)
@@ -81,7 +79,7 @@ func TestAComputerNeedsThePhoneForEachLook(t *testing.T) {
 	r.asks(laptop, http.MethodPost, "/camera-views", wish(studio, builtIn), http.StatusForbidden)
 	r.wantAudit("camera.look studio refused")
 	asked := r.fixture.Consents.Asked()
-	if len(r.opened) != 0 || len(asked) != 1 || asked[0].Detail != "Built-in" || asked[0].LastsFor != 0 {
+	if len(r.opened) != 0 || len(asked) != 1 || asked[0].Detail != "Built-in" || asked[0].LastsFor != 0 || !asked[0].OnlyPhone {
 		t.Errorf("the phone is asked %+v", asked)
 	}
 }
@@ -100,6 +98,14 @@ func TestAViewBelongsToTheDeviceThatOpenedIt(t *testing.T) {
 	r.asks(laptop, http.MethodDelete, "/camera-views/"+shown.ID, nil, http.StatusNoContent)
 	open.isClosed()
 	r.wantEnd(viewer, statusGone, nodelink.CameraLeft)
+	if actor := until.Received(t, r.actors.ended); actor.DeviceID != laptop.DeviceID {
+		t.Errorf("the log names %+v, want who ended the view", actor)
+	}
+	_, open = r.looks()
+	open.gives(nodelink.CameraOutput{Ended: nodelink.CameraStopped})
+	if actor := until.Received(t, r.actors.ended); actor.DeviceID != studio || actor.Login != me {
+		t.Errorf("the log names %+v, want the computer where somebody stopped it", actor)
+	}
 }
 
 func TestTheCameraClosesWhenNobodyLooks(t *testing.T) {

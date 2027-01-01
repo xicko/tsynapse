@@ -33,6 +33,8 @@ What would tell too much about the owner, or stop, wake or open the wrong thing,
 | Linux uses `go4vl` (0.8.3), not `webcam` of blackjack (0.6.2) | `webcam` keeps the camera busy for every program after a failed start, and hides why it failed. It is 350 KB smaller |
 | A camera that gives only raw data is not offered | It needs libcamera, which is a library in C, and the node is built without C for every system |
 | The camera never changes to a smaller size while somebody looks | Each change turns the camera off and on, and the light with it. The node makes the picture smaller instead |
+| The desktop app and the node prove that they know a key, and do not send it | After the node has ended, another account can wait on its port. A token in the first request would give it the way in, and the pictures |
+| A computer needs a phone for each look, also where computers may approve | A program on that computer could otherwise look at every camera of the owner without anybody knowing |
 | A view belongs to one device, not to the login | Another program with the login of the owner could otherwise look along without a question on the phone |
 
 ## A device in a hand

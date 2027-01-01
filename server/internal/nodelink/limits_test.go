@@ -208,6 +208,33 @@ func TestTheLimitsFitWhatTheFeaturesSend(t *testing.T) {
 	}
 }
 
+func TestPicturesOfACameraWaitForTheHub(t *testing.T) {
+	picture := CameraOutput{Picture: make([]byte, CameraPictureLimit)}
+	sent := make(chan error, 1)
+	hub, _ := connect(t, nil, map[string]Handler{
+		MethodCameraWatch: func(ctx context.Context, _ json.RawMessage, stream *Stream) (any, error) {
+			sent <- errors.Join(stream.Send(ctx, picture), stream.Send(ctx, picture))
+			return struct{}{}, nil
+		},
+	})
+	stream, err := hub.Open(t.Context(), MethodCameraWatch, struct{}{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := until.Received(t, sent); err != nil {
+		t.Fatalf("the pictures cannot be sent: %v", err)
+	}
+	if err := stream.Result(t.Context(), nil); err != nil {
+		t.Fatalf("Result() = %v", err)
+	}
+	for range 2 {
+		var got CameraOutput
+		if err := stream.Receive(t.Context(), &got); err != nil || len(got.Picture) != CameraPictureLimit {
+			t.Fatalf("the hub gets %d bytes, %v", len(got.Picture), err)
+		}
+	}
+}
+
 type terminal struct {
 	stream *Stream
 	next   int

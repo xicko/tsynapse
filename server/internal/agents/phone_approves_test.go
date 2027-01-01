@@ -20,6 +20,11 @@ func (a *approving) WhyNotApprover(_ context.Context, caller identity.Caller) (s
 	return "", nil
 }
 
+func (a *approving) WhyNotPhone(ctx context.Context, caller identity.Caller) (refusal string, canAsk bool, err error) {
+	refusal, err = a.WhyNotApprover(ctx, caller)
+	return refusal, true, err
+}
+
 func TestOnlyAPhoneApprovesARequest(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

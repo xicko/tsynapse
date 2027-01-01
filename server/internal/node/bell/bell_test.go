@@ -155,34 +155,48 @@ func TestOnlyWhoReadsTheTokenHearsWhatTheNodeDoes(t *testing.T) {
 	}
 }
 
+type appBeside struct{}
+
+func (appBeside) ServeHTTP(response http.ResponseWriter, _ *http.Request) {
+	response.WriteHeader(http.StatusTeapot)
+}
+
+func (appBeside) Key() string { return "the key of the cameras" }
+
 func TestTheAppFindsWhereItsCamerasGo(t *testing.T) {
 	folder := t.TempDir()
-	app := http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { response.WriteHeader(http.StatusTeapot) })
-	remove, err := Hang(folder, &house{}, app)
+	remove, err := Hang(folder, &house{}, appBeside{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(remove)
 	found, err := Find(folder)
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || found.CamerasKey != (appBeside{}).Key() {
+		t.Fatalf("the app reads the key %q, %v", found.CamerasKey, err)
 	}
-	for token, want := range map[string]int{found.Token: http.StatusTeapot, "another": http.StatusForbidden} {
+	for name, test := range map[string]struct {
+		change func(*http.Request)
+		want   int
+	}{
+		"the app":      {func(*http.Request) {}, http.StatusTeapot},
+		"a browser":    {func(request *http.Request) { request.Header.Set("Origin", "https://example.com") }, http.StatusForbidden},
+		"another name": {func(request *http.Request) { request.Host = "example.com" }, http.StatusForbidden},
+	} {
 		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, strings.Replace(found.Cameras, "ws://", "http://", 1), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		request.Header.Set("Authorization", "Bearer "+token)
+		test.change(request)
 		response, err := (&http.Client{Timeout: time.Minute}).Do(request)
 		if err != nil {
 			t.Fatal(err)
 		}
 		_ = response.Body.Close()
-		if response.StatusCode != want {
-			t.Errorf("the page of the cameras answers %d, want %d", response.StatusCode, want)
+		if response.StatusCode != test.want {
+			t.Errorf("%s gets %d, want %d", name, response.StatusCode, test.want)
 		}
 	}
-	if _, _, plain := hung(t); plain.Cameras != "" {
+	if _, _, plain := hung(t); plain.Cameras != "" || plain.CamerasKey != "" {
 		t.Error("a node without an app names a page for cameras")
 	}
 }

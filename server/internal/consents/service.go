@@ -69,9 +69,9 @@ func (s *Service) forget(ctx context.Context) error {
 
 func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
 	caller, _ := identity.FromContext(ctx)
-	refusal, err := s.approvers.WhyNotApprover(ctx, caller)
+	refusal, canAsk, err := s.whyNot(ctx, caller, wanted.OnlyPhone)
 	if err != nil {
-		return fmt.Errorf("find out who may approve: %w", err)
+		return err
 	}
 	if refusal == "" {
 		return nil
@@ -90,7 +90,7 @@ func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
 			return nil
 		}
 	}
-	if wanted.Quiet || !caller.IsPerson() || caller.DeviceID == "" {
+	if !canAsk || wanted.Quiet || !caller.IsPerson() || caller.DeviceID == "" {
 		return core.Problem(http.StatusForbidden, core.NeedsPhone, refusal)
 	}
 	asked, isGiven, err := s.ask(ctx, caller, wanted, digest[:])
@@ -103,6 +103,19 @@ func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
 		return core.Problem(http.StatusForbidden, "consents:denied", "your phone said no to this")
 	}
 	return core.ProblemAt(http.StatusForbidden, core.NeedsPhone, refusal, httpx.BasePath+"/consents/"+asked.ID.String())
+}
+
+func (s *Service) whyNot(ctx context.Context, caller identity.Caller, onlyPhone bool) (refusal string, canAsk bool, err error) {
+	if onlyPhone {
+		refusal, canAsk, err = s.approvers.WhyNotPhone(ctx, caller)
+	} else {
+		refusal, err = s.approvers.WhyNotApprover(ctx, caller)
+		canAsk = true
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("find out who may approve: %w", err)
+	}
+	return refusal, canAsk, nil
 }
 
 func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.Consent, digest []byte) (asked store.Consent, isGiven bool, err error) {
@@ -141,7 +154,7 @@ func (s *Service) ask(ctx context.Context, caller identity.Caller, wanted core.C
 		isNew = true
 		asked, err = queries.CreateConsent(ctx, store.CreateConsentParams{
 			Login: caller.Login, DeviceID: caller.DeviceID, DeviceName: core.CallerName(ctx, s.dependencies.Devices, caller),
-			Digest: digest, Says: says, Detail: wanted.Detail, LastsSeconds: int64(wanted.LastsFor / time.Second), CreatedAt: now, ExpiresAt: now.Add(waitsFor),
+			Digest: digest, Says: says, Detail: wanted.Detail, LastsSeconds: int64(wanted.LastsFor / time.Second), OnlyPhone: wanted.OnlyPhone, CreatedAt: now, ExpiresAt: now.Add(waitsFor),
 		})
 		if err != nil {
 			return fmt.Errorf("store a request of a computer: %w", err)

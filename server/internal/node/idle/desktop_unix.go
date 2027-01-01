@@ -38,7 +38,11 @@ func look(ctx context.Context) (State, error) {
 }
 
 func follow(ctx context.Context, changed func()) error {
-	return thisDesktop().follow(ctx, changed)
+	return thisDesktop().follow(ctx, func() {}, changed)
+}
+
+func FollowFront(ctx context.Context, changed func()) error {
+	return thisDesktop().follow(ctx, changed, changed)
 }
 
 func InFront(ctx context.Context) (bool, error) {

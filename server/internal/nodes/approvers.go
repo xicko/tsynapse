@@ -13,6 +13,7 @@ import (
 const (
 	onlyPhoneApproves   = "only your phone or tablet can approve this"
 	lostPhoneApproves   = "your phone has no access to the hub now. Give it back, or open tsynapse on another phone or tablet"
+	noPhoneApproves     = "only a phone or tablet can approve this, and none of yours can do it now. Open tsynapse on one first"
 	noPersonApproves    = "only a person can approve this, and this device has no owner"
 	othersPhoneApproves = "only a phone or tablet can approve this. Open tsynapse once on yours"
 	testPhoneApprovesNo = "this phone is for tests by agents, so an agent could approve this in your place. Turn that off first, or use another phone"
@@ -36,6 +37,39 @@ type Approvers struct {
 func (s *Service) WhyNotApprover(ctx context.Context, caller identity.Caller) (string, error) {
 	known, err := s.approversFor(ctx, caller)
 	return known.Refusal, err
+}
+
+func (s *Service) WhyNotPhone(ctx context.Context, caller identity.Caller) (refusal string, canAsk bool, err error) {
+	known, err := s.approversFor(ctx, caller)
+	if err != nil || !caller.IsPerson() {
+		return known.Refusal, false, err
+	}
+	devices, err := s.dependencies.Devices.List(ctx)
+	if err != nil {
+		return "", false, fmt.Errorf("list the phones that may approve: %w", err)
+	}
+	isOwnPhone := false
+	for _, device := range devices {
+		isCaller := device.ID == caller.DeviceID
+		isListed := slices.ContainsFunc(known.Items, func(one Approver) bool { return one.DeviceID == device.ID })
+		if !isPhone(device) || !isCaller && !isListed {
+			continue
+		}
+		isNode, err := s.queries.HasLinked(ctx, device.ID)
+		if err != nil {
+			return "", false, fmt.Errorf("find out if a device is a node: %w", err)
+		}
+		isOwnPhone = isOwnPhone || isCaller && !isNode
+		canAsk = canAsk || !isCaller && !isNode
+	}
+	switch {
+	case isOwnPhone:
+		return known.Refusal, canAsk, nil
+	case canAsk:
+		return onlyPhoneApproves, true, nil
+	default:
+		return noPhoneApproves, false, nil
+	}
 }
 
 func (s *Service) approversFor(ctx context.Context, caller identity.Caller) (Approvers, error) {

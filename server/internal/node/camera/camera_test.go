@@ -53,6 +53,34 @@ func TestNoPictureWithoutTheMessage(t *testing.T) {
 	}
 }
 
+func TestAViewThatEndsWhileTheMessageComesOpensNoCamera(t *testing.T) {
+	stopped := newDesk()
+	stopped.during = func() { stopped.vanish(nodelink.CameraStopped) }
+	look(t, linked(t, at(stopped, quickPace)), "phone", middling).endsWith(nodelink.CameraStopped)
+
+	left := newDesk()
+	cameras, shown := at(left, quickPace), make(chan struct{})
+	left.during = func() {
+		close(shown)
+		cameras.mutex.Lock()
+		leaving := cameras.viewers[0]
+		cameras.mutex.Unlock()
+		until.Received(t, leaving.life.Done())
+		if held, mayWatch := cameras.join(leaving); held != nil || mayWatch {
+			t.Error("a viewer who left gets a camera")
+		}
+	}
+	phone := look(t, linked(t, cameras), "phone", middling)
+	until.Received(t, shown)
+	phone.stream.Close()
+	for _, desk := range []*madeUpDesk{stopped, left} {
+		until.True(t, "the message goes away", func() bool { return desk.counts("message gone") == 1 })
+		if desk.counts("camera on") > 0 {
+			t.Fatalf("the person at the computer saw %q", desk.saw())
+		}
+	}
+}
+
 func TestTheComputerEndsEachView(t *testing.T) {
 	desk := newDesk()
 	hub := linked(t, at(desk, quickPace))

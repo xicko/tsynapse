@@ -8868,6 +8868,8 @@ export interface components {
        * @description How long an approval counts. Missing when it counts once
        */
       readonly lastsSeconds?: number;
+      /** @description Only a phone or tablet can allow it, also where computers may approve */
+      readonly onlyPhone?: boolean;
       /** @description What it wants to do, for a person to read */
       readonly says: string;
       /**
@@ -11167,6 +11169,11 @@ export interface components {
       readonly path?: string;
     };
     readonly OpenInputBody: {
+      /**
+       * Format: uuid
+       * @description A new random id for each look. An approval of the phone counts only for the attempt that asked for it, so a computer keeps the id when it asks again after that
+       */
+      readonly attemptId: string;
       readonly cameraId: string;
       readonly deviceId: string;
       readonly quality: components['schemas']['CameraQuality'];

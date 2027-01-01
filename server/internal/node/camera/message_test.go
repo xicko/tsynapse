@@ -4,6 +4,7 @@ package camera
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync/atomic"
@@ -15,27 +16,39 @@ import (
 )
 
 type desktopStandIn struct {
-	bus     *bustest.Bus
-	message *screenMessage
-	shown   chan []any
-	closed  chan uint32
-	gone    chan nodelink.CameraEnd
-	isMute  atomic.Bool
-	isAway  atomic.Bool
-	changed chan func()
-	last    atomic.Uint32
+	bus      *bustest.Bus
+	message  *screenMessage
+	shown    chan []any
+	closed   chan uint32
+	gone     chan nodelink.CameraEnd
+	isMute   atomic.Bool
+	isAway   atomic.Bool
+	isSilent atomic.Bool
+	changed  chan func()
+	lost     chan struct{}
+	last     atomic.Uint32
 }
 
 func newDesktop(t *testing.T) *desktopStandIn {
 	t.Helper()
-	made := &desktopStandIn{shown: make(chan []any, 9), closed: make(chan uint32, 9), gone: make(chan nodelink.CameraEnd, 9), changed: make(chan func(), 1)}
+	made := &desktopStandIn{shown: make(chan []any, 9), closed: make(chan uint32, 9), gone: make(chan nodelink.CameraEnd, 9), changed: make(chan func(), 1), lost: make(chan struct{})}
 	made.bus = bustest.New(t, made.answer)
 	made.message = &screenMessage{
-		dial:    made.bus.Dial,
-		inFront: func(context.Context) (bool, error) { return !made.isAway.Load(), nil },
-		follow: func(_ context.Context, changed func()) error {
+		dial: made.bus.Dial,
+		inFront: func(context.Context) (bool, error) {
+			if made.isSilent.Load() {
+				return false, errors.New("the bus does not answer")
+			}
+			return !made.isAway.Load(), nil
+		},
+		follow: func(life context.Context, changed func()) error {
 			made.changed <- changed
-			return nil
+			select {
+			case <-made.lost:
+				return errors.New("the bus ended")
+			case <-life.Done():
+				return life.Err()
+			}
 		},
 		logger: slog.New(slog.DiscardHandler),
 	}
@@ -106,7 +119,12 @@ func TestAMessageThatGoesAwayEndsTheView(t *testing.T) {
 			d.isAway.Store(true)
 			until.Received(t, d.changed)()
 		}, nodelink.CameraNobodyThere},
-		"the desktop refuses it": {func(d *desktopStandIn) { d.signals(t, "NotificationClosed", uint32(1), uint32(4)) }, nodelink.CameraNobodyThere},
+		"nobody can tell who sits there": {func(d *desktopStandIn) {
+			d.isSilent.Store(true)
+			until.Received(t, d.changed)()
+		}, nodelink.CameraNobodyThere},
+		"the session cannot be followed": {func(d *desktopStandIn) { close(d.lost) }, nodelink.CameraNobodyThere},
+		"the desktop refuses it":         {func(d *desktopStandIn) { d.signals(t, "NotificationClosed", uint32(1), uint32(4)) }, nodelink.CameraNobodyThere},
 		"the desktop ended": {func(d *desktopStandIn) {
 			if err := d.bus.HangUp(); err != nil {
 				t.Error(err)
@@ -125,10 +143,11 @@ func TestAMessageThatGoesAwayEndsTheView(t *testing.T) {
 }
 
 func TestADesktopWithoutMessagesOrPersonIsRefused(t *testing.T) {
-	mute, away := newDesktop(t), newDesktop(t)
+	mute, away, silent := newDesktop(t), newDesktop(t), newDesktop(t)
 	mute.isMute.Store(true)
 	away.isAway.Store(true)
-	for _, desktop := range []*desktopStandIn{mute, away} {
+	silent.isSilent.Store(true)
+	for _, desktop := range []*desktopStandIn{mute, away, silent} {
 		err := desktop.message.Show(t.Context(), []looker{{Login: "ann@example.com"}}, func(nodelink.CameraEnd) {})
 		if err == nil || whyOf(err) != nodelink.CameraNobodyThere {
 			t.Errorf("the message was shown: %v", err)

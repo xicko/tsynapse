@@ -7820,6 +7820,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "onlyPhone": {
+            "description": "Only a phone or tablet can allow it, also where computers may approve",
+            "type": "boolean"
+          },
           "says": {
             "description": "What it wants to do, for a person to read",
             "type": "string"
@@ -13508,6 +13512,11 @@
       "OpenInputBody": {
         "additionalProperties": false,
         "properties": {
+          "attemptId": {
+            "description": "A new random id for each look. An approval of the phone counts only for the attempt that asked for it, so a computer keeps the id when it asks again after that",
+            "format": "uuid",
+            "type": "string"
+          },
           "cameraId": {
             "maxLength": 500,
             "minLength": 1,
@@ -13523,6 +13532,7 @@
           }
         },
         "required": [
+          "attemptId",
           "deviceId",
           "cameraId",
           "quality"

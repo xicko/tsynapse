@@ -145,7 +145,7 @@ func screenOf(known map[string]dbus.Variant) screenSession {
 	return screen
 }
 
-func (d desktop) follow(ctx context.Context, changed func()) error {
+func (d desktop) follow(ctx context.Context, began, changed func()) error {
 	connection, err := d.system(ctx)
 	if err != nil {
 		return fmt.Errorf("reach the system bus: %w", err)
@@ -160,6 +160,7 @@ func (d desktop) follow(ctx context.Context, changed func()) error {
 	if err := connection.AddMatchSignalContext(ctx, dbus.WithMatchObjectPath(path), dbus.WithMatchInterface(properties), dbus.WithMatchMember("PropertiesChanged")); err != nil {
 		return fmt.Errorf("follow the session: %w", err)
 	}
+	began()
 	for {
 		select {
 		case <-ctx.Done():

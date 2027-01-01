@@ -32,28 +32,35 @@ type House interface {
 	RestWhile(connected context.Context, by node.Asker) []node.Work
 }
 
+type App interface {
+	http.Handler
+	Key() string
+}
+
 type Bell struct {
 	Address string `json:"address"`
 	Token   string `json:"token"`
 	Cameras string `json:"cameras,omitempty"`
+
+	CamerasKey string `json:"camerasKey,omitempty"`
 }
 
 type answer struct {
 	Work []node.Work `json:"work"`
 }
 
-func Hang(folder string, house House, app http.Handler) (remove func(), err error) {
-	handlers := map[string]http.Handler{path: handlerFor(house)}
+func Hang(folder string, house House, app App) (remove func(), err error) {
+	beside := map[string]http.Handler{}
 	if app != nil {
-		handlers[cameras] = app
+		beside[cameras] = app
 	}
-	page, err := loopback.OpenPaths(path, "", handlers)
+	page, err := loopback.OpenBeside(path, "", handlerFor(house), beside)
 	if err != nil {
 		return nil, err
 	}
 	hung := Bell{Address: page.Address(), Token: page.Token()}
 	if app != nil {
-		hung.Cameras = page.Socket(cameras)
+		hung.Cameras, hung.CamerasKey = page.Socket(cameras), app.Key()
 	}
 	content, err := json.Marshal(hung)
 	if err != nil {

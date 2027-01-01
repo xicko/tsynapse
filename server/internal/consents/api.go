@@ -30,6 +30,7 @@ type Consent struct {
 	Detail       string    `json:"detail,omitempty" doc:"The complete text that goes with it, such as the task of an agent"`
 	State        string    `json:"state" enum:"waiting,allowed,denied,used,expired,over" doc:"allowed counts until expiresAt: for one more try of exactly the same, or with lastsSeconds as often as it is needed. over: it was allowed and does not count any more"`
 	LastsSeconds int64     `json:"lastsSeconds,omitempty" doc:"How long an approval counts. Missing when it counts once"`
+	OnlyPhone    bool      `json:"onlyPhone,omitempty" doc:"Only a phone or tablet can allow it, also where computers may approve"`
 	DecidedBy    string    `json:"decidedBy,omitempty" doc:"The name of the device that answered"`
 	CreatedAt    time.Time `json:"createdAt"`
 	ExpiresAt    time.Time `json:"expiresAt"`
@@ -93,9 +94,9 @@ func (s *Service) decide(ctx context.Context, input *DecideConsentInput) (*core.
 	isAllowed, action := input.Body.Decision == "allow", denyAction
 	if isAllowed {
 		action = allowAction
-		refusal, err := s.approvers.WhyNotApprover(ctx, caller)
+		refusal, _, err := s.whyNot(ctx, caller, row.OnlyPhone)
 		if err != nil {
-			return nil, fmt.Errorf("find out who may approve: %w", err)
+			return nil, err
 		}
 		if refusal != "" {
 			s.record(ctx, action, row.ID, core.Refused)
@@ -173,7 +174,7 @@ func toConsent(ctx context.Context, row store.Consent, now time.Time) (Consent, 
 	}
 	return Consent{
 		ID: row.ID.String(), DeviceID: row.DeviceID, DeviceName: row.DeviceName, Says: says.In(wording.OfReader(ctx)), Detail: row.Detail, LastsSeconds: row.LastsSeconds,
-		State: stateOf(row, now), DecidedBy: row.DecidedBy, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt,
+		State: stateOf(row, now), OnlyPhone: row.OnlyPhone, DecidedBy: row.DecidedBy, CreatedAt: row.CreatedAt, ExpiresAt: row.ExpiresAt,
 	}, nil
 }
 

@@ -3,6 +3,7 @@ package cameras
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -47,9 +48,10 @@ type DeviceInput struct {
 
 type OpenInput struct {
 	Body struct {
-		DeviceID string        `json:"deviceId" minLength:"1" maxLength:"64"`
-		CameraID string        `json:"cameraId" minLength:"1" maxLength:"500"`
-		Quality  CameraQuality `json:"quality"`
+		AttemptID string        `json:"attemptId" format:"uuid" doc:"A new random id for each look. An approval of the phone counts only for the attempt that asked for it, so a computer keeps the id when it asks again after that"`
+		DeviceID  string        `json:"deviceId" minLength:"1" maxLength:"64"`
+		CameraID  string        `json:"cameraId" minLength:"1" maxLength:"500"`
+		Quality   CameraQuality `json:"quality"`
 	}
 }
 
@@ -80,7 +82,7 @@ func (s *Service) list(ctx context.Context, input *DeviceInput) (*core.Output[Ca
 }
 
 func (s *Service) openView(ctx context.Context, input *OpenInput) (*core.Created[CameraView], error) {
-	opened, err := s.open(ctx, input.Body.DeviceID, input.Body.CameraID, nodelink.CameraQuality(input.Body.Quality))
+	opened, err := s.open(ctx, input.Body.DeviceID, input.Body.CameraID, strings.ToLower(input.Body.AttemptID), nodelink.CameraQuality(input.Body.Quality))
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +95,7 @@ func (s *Service) closeView(ctx context.Context, input *ViewInput) (*core.Empty,
 	if err != nil {
 		return nil, err
 	}
-	closing.stop(nodelink.CameraLeft)
+	closing.stopBy(caller, nodelink.CameraLeft)
 	select {
 	case <-closing.recorded:
 		return nil, nil

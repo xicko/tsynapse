@@ -26,4 +26,5 @@ type Consent struct {
 	UsedAt       *time.Time
 	LastsSeconds int64
 	DecidedByID  string
+	OnlyPhone    bool
 }

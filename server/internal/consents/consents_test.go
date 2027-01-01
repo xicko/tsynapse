@@ -26,10 +26,17 @@ var (
 	stranger = identity.Caller{Login: "you@example.com", DeviceID: "phone-of-you"}
 )
 
-type onlyPhones struct{}
+type onlyPhones struct{ computersMay, hasNoPhone bool }
 
-func (onlyPhones) WhyNotApprover(_ context.Context, caller identity.Caller) (string, error) {
+func (o *onlyPhones) WhyNotPhone(_ context.Context, caller identity.Caller) (refused string, canAsk bool, err error) {
 	if caller.IsPerson() && strings.HasPrefix(caller.DeviceID, "phone") {
+		return "", true, nil
+	}
+	return refusal, !o.hasNoPhone, nil
+}
+
+func (o *onlyPhones) WhyNotApprover(_ context.Context, caller identity.Caller) (string, error) {
+	if caller.IsPerson() && (o.computersMay || strings.HasPrefix(caller.DeviceID, "phone")) {
 		return "", nil
 	}
 	return refusal, nil
@@ -39,15 +46,16 @@ type bench struct {
 	*coretest.Fixture
 	t       *testing.T
 	service *Service
+	devices *onlyPhones
 	now     time.Time
 }
 
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 29, 8, 0, 0, 0, time.UTC)}
+	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, devices: &onlyPhones{}, now: time.Date(2026, 12, 29, 8, 0, 0, 0, time.UTC)}
 	made.Dependencies.Now = func() time.Time { return made.now }
 	made.service = New(made.Dependencies)
-	made.service.UseApprovers(onlyPhones{})
+	made.service.UseApprovers(made.devices)
 	return made
 }
 
@@ -125,6 +133,55 @@ func TestAPhoneAllowsExactlyWhatWasAskedForOnce(t *testing.T) {
 	b.wantState(path, "used")
 	if again := b.asks(desk, "make"); again == path {
 		t.Fatal("the approval counted twice")
+	}
+}
+
+func TestWhatOnlyAPhoneAllowsNeedsItAlsoWhereComputersMay(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.devices.computersMay = true
+	look := func(caller identity.Caller, attempt string) (path string, isAllowed bool) {
+		t.Helper()
+		err := b.service.Need(identity.WithCaller(t.Context(), caller), core.Consent{
+			Kind: "camera.look", Subject: []any{"studio", attempt}, Says: wording.Say("Look at the camera of %s, live", "studio"), OnlyPhone: true,
+		})
+		if err == nil {
+			return "", true
+		}
+		var known *huma.ErrorModel
+		if !errors.As(err, &known) {
+			t.Fatal(err)
+		}
+		return strings.TrimPrefix(known.Instance, "/api/v1"), false
+	}
+	if kind, _ := b.need(desk, "make"); kind != "" {
+		t.Fatalf("a computer that may approve had to ask: %s", kind)
+	}
+	if _, isAllowed := look(phone, "first"); !isAllowed {
+		t.Fatal("a phone had to ask")
+	}
+	path, isAllowed := look(desk, "first")
+	if isAllowed || path == "" {
+		t.Fatalf("the computer got %v at %q", isAllowed, path)
+	}
+	if shown := coretest.Decode[Consent](t, b.serve(desk).Get(path).Body.Bytes()); !shown.OnlyPhone {
+		t.Fatalf("the computer reads %+v", shown)
+	}
+	b.decide(desk, path, "allow", http.StatusForbidden)
+	b.decide(phone, path, "allow", http.StatusOK)
+	if other, isAllowed := look(desk, "second"); isAllowed || other == path {
+		t.Fatal("the approval counts for another attempt")
+	}
+	if _, isAllowed := look(desk, "first"); !isAllowed {
+		t.Fatal("the approval does not count")
+	}
+	if _, isAllowed := look(desk, "first"); isAllowed {
+		t.Fatal("the approval counts twice")
+	}
+	b.devices.hasNoPhone = true
+	sent := len(b.Push.Sent())
+	if path, isAllowed := look(desk, "third"); isAllowed || path != "" || len(b.Push.Sent()) != sent {
+		t.Fatalf("without a phone the computer got %v at %q", isAllowed, path)
 	}
 }
 

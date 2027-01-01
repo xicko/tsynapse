@@ -30,6 +30,9 @@ type watched struct {
 func (c *Cameras) hold(v *viewer) (*watched, error) {
 	for {
 		held, mayWatch := c.join(v)
+		if held == nil {
+			return nil, context.Cause(v.life)
+		}
 		if mayWatch {
 			select {
 			case <-held.ready:
@@ -49,6 +52,9 @@ func (c *Cameras) hold(v *viewer) (*watched, error) {
 func (c *Cameras) join(v *viewer) (held *watched, mayWatch bool) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	if v.life.Err() != nil {
+		return nil, false
+	}
 	held = c.open[v.cameraID]
 	if held != nil && held.isLeaving {
 		return held, false
@@ -130,6 +136,10 @@ func (c *Cameras) keep(held *watched) {
 func (c *Cameras) show(held *watched) error {
 	for {
 		c.mutex.Lock()
+		if held.life.Err() != nil {
+			c.mutex.Unlock()
+			return context.Cause(held.life)
+		}
 		wanted := held.wanted()
 		c.mutex.Unlock()
 		opened, err := c.eye.Open(held.life, held.id, wanted)

@@ -33,6 +33,7 @@ type madeUpDesk struct {
 	refuses  error
 	hidden   error
 	gone     func(nodelink.CameraEnd)
+	during   func()
 	wishes   []wish
 	broken   chan error
 }
@@ -83,8 +84,11 @@ func (d *madeUpDesk) Show(_ context.Context, lookers []looker, gone func(nodelin
 	}
 	d.note("message " + strings.Join(names, ","))
 	d.mutex.Lock()
-	defer d.mutex.Unlock()
 	d.gone = gone
+	d.mutex.Unlock()
+	if d.during != nil {
+		d.during()
+	}
 	return nil
 }
 

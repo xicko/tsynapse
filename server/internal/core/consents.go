@@ -10,6 +10,7 @@ import (
 
 type Approvers interface {
 	WhyNotApprover(ctx context.Context, caller identity.Caller) (string, error)
+	WhyNotPhone(ctx context.Context, caller identity.Caller) (refusal string, canAsk bool, err error)
 }
 
 type Consent struct {
@@ -20,6 +21,8 @@ type Consent struct {
 	Quiet   bool
 
 	LastsFor time.Duration
+
+	OnlyPhone bool
 }
 
 type Consents interface {
