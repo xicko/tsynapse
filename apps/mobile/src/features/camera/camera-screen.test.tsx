@@ -56,6 +56,7 @@ async function lookAt(deviceId: string) {
 }
 
 test('the page opens before the web view on a phone can take a command', async () => {
+  hub.respond('post', '/camera-views', () => new Promise<never>(() => undefined));
   await lookAt('early');
   expect(screen.queryByText('This page stopped working')).not.toBeOnTheScreen();
   expect(await screen.findByText('Opening the camera…')).toBeOnTheScreen();
