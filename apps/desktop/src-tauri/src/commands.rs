@@ -257,7 +257,6 @@ pub async fn set_mirror(
 
 #[tauri::command]
 pub async fn set_camera(
-    app: AppHandle,
     desktop: App<'_>,
     questions: State<'_, Questions>,
     window: WebviewWindow,
@@ -274,7 +273,7 @@ pub async fn set_camera(
         if let Some(agreement) = agreed {
             agreement.turn_on(&desktop, switch)?;
             #[cfg(not(target_os = "linux"))]
-            crate::camera::ask_the_system(&app).await;
+            crate::camera::ask_the_system(window.app_handle()).await;
         }
         return Ok(());
     }
