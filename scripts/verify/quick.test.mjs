@@ -108,13 +108,37 @@ test('a change of the app is inspected and tested where it is', () => {
 });
 
 test('a text without its translation is found where a text can change, and nowhere else', () => {
-  const looks = (...files) => (chosenFor(...files)['apps-test'] ?? []).includes(missingTexts);
+  const looks = (...files) =>
+    (chosenFor(...files)['apps-test'] ?? []).some((command) => command.startsWith(missingTexts));
   assert.ok(looks('apps/mobile/src/language/mn.po'));
   assert.ok(!looks('apps/mobile/src/language/speak.test.ts'));
   const hub = chosenFor('server/internal/agents/service.go')['server-test'];
   assert.match(hub[0], / \.\/internal\/wording$/);
   const onlyTests = chosenFor('server/internal/agents/service_test.go')['server-test'];
   assert.doesNotMatch(onlyTests[0], /wording/);
+});
+
+test('the words of a translation are checked wherever one is written', () => {
+  const start = 'pnpm --filter @tsynapse/mobile exec node --test';
+  const words = 'scripts/translations.test.mjs';
+  const testsFor = (file) => chosenFor(file)['apps-test'] ?? [];
+  const app = testsFor('apps/mobile/src/language/mn.po');
+  assert.deepEqual(app, [`${start} scripts/no-missing-text.test.mjs ${words}`]);
+  for (const file of ['mongolian.json', 'mongolian-answers.json']) {
+    assert.deepEqual(testsFor(`server/internal/wording/${file}`), [
+      'pnpm turbo run @tsynapse/desktop#test @tsynapse/api#test',
+      `${start} ${words}`,
+    ]);
+  }
+  const desktop = testsFor('apps/desktop/src-tauri/src/words/mongolian.rs');
+  assert.equal(desktop.at(-1), `${start} ${words}`);
+  const ours = ['node --test scripts/lint-words.test.mjs'];
+  const strings = 'apps/mobile/modules/tsynapse-native/android/src/main/res/values/strings.xml';
+  for (const file of ['server/internal/wording/mongolian.json', strings]) {
+    assert.deepEqual(chosenFor(file).scripts, ours);
+  }
+  const program = testsFor('server/internal/wording/text.go');
+  assert.ok(program.every((command) => !command.includes(words)));
 });
 
 test('of the tests that import a changed file those beside it run', () => {

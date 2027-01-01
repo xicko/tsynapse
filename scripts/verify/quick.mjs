@@ -17,6 +17,10 @@ const ofAllLint =
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
 const withTexts = /^(apps\/mobile|packages\/ui)\/src\/(?!.+\.test\.).+\.(po|ts|tsx)$/;
+const translations =
+  /^(apps\/mobile\/src\/language\/.+\.po|apps\/desktop\/src-tauri\/src\/words\/.+\.rs|server\/internal\/wording\/.+\.json)$/;
+const ownTexts =
+  /^(apps\/desktop\/src-tauri\/src\/words\/.+\.rs|apps\/mobile\/modules\/.+\/strings\.xml|server\/internal\/wording\/.+\.json)$/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile|tools\/golangci-lint\.(mod|sum))$/;
 const ofServerLibraries = /^server\/go\.(mod|sum)$/;
 const ofServerModules = /^server\/((monterey\/)?go\.(mod|sum)|Makefile)$/;
@@ -104,7 +108,10 @@ function testMobile({ matches, inside }) {
   const changed = inside('apps/mobile', imported);
   const beside = ['--passWithNoTests', '--filter=../../scripts/verify/beside.cjs'];
   const programs = ['scripts/*.test.mjs', 'modules/*/*.test.mjs', 'plugins/*.test.mjs'];
-  const texts = matches(withTexts) ? ['scripts/no-missing-text.test.mjs'] : [];
+  const texts = [
+    matches(withTexts) && 'scripts/no-missing-text.test.mjs',
+    matches(translations) && 'scripts/translations.test.mjs',
+  ].filter(Boolean);
   const tested = matches(mobilePrograms) ? programs : texts;
   return [
     changed.length > 0 && ['jest', ...beside, '--findRelatedTests', ...changed],
@@ -162,6 +169,7 @@ function checkTheRest(files, root, base) {
   const scripts = [
     ofScripts && 'node --test scripts/**/*.test.mjs',
     !ofScripts && matches(ofDocuments) && 'node --test scripts/documents.test.mjs',
+    !ofScripts && matches(ownTexts) && 'node --test scripts/lint-words.test.mjs',
     touches('deploy') && 'node --test deploy/**/*.test.mjs',
     touches(migrations) && 'pnpm check:contract',
   ].filter(Boolean);
