@@ -73,7 +73,8 @@ test('a computer that cannot build Hermes makes the release, and the summary say
 
 test('an app whose map has no worker stops the release', async (t) => {
   const page = (worker) => `const a='maplibregl-canvas',b=${JSON.stringify(worker)};`;
-  const withMap = (worker) => appFor(t, 'assets/www.bundle/map.js', page(worker));
+  const withMap = (worker) =>
+    appFor(t, 'assets/www.bundle/_expo/static/js/web/map.js', page(worker));
   await checkMap(await withMap(workerText));
   await assert.rejects(checkMap(await withMap('')), /map would not start on a phone/);
 });

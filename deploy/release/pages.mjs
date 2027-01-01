@@ -26,7 +26,8 @@ export async function checkMap(apk) {
   try {
     run('unzip', ['-q', apk, `${webPages}/*.js`, '-d', folder]);
     const inside = join(folder, webPages);
-    const names = await readdir(inside);
+    const all = await readdir(inside, { recursive: true });
+    const names = all.filter((name) => name.endsWith('.js'));
     checkMapOnPhones(await Promise.all(names.map((name) => readFile(join(inside, name), 'utf8'))));
   } finally {
     await rm(folder, { recursive: true, force: true });
