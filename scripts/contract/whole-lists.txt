@@ -43,6 +43,7 @@
 /devices/{deviceId}/adb/pair
 /devices/{deviceId}/apps
 /devices/{deviceId}/battery-history
+/devices/{deviceId}/cameras
 /devices/{deviceId}/neighbours
 /devices/{deviceId}/not-back
 /devices/{deviceId}/packages
