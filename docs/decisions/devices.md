@@ -24,6 +24,17 @@ What would tell too much about the owner, or stop, wake or open the wrong thing,
 | Windows shuts down fully, without fast start, and never with `shutdown.exe /t` | Many network cards do not wake a computer from fast start. With a waiting time above 0, `shutdown.exe` closes programs by force |
 | On a Mac the lock uses `SACLockScreenImmediate` and `com.apple.sessionagent.screenIsLocked`, which Apple does not document | The documented ways need the permission for accessibility, only turn the screen off, or need a separate run loop. The node says so when they are gone |
 
+## The camera of a computer
+
+| Decision | Why |
+| --- | --- |
+| Each picture is a JPEG of its own, without H.264 or WebRTC | Most USB cameras already give it, every web view shows it, and after a dropped picture nothing has to be repaired. 640 × 360 at 10 a second needs about 0.2 MB/s |
+| On macOS and Windows the desktop app reads the camera, not the node | macOS gives the permission to an app. An installed node on Windows does not run in the session of the person, so it can show no message there |
+| Linux uses `go4vl` (0.8.3), not `webcam` of blackjack (0.6.2) | `webcam` keeps the camera busy for every program after a failed start, and hides why it failed. It is 350 KB smaller |
+| A camera that gives only raw data is not offered | It needs libcamera, which is a library in C, and the node is built without C for every system |
+| The camera never changes to a smaller size while somebody looks | Each change turns the camera off and on, and the light with it. The node makes the picture smaller instead |
+| A view belongs to one device, not to the login | Another program with the login of the owner could otherwise look along without a question on the phone |
+
 ## A device in a hand
 
 | Decision | Why |

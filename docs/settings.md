@@ -10,7 +10,7 @@ They are in `~/tsynapse/hub.env`. After a change run `~/tsynapse/hub.sh start`.
 | --- | --- | --- |
 | `TSYN_ALLOWED_LOGINS` | The Tailscale logins that may use the hub. Each of them can run commands on all devices | set by `hub.sh install` |
 | `TSYN_ALLOWED_TAGS` | Tags of the tailnet whose devices may call the hub too, such as `tag:server` | none |
-| `TSYN_TRUSTED_NODES` | Capabilities that are approved for a node independently of the app: `terminal:nEXAMPLE1CNTRL,agent:laptop.example.ts.net`. Possible values are `adb`, `terminal`, `agent`, `folders`, `explorer` and `backup`. `hub.sh trust` adds to it | only what was approved in the app |
+| `TSYN_TRUSTED_NODES` | Capabilities that are approved for a node independently of the app: `terminal:nEXAMPLE1CNTRL,agent:laptop.example.ts.net`. Possible values are `adb`, `terminal`, `agent`, `folders`, `explorer`, `camera` and `backup`. `hub.sh trust` adds to it | only what was approved in the app |
 | `TSYN_TRUST_FROM` | Which devices may approve capabilities in the app: `phones`, `any`, `none` or a list of device IDs. See [security.md](security.md#trust-from-the-app) | phones and tablets while one login is allowed, nobody with several |
 | `TSYN_NOTIFICATION_RETENTION` | How long mirrored notifications, those that one device shows from another, are kept, in hours: `168h` is a week | `720h`, 30 days |
 | `TSYN_APP_ALIASES` | Clones of an app that are treated as the original app: `com.example.copy:com.example.app` | none |
@@ -36,7 +36,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | --- | --- | --- | --- |
 | `TSYN_HUB_URL` | `--hub` | The address of the hub | set by the command that the hub prints |
 | `TSYN_HUB_DEVICE` | `--hub-device` | The device ID of the hub. The node refuses another device at its address | set by the command that the hub prints |
-| `TSYN_NODE_CAPABILITIES` | `--capabilities` | The capabilities of the node: `battery`, `wake`, `adb`, `power`, `terminal`, `agent`, `notifications`, `files`, `folders`, `explorer`. The log of the node names a word that does not exist | `battery,wake,adb,power` for a new installation |
+| `TSYN_NODE_CAPABILITIES` | `--capabilities` | The capabilities of the node: `battery`, `wake`, `adb`, `power`, `terminal`, `agent`, `notifications`, `files`, `folders`, `explorer`, `camera`. The log of the node names a word that does not exist | `battery,wake,adb,power` for a new installation |
 | `TSYN_AGENT_ROOTS` | `--agent-roots` | The folders where AI agents may work. `tsyn install` creates a missing one inside the home folder | none, and no agents |
 | `TSYN_RECEIVE_DIR` | `--receive-dir` | The folder for files that are sent to this computer. `tsyn install` creates a missing one inside the home folder | none, and no files |
 | `TSYN_RECEIVE_PORT` | | A fixed port for direct file transfers to or from this computer, for firewall rules | a random free port, only while a transfer is active |

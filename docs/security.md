@@ -67,6 +67,7 @@ A name in brackets is an automated test that fails when the main part of the sen
 | `power` | in a new installation, never by an update | no. Its owner decides at the computer (`TestInstallingAgainUpdatesTheProgramAndKeepsTheSettings`) |
 | `files`, `notifications` | no | no (`TestANodeReadsNothingPrivateUnlessItIsToldTo`) |
 | `adb` | in a new installation | yes (`TestANodeIsTrustedPerCapability`) |
+| `camera` | no, and never by an update | yes (`TestAFreshSetupTrustsNobody`) |
 | `terminal`, `agent`, `folders`, `explorer` | no | yes (`a_new_computer_gives_nobody_a_shell_or_its_notifications`, `TestAFreshSetupTrustsNobody`) |
 | `backup` | offered by every node | yes (`TestAComputerKeepsCopiesOnlyWhenItIsAllowed`) |
 
@@ -226,6 +227,17 @@ The Android app opens a shell on its own phone. It runs as the app, so it reache
 - **A paired computer has a shell on the phone,** over the network and by cable. Every program of that account can use it with plain `adb`. Android keeps the computer as long as it connects once in 7 days. **Taking back the trust in `adb` does not end the pairing.** Remove it on the phone.
 - **Wireless debugging stays on after the pairing,** until the owner turns it off.
 - **The app remembers the last 50 commands,** on that device only and without those that look like a secret. (`are kept on this device, but none with a typed secret`, `does not grow without end`)
+
+### The camera of a computer
+
+- **Only the login that owns the computer may look.** Every other login and a tagged machine get 403, also when they are allowed on the hub. A computer whose owner the hub does not know shows its camera to nobody. (`TestOnlyTheOwnerOfAComputerSeesItsCamera`)
+- **The person at the computer sees it first.** A message names the login and the device that looks, and only then the camera is opened. When the message cannot be shown, no picture leaves the computer. That holds when nobody is logged in, when another account is in front, and when the message disappears later. With a locked screen it waits on the lock screen or among the messages, as the system decides. (`TestTheMessageIsThereAsLongAsTheCameraIsOn`, `TestNoPictureWithoutTheMessage`, `TestAMessageThatGoesAwayEndsTheView`)
+- **The message stays while somebody looks,** and its button ends all views at once. On Linux, closing the message ends them, too, because not every desktop shows buttons. (`TestTheComputerEndsEachView`, `TestTheDesktopSaysWhoLooks`)
+- **The camera runs only while somebody looks.** It closes 2 seconds after the last viewer. A view ends 20 seconds after the last sign of its device, when its page is closed for 10 seconds, after an hour, and when the computer or the device loses its trust. (`TestTheCameraClosesWhenNobodyLooks`, `TestAViewNobodyWatchesEnds`, `TestADeviceWithoutAccessSeesNothingMore`)
+- **A view belongs to the device that opened it,** so another program with the same login cannot look along. Each device of the login can end it. (`TestAViewBelongsToTheDeviceThatOpenedIt`)
+- **The light of the camera is not touched.** tsynapse sets its size and format, and no other control.
+- **Pictures are never stored or logged,** neither on the computer nor on the hub. The audit log has who looked at which computer, when it began and ended, and what was refused.
+- **Agents have no tool for it,** and a computer [needs the phone each time](security-of-agents.md#what-a-computer-needs-the-phone-for). But an agent or any other program on the same computer can open the camera by itself, without tsynapse and without this message. Cover the lens if that matters to you.
 
 ## Installing
 

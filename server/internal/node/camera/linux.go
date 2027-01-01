@@ -247,7 +247,8 @@ func (l *linuxLens) Watch(ctx context.Context, see func(frame)) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	return asEnding(l.path, cmp.Or(failure, errStalled))
+	_, _, missing := ask(l.path)
+	return asEnding(l.path, cmp.Or(missing, failure, errStalled))
 }
 
 func (l *linuxLens) Close() {

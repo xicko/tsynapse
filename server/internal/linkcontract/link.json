@@ -5651,6 +5651,9 @@
           "device": {
             "type": "string"
           },
+          "language": {
+            "type": "string"
+          },
           "login": {
             "type": "string"
           },

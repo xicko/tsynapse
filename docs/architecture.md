@@ -39,7 +39,8 @@ Each larger part has a page: what it is made of, what it promises, and what it n
 | [folders.md](architecture/folders.md) | synced folders |
 | [explorer.md](architecture/explorer.md) | all files of a device, in one explorer |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
-| [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, mock locations, and phones for tests by agents |
+| [cameras.md](architecture/cameras.md) | the camera of a computer, live |
+| [phone-control.md](architecture/phone-control.md) | ADB, the screen of a phone, and phones for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of AI agents, their limits and the queue for heavy work |
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | pages and pictures that an agent shows, and web pages that it runs |
@@ -85,7 +86,8 @@ Names that do not say what is inside:
 | `consents`, `ownerkey` | the question on the phone before the hub may do something on a computer, and the key of the phone that allows an agent what it may never allow itself |
 | `commandline`, `commandline/danger` | whether a command of an agent can be allowed for good, and whether it can destroy something |
 | `screens`, `node/screen` | the screen of an Android phone in the app |
-| `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one for its active work |
+| `cameras`, `node/camera` | the camera of a computer in the app |
+| `node/seat`, `node/bell` | lets only one node work on a computer, and asks a running one for its active work. The desktop app gives it the camera there, too |
 | `node/straight`, `node/room` | the port for direct file transfers, and the free disk space with the folder that grew |
 | `node/comeback`, `node/leftovers`, `node/unfinished` | programs after a restart, finished worktrees, and work that was never pushed |
 | `node/repositories`, `node/checkouts` | finds the Git repositories of a computer, and all worktrees of each |
