@@ -10,6 +10,7 @@ use crate::words::Reason;
 
 const MOVING: &str = "made-up";
 const IN_USE: &str = "made-up-in-use";
+const IN_USE_LATE: &str = "made-up-in-use-late";
 const GREY: u8 = 128;
 const DARKEST: u32 = 16;
 const SHADES: u32 = 220;
@@ -27,6 +28,7 @@ pub struct MadeUp {
     width: u32,
     height: u32,
     shift: u32,
+    is_in_use: bool,
 }
 
 pub fn list() -> List {
@@ -39,6 +41,7 @@ pub fn list() -> List {
         cameras: vec![
             camera(MOVING, "Made-up camera", false),
             camera(IN_USE, "Made-up phone in use", true),
+            camera(IN_USE_LATE, "Made-up camera in use", false),
         ],
         lacks: None,
     }
@@ -47,10 +50,11 @@ pub fn list() -> List {
 impl Lens for MadeUp {
     fn open(wish: &Wish) -> Result<Self, End> {
         match wish.camera_id.as_str() {
-            MOVING => Ok(Self {
+            id @ (MOVING | IN_USE_LATE) => Ok(Self {
                 width: wish.longest_side & !1,
                 height: (wish.longest_side * 9 / 16) & !1,
                 shift: 0,
+                is_in_use: id == IN_USE_LATE,
             }),
             IN_USE => Err(End::InUse),
             _ => Err(End::Unplugged),
@@ -58,6 +62,9 @@ impl Lens for MadeUp {
     }
 
     fn look(&mut self) -> Result<Option<Picture>, End> {
+        if self.is_in_use {
+            return Err(End::InUse);
+        }
         sleep(BETWEEN);
         self.shift += 4;
         let shift = self.shift;

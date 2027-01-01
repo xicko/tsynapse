@@ -1,3 +1,5 @@
+#[cfg(any(windows, test))]
+mod seen;
 #[cfg_attr(target_os = "macos", path = "mac.rs")]
 #[cfg_attr(windows, path = "windows.rs")]
 mod system;
@@ -33,7 +35,6 @@ use crate::{
 };
 
 pub const SCHEME: &str = "looked-at";
-const PAGE: &str = "looked-at://localhost/";
 const STOP: &str = "/stop";
 const PAGE_LOADS: Duration = Duration::from_secs(3);
 const WIDTH: f64 = 340.0;
@@ -55,6 +56,21 @@ pub struct Notice {
     is_leaving: AtomicBool,
 }
 
+struct Leaving<'a>(&'a AtomicBool);
+
+impl<'a> From<&'a AtomicBool> for Leaving<'a> {
+    fn from(is_leaving: &'a AtomicBool) -> Self {
+        is_leaving.store(true, Ordering::SeqCst);
+        Self(is_leaving)
+    }
+}
+
+impl Drop for Leaving<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 impl Notice {
     pub fn new(app: AppHandle) -> Self {
         Self {
@@ -70,8 +86,12 @@ impl Notice {
     pub async fn show(&self, lookers: &[Looker]) -> Result<()> {
         let _turn = self.turn.lock().await;
         let number = self.write(text(&words().looked_at, lookers));
-        let address = Url::parse(&format!("{PAGE}{number}")).map_err(tauri::Error::InvalidUrl)?;
+        let address = address_of(number, cfg!(windows));
+        let address = Url::parse(&address).map_err(tauri::Error::InvalidUrl)?;
         let size = LogicalSize::new(WIDTH, height(lookers.len()));
+        if self.window().is_some_and(|window| !is_seen(&window)) {
+            self.close().await?;
+        }
         let window = match self.window() {
             Some(window) => {
                 window.set_size(size)?;
@@ -89,12 +109,7 @@ impl Notice {
     }
 
     pub fn is_shown(&self) -> bool {
-        self.page().is_some()
-            && self.window().is_some_and(|window| {
-                window.is_visible().unwrap_or_default()
-                    && !window.is_minimized().unwrap_or(true)
-                    && system::is_in_front_of_somebody(&window)
-            })
+        self.page().is_some() && self.window().is_some_and(|window| is_seen(&window))
     }
 
     pub fn take_away(self: &Arc<Self>) {
@@ -156,12 +171,11 @@ impl Notice {
         let Some(window) = self.window() else {
             return Ok(());
         };
-        self.is_leaving.store(true, Ordering::SeqCst);
+        let _leaving = Leaving::from(&self.is_leaving);
         system::let_go(&window).await?;
         window.destroy()?;
         drop(window);
         is_gone_soon(&self.app, LOOKED_AT).await;
-        self.is_leaving.store(false, Ordering::SeqCst);
         Ok(())
     }
 
@@ -209,6 +223,20 @@ pub fn serve(context: UriSchemeContext<'_, Wry>, request: Request<Vec<u8>>) -> R
         .header(header::CACHE_CONTROL, "no-store")
         .body(text.into_bytes())
         .unwrap_or_default()
+}
+
+fn is_seen(window: &WebviewWindow) -> bool {
+    window.is_visible().unwrap_or_default()
+        && !window.is_minimized().unwrap_or(true)
+        && system::is_in_front_of_somebody(window)
+}
+
+fn address_of(number: u64, is_windows: bool) -> String {
+    if is_windows {
+        format!("http://{SCHEME}.localhost/{number}")
+    } else {
+        format!("{SCHEME}://localhost/{number}")
+    }
 }
 
 fn number_of(path: &str) -> Option<u64> {
@@ -299,6 +327,28 @@ mod tests {
         assert!(page.contains("&lt;/p>&lt;style>"));
         assert!(page.contains("&amp;lt;"));
         assert_eq!(page.matches("<style>").count(), 1);
+    }
+
+    #[test]
+    fn each_system_finds_the_page_at_its_own_address() {
+        assert_eq!(address_of(2, true), "http://looked-at.localhost/2");
+        assert_eq!(address_of(2, false), "looked-at://localhost/2");
+        for is_windows in [true, false] {
+            let address = Url::parse(&address_of(2, is_windows)).unwrap();
+            assert_eq!(number_of(address.path()), Some(2));
+            assert_eq!(address.join(STOP).unwrap().path(), STOP);
+        }
+    }
+
+    #[test]
+    fn the_app_can_quit_after_the_message_did_not_close() {
+        let is_leaving = AtomicBool::default();
+        let close = || {
+            let _leaving = Leaving::from(&is_leaving);
+            assert!(is_leaving.load(Ordering::SeqCst));
+            Err::<(), _>(())
+        };
+        assert!(close().is_err() && !is_leaving.load(Ordering::SeqCst));
     }
 
     #[test]

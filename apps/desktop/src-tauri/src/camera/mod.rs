@@ -20,6 +20,7 @@ use tauri::{
 use tokio::{
     process::Command,
     sync::{Mutex as Turn, watch},
+    task::JoinSet,
 };
 
 #[cfg(feature = "made-up-camera")]
@@ -158,17 +159,24 @@ impl House for Cameras {
     }
 
     async fn show(&self, lookers: &[Looker]) -> bool {
-        match self.notice.show(lookers).await {
-            Ok(()) => self.notice.is_shown(),
-            Err(error) => {
+        let (notice, lookers) = (Arc::clone(&self.notice), lookers.to_vec());
+        let mut showing = JoinSet::new();
+        showing.spawn(async move { notice.show(&lookers).await });
+        match showing.join_next().await {
+            Some(Ok(Ok(()))) => self.is_shown().await,
+            Some(Ok(Err(error))) => {
                 log::error!("nobody would see who looks at the camera: {error}");
                 false
             }
+            _ => false,
         }
     }
 
     async fn is_shown(&self) -> bool {
-        self.notice.is_shown()
+        let notice = Arc::clone(&self.notice);
+        spawn_blocking(move || notice.is_shown())
+            .await
+            .unwrap_or_default()
     }
 
     fn take_away(&self) {

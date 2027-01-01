@@ -77,20 +77,25 @@ fn read_from<L: Lens + 'static>(
 
 fn look_through<L: Lens>(wish: &Wish, events: &SyncSender<Event>) -> Result<(), End> {
     let mut lens = L::open(wish)?;
-    if events.send(Event::Opened).is_err() {
-        return Ok(());
+    let first = loop {
+        if let Some(picture) = lens.look()? {
+            break picture;
+        }
+    };
+    for event in [Event::Opened, Event::Seen(first)] {
+        if events.send(event).is_err() {
+            return Ok(());
+        }
     }
     let between = Duration::from_secs(1) / wish.frames_per_second.max(1);
     let between = between.saturating_sub(between / EARLY);
-    let mut given: Option<Instant> = None;
+    let mut given = Instant::now();
     loop {
         let Some(picture) = lens.look()? else {
             continue;
         };
-        if given.is_none_or(|given| given.elapsed() >= between)
-            && events.try_send(Event::Seen(picture)).is_ok()
-        {
-            given = Some(Instant::now());
+        if given.elapsed() >= between && events.try_send(Event::Seen(picture)).is_ok() {
+            given = Instant::now();
         }
     }
 }
@@ -177,12 +182,14 @@ mod tests {
     }
 
     #[test]
-    fn a_camera_that_does_not_open_says_why() {
-        let (_told, mut heard) = start(1, 640);
-        assert_eq!(
-            next(&mut heard).unwrap(),
-            br#"{"ended":{"number":7,"why":"in-use"}}"#
-        );
-        assert_eq!(next(&mut heard), None);
+    fn a_camera_that_gives_no_first_picture_was_never_open() {
+        for camera in [1, 2] {
+            let (_told, mut heard) = start(camera, 640);
+            assert_eq!(
+                next(&mut heard).unwrap(),
+                br#"{"ended":{"number":7,"why":"in-use"}}"#
+            );
+            assert_eq!(next(&mut heard), None);
+        }
     }
 }

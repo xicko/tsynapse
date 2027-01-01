@@ -26,6 +26,7 @@ struct Room {
     script: &'static str,
     folder: TempDir,
     lookers: Mutex<Vec<Looker>>,
+    answers: AtomicBool,
 }
 
 impl Room {
@@ -36,6 +37,7 @@ impl Room {
             script,
             folder: tempdir().unwrap(),
             lookers: Mutex::default(),
+            answers: AtomicBool::new(true),
         }
     }
 
@@ -63,6 +65,9 @@ impl House for Room {
     }
 
     async fn is_shown(&self) -> bool {
+        if !self.answers.load(SeqCst) {
+            pending::<()>().await;
+        }
         self.has_lookers() && self.shows.load(SeqCst)
     }
 
@@ -170,6 +175,20 @@ async fn a_camera_closes_when_the_message_disappears() {
         room.shows.store(false, SeqCst);
         assert_eq!(node.hears().await, r#"{"notShown":1}"#);
         assert!(room.reader_ended());
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_camera_closes_when_nobody_can_say_whether_the_message_is_there() {
+    let room = Room::new(GIVES);
+    beside(&room, async |mut node, _listener| {
+        node.says(SHOW).await;
+        node.says(OPEN).await;
+        while node.hears().await != "picture MJPG" {}
+        room.answers.store(false, SeqCst);
+        assert_eq!(node.hears().await, r#"{"notShown":1}"#);
+        assert!(room.reader_ended() && !room.has_lookers());
     })
     .await;
 }

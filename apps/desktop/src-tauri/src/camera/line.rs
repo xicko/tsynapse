@@ -28,6 +28,8 @@ const AGAIN: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_millis(500);
 const LONGEST_SENDING: Duration = Duration::from_secs(5);
 const LETS_GO: Duration = Duration::from_secs(2);
+const LONGEST_SHOWING: Duration = Duration::from_secs(5);
+const LONGEST_ANSWER: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub struct Signals {
@@ -131,7 +133,8 @@ impl<H: House> Line<'_, H> {
                 Ok(())
             }
             Ok(Asked::Show { number, lookers }) => {
-                if self.house.show(&lookers).await {
+                let show = timeout(LONGEST_SHOWING, self.house.show(&lookers));
+                if show.await.unwrap_or_default() {
                     self.shown = Some(number);
                     return self.say(&Said::Shown(number)).await;
                 }
@@ -153,7 +156,7 @@ impl<H: House> Line<'_, H> {
     }
 
     async fn open(&mut self, wish: &Wish) -> tungstenite::Result<()> {
-        if self.shown.is_none() || !self.house.is_shown().await {
+        if self.shown.is_none() || !self.is_shown().await {
             log::warn!("a camera stays off, because nobody would see who looks");
             return self.say_ended(wish.number, End::Other).await;
         }
@@ -221,8 +224,14 @@ impl<H: House> Line<'_, H> {
         self.say(&Said::Stop(true)).await
     }
 
+    async fn is_shown(&self) -> bool {
+        timeout(LONGEST_ANSWER, self.house.is_shown())
+            .await
+            .unwrap_or_default()
+    }
+
     async fn look(&mut self) -> tungstenite::Result<()> {
-        if self.house.is_shown().await {
+        if self.is_shown().await {
             return Ok(());
         }
         log::warn!("the message about the camera is not visible any more");

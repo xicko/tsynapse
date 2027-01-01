@@ -55,9 +55,10 @@ On macOS and Windows the app reads the camera, also beside a node that was insta
 - **The app connects to the node only while the switch is on,** and again every 5 seconds when the connection ended.
 - **A camera is read by a child, `tsynapse read-camera`,** so that a crash in a driver does not end the app. It ends with its input.
 - **The message is a small window of its own,** always on top, without the page of the app and without scripts. Closing it does the same as its button.
+- **The camera is off as soon as nobody would see the message.** On Windows it stays on the virtual desktop where it came up, so a change of the desktop ends the views, and so does dragging it off the screen. The next look brings it up in front again.
 - **macOS asks for the camera** when the switch is turned on, or when the window comes to the front and nobody has answered yet. Windows asks nothing. Its privacy settings can refuse the camera to all desktop apps.
 - **With the hardened runtime, which is off,** the app would also need the entitlement `com.apple.security.device.camera`.
-- **To try it without a camera,** build with `--features made-up-camera`. The app then offers a moving picture and a second camera that is always in use, and never touches a real one.
+- **To try it without a camera,** build with `--features made-up-camera`. The app then offers a moving picture and two cameras that are in use, one from the start and one only at the first picture, and never touches a real one.
 
 ## Removing messages
 

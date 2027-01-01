@@ -121,9 +121,27 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_without_a_known_rate_is_tried_after_the_others() {
+        let format = |width, rate| CameraFormat::new_from(width, 480, FrameFormat::YUYV, rate);
+        let formats = vec![
+            format(320, 0),
+            format(1280, 0),
+            format(640, 0),
+            format(1920, 30),
+        ];
+        let sizes: Vec<_> = best_first(formats, &wish(640))
+            .iter()
+            .map(|format| format.resolution().width())
+            .collect();
+        assert_eq!(sizes, [1920, 640, 1280, 320]);
+    }
+
+    #[test]
     fn a_camera_of_another_program_is_named_so() {
         let refused = |sign: &str| reason(&NokhwaError::GeneralError(format!("x: {sign} (y)")));
-        assert_eq!(refused(IN_USE[0]), End::InUse);
+        for sign in IN_USE {
+            assert_eq!(refused(sign), End::InUse);
+        }
         assert_eq!(refused(UNPLUGGED[0]), End::Unplugged);
         assert_eq!(refused("something new"), End::Other);
     }
