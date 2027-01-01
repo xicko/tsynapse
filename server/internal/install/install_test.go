@@ -102,6 +102,29 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 	}
 }
 
+func TestInstallingAgainKeepsTheFoldersOfThePath(t *testing.T) {
+	laptop := newMachine(t, "darwin")
+	tools, gone, added := filepath.Join(laptop.home, "tools"), filepath.Join(laptop.home, "gone"), filepath.Join(laptop.home, "added")
+	for _, folder := range []string{tools, added} {
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := func(folders ...string) string { return strings.Join(folders, string(pathSeparator)) }
+	for _, step := range []struct{ shell, want string }{
+		{path(tools, gone, "/usr/bin"), path(tools, gone, "/usr/bin")},
+		{path("/usr/bin"), path(tools, "/usr/bin")},
+		{path(added, "/usr/bin"), path(added, "/usr/bin", tools)},
+		{"", path(added, "/usr/bin", tools)},
+	} {
+		laptop.searchPath = step.shell
+		laptop.mustInstall(t, ourHub)
+		if got := laptop.values(t)[pathSetting]; got != step.want {
+			t.Errorf("after an installation with %q the node searches %q, want %q", step.shell, got, step.want)
+		}
+	}
+}
+
 func TestTheInstallerSaysWhenATerminalDoesNotFindTsyn(t *testing.T) {
 	const missing = "a terminal does not find tsyn by its name"
 	for _, system := range everySystem {

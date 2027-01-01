@@ -47,7 +47,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | `TSYN_NODE_HEAVY_PLACES` | | How many commands of `tsyn heavy` may run in parallel while the computer has enough free resources. Only for a computer that is dedicated to agents: leave it at 1 where you work yourself. It takes effect immediately, without `tsyn install` | `1` |
 | `TSYN_RELEASE_KEY` | `--release-key` | The public keys that may sign an update | the keys of the hub at the time of the installation |
 | `TSYN_NODE_SHELL` | | The program that a terminal starts | the login shell, on Windows PowerShell |
-| `TSYN_NODE_PATH` | | The `PATH` of the node. On Linux and macOS each `tsyn install` overwrites it with the `PATH` of its shell | the `PATH` of the system |
+| `TSYN_NODE_PATH` | | The `PATH` of the node. On Linux and macOS each `tsyn install` adds the folders of the `PATH` of its shell, before the others when one is new, and removes only folders that do not exist any more | the `PATH` of the system |
 | `TSYN_ADB_PATH`, `TSYN_CLAUDE_PATH`, `TSYN_CODEX_PATH` | | The full path of a program that is not detected automatically | detected |
 | `TSYN_LOG_LEVEL` | | `debug`, `info`, `warn` or `error` | `info` |
 | `TSYN_LOG_FILE` | | The path of the log file | `node.log` next to the settings |
