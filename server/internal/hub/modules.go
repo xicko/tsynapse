@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/apptrials"
 	"github.com/xicko/tsynapse/server/internal/audit"
 	"github.com/xicko/tsynapse/server/internal/backups"
+	"github.com/xicko/tsynapse/server/internal/cameras"
 	"github.com/xicko/tsynapse/server/internal/care"
 	"github.com/xicko/tsynapse/server/internal/clipboard"
 	"github.com/xicko/tsynapse/server/internal/consents"
@@ -55,6 +56,7 @@ type modules struct {
 	appTrials     *apptrials.Service
 	audit         *audit.Service
 	backups       *backups.Service
+	cameras       *cameras.Service
 	care          *care.Service
 	clipboard     *clipboard.Service
 	consents      *consents.Service
@@ -149,6 +151,7 @@ func (h *Hub) build() *modules {
 	m.fileSearch = filesearch.New(dependencies)
 	m.packages = packages.New(dependencies)
 	m.screens = screens.New(dependencies)
+	m.cameras = cameras.New(dependencies)
 	m.screens.UseOnlookers(m.onlookers)
 	m.appTrials = apptrials.New(dependencies, m.programs, m.testPhones, m.devices)
 	m.status = status.New(dependencies, status.Sources{Computers: m.nodes, Notifications: m.notifications, Push: m.push, Backups: m.backups})
@@ -249,6 +252,7 @@ func (m *modules) all() []core.Module {
 		m.folders,
 		m.terminals,
 		m.screens,
+		m.cameras,
 		m.onlookers,
 		m.agents,
 		m.accounts,

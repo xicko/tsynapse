@@ -6897,6 +6897,115 @@
         ],
         "type": "object"
       },
+      "Camera": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "Stays the same as long as the camera is plugged in at the same place",
+            "type": "string"
+          },
+          "isPhone": {
+            "description": "A phone that the computer uses as a camera. Opening it takes the camera of the phone, so nothing chooses it by itself",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "isPhone"
+        ],
+        "type": "object"
+      },
+      "CameraList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Camera"
+            },
+            "type": "array"
+          },
+          "lacks": {
+            "description": "Why this computer cannot name its cameras now",
+            "enum": [
+              "not-allowed",
+              "nobody-there",
+              "app-closed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CameraQuality": {
+        "additionalProperties": false,
+        "properties": {
+          "bytesPerSecond": {
+            "description": "How much may be under way decides how many pictures are left out",
+            "format": "int64",
+            "maximum": 4000000,
+            "minimum": 20000,
+            "type": "integer"
+          },
+          "framesPerSecond": {
+            "format": "int64",
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "longestSide": {
+            "description": "Pixels. The pictures are never larger than the camera gives them",
+            "format": "int64",
+            "maximum": 1920,
+            "minimum": 160,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "longestSide",
+          "framesPerSecond",
+          "bytesPerSecond"
+        ],
+        "type": "object"
+      },
+      "CameraView": {
+        "additionalProperties": false,
+        "properties": {
+          "cameraId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "endsAt": {
+            "description": "When the view ends by itself",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "cameraId",
+          "createdAt",
+          "endsAt"
+        ],
+        "type": "object"
+      },
       "ChangeAgentSettingsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -10616,7 +10725,8 @@
               "agent",
               "backup",
               "folders",
-              "explorer"
+              "explorer",
+              "camera"
             ],
             "type": "string"
           },
@@ -12461,7 +12571,8 @@
                 "folders",
                 "notifications",
                 "backup",
-                "explorer"
+                "explorer",
+                "camera"
               ],
               "type": "string"
             },
@@ -13392,6 +13503,30 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "OpenInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "cameraId": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "deviceId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/CameraQuality"
+          }
+        },
+        "required": [
+          "deviceId",
+          "cameraId",
+          "quality"
+        ],
         "type": "object"
       },
       "OpenPageInputBody": {
@@ -17318,7 +17453,8 @@
               "folders",
               "notifications",
               "backup",
-              "explorer"
+              "explorer",
+              "camera"
             ],
             "type": "string"
           },
@@ -18494,7 +18630,8 @@
               "terminal",
               "agent",
               "folders",
-              "explorer"
+              "explorer",
+              "camera"
             ],
             "type": "string"
           },
@@ -26423,6 +26560,89 @@
         ]
       }
     },
+    "/camera-views": {
+      "post": {
+        "operationId": "open-camera-view",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraView"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look at a camera of a computer. The computer says who looks",
+        "tags": [
+          "cameras"
+        ]
+      }
+    },
+    "/camera-views/{viewId}": {
+      "delete": {
+        "operationId": "close-camera-view",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "viewId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop to look at a camera",
+        "tags": [
+          "cameras"
+        ]
+      }
+    },
     "/chats": {
       "get": {
         "operationId": "list-chats",
@@ -28301,6 +28521,48 @@
         "summary": "Read how the battery of a device went in the last 7 days. Only for its owner",
         "tags": [
           "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/cameras": {
+      "get": {
+        "operationId": "list-cameras",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Name the cameras of a computer, without opening one",
+        "tags": [
+          "cameras"
         ]
       }
     },
@@ -33779,7 +34041,8 @@
                 "agent",
                 "backup",
                 "folders",
-                "explorer"
+                "explorer",
+                "camera"
               ],
               "type": "string"
             }
@@ -33828,7 +34091,8 @@
                 "agent",
                 "backup",
                 "folders",
-                "explorer"
+                "explorer",
+                "camera"
               ],
               "type": "string"
             }

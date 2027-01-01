@@ -28,7 +28,7 @@ type Node struct {
 	Version        string                  `json:"version"`
 	OS             string                  `json:"os"`
 	Arch           string                  `json:"arch"`
-	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,power,adb,terminal,agent,files,folders,notifications,backup,explorer" doc:"What the hub uses this node for"`
+	Capabilities   []string                `json:"capabilities" nullable:"false" enum:"battery,wake,power,adb,terminal,agent,files,folders,notifications,backup,explorer,camera" doc:"What the hub uses this node for"`
 	Withheld       []WithheldCapability    `json:"withheldCapabilities" nullable:"false" doc:"What the node offers and the hub does not use"`
 	Unavailable    []UnavailableCapability `json:"unavailableCapabilities,omitempty" nullable:"false" doc:"What the owner of the node allowed and the node cannot do now. A node of an older version does not say it"`
 	OffersCopies   bool                    `json:"offersCopies,omitempty" doc:"This computer can keep copies of the backups, and nobody allowed it yet"`
@@ -53,7 +53,7 @@ type NodeDisk struct {
 }
 
 type WithheldCapability struct {
-	Capability string `json:"capability" enum:"adb,terminal,agent,folders,explorer"`
+	Capability string `json:"capability" enum:"adb,terminal,agent,folders,explorer,camera"`
 	Reason     string `json:"reason" doc:"Why, and which setting changes it" translate:"yes"`
 }
 
@@ -64,7 +64,7 @@ type NodeTrust struct {
 }
 
 type GivenTrust struct {
-	Capability string     `json:"capability" enum:"adb,terminal,agent,backup,folders,explorer"`
+	Capability string     `json:"capability" enum:"adb,terminal,agent,backup,folders,explorer,camera"`
 	Source     string     `json:"source" enum:"setting,app" doc:"What the setting of the hub allows can only be changed there"`
 	By         string     `json:"by,omitempty" doc:"The name of the device that allowed it in the app"`
 	At         *time.Time `json:"at,omitempty"`

@@ -2226,6 +2226,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/camera-views': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Look at a camera of a computer. The computer says who looks */
+    readonly post: operations['open-camera-view'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/camera-views/{viewId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Stop to look at a camera */
+    readonly delete: operations['close-camera-view'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/chats': {
     readonly parameters: {
       readonly query?: never;
@@ -2783,6 +2817,23 @@ export interface paths {
     };
     /** Read how the battery of a device went in the last 7 days. Only for its owner */
     readonly get: operations['get-battery-history'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/cameras': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Name the cameras of a computer, without opening one */
+    readonly get: operations['list-cameras'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -8478,6 +8529,48 @@ export interface components {
        */
       readonly sizeBytes?: number;
     };
+    readonly Camera: {
+      /** @description Stays the same as long as the camera is plugged in at the same place */
+      readonly id: string;
+      /** @description A phone that the computer uses as a camera. Opening it takes the camera of the phone, so nothing chooses it by itself */
+      readonly isPhone: boolean;
+      readonly name: string;
+    };
+    readonly CameraList: {
+      readonly items: readonly components['schemas']['Camera'][];
+      /**
+       * @description Why this computer cannot name its cameras now
+       * @enum {string}
+       */
+      readonly lacks?: 'not-allowed' | 'nobody-there' | 'app-closed';
+    };
+    readonly CameraQuality: {
+      /**
+       * Format: int64
+       * @description How much may be under way decides how many pictures are left out
+       */
+      readonly bytesPerSecond: number;
+      /** Format: int64 */
+      readonly framesPerSecond: number;
+      /**
+       * Format: int64
+       * @description Pixels. The pictures are never larger than the camera gives them
+       */
+      readonly longestSide: number;
+    };
+    readonly CameraView: {
+      readonly cameraId: string;
+      /** Format: date-time */
+      readonly createdAt: string;
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When the view ends by itself
+       */
+      readonly endsAt: string;
+      /** Format: uuid */
+      readonly id: string;
+    };
     readonly ChangeAgentSettingsInputBody: {
       /** @enum {string} */
       readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
@@ -9920,7 +10013,8 @@ export interface components {
       /** @description The name of the device that allowed it in the app */
       readonly by?: string;
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
+      readonly capability:
+        'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer' | 'camera';
       /**
        * @description What the setting of the hub allows can only be changed there
        * @enum {string}
@@ -10724,6 +10818,7 @@ export interface components {
         | 'notifications'
         | 'backup'
         | 'explorer'
+        | 'camera'
       )[];
       readonly connected: boolean;
       /** Format: date-time */
@@ -11070,6 +11165,11 @@ export interface components {
     readonly OpenAgentSiteInputBody: {
       /** @description What to open there, from the first slash on. Without it the start page */
       readonly path?: string;
+    };
+    readonly OpenInputBody: {
+      readonly cameraId: string;
+      readonly deviceId: string;
+      readonly quality: components['schemas']['CameraQuality'];
     };
     readonly OpenPageInputBody: {
       /** @description The address of a page, with http or https */
@@ -12555,7 +12655,8 @@ export interface components {
         | 'folders'
         | 'notifications'
         | 'backup'
-        | 'explorer';
+        | 'explorer'
+        | 'camera';
       /** @description What the node said about it */
       readonly reason: string;
     };
@@ -13038,7 +13139,7 @@ export interface components {
     };
     readonly WithheldCapability: {
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent' | 'folders' | 'explorer';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'folders' | 'explorer' | 'camera';
       /** @description Why, and which setting changes it */
       readonly reason: string;
     };
@@ -13248,6 +13349,10 @@ export type BeginAgentMcpLoginInputBody = components['schemas']['BeginAgentMCPLo
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type BuildCache = components['schemas']['BuildCache'];
+export type Camera = components['schemas']['Camera'];
+export type CameraList = components['schemas']['CameraList'];
+export type CameraQuality = components['schemas']['CameraQuality'];
+export type CameraView = components['schemas']['CameraView'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
 export type ChangeArtifactInputBody = components['schemas']['ChangeArtifactInputBody'];
@@ -13444,6 +13549,7 @@ export type OmittedFromPush = components['schemas']['OmittedFromPush'];
 export type Onlooker = components['schemas']['Onlooker'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
+export type OpenInputBody = components['schemas']['OpenInputBody'];
 export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
@@ -18661,6 +18767,69 @@ export interface operations {
       };
     };
   };
+  readonly 'open-camera-view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OpenInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['CameraView'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'close-camera-view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly viewId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-chats': {
     readonly parameters: {
       readonly query?: never;
@@ -19970,6 +20139,37 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['BatteryHistory'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-cameras': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['CameraList'];
         };
       };
       /** @description Error */
@@ -23730,7 +23930,8 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
+        readonly capability:
+          'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer' | 'camera';
       };
       readonly cookie?: never;
     };
@@ -23760,7 +23961,8 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer';
+        readonly capability:
+          'adb' | 'terminal' | 'agent' | 'backup' | 'folders' | 'explorer' | 'camera';
       };
       readonly cookie?: never;
     };

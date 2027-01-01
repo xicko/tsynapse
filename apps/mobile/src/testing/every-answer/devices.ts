@@ -246,6 +246,12 @@ export const deviceAnswers = {
     ],
   },
   '/devices/{deviceId}/bark': { state: 'off', mirrored: false },
+  '/devices/{deviceId}/cameras': {
+    items: [
+      { id: 'built-in', name: 'Built-in camera', isPhone: false },
+      { id: 'phone', name: 'Phone', isPhone: true },
+    ],
+  },
   '/devices/{deviceId}/neighbours': { items: [] },
   '/devices/{deviceId}/packages': {
     readAt: at(-60),

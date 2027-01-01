@@ -12,7 +12,7 @@ var asksThePhone = []string{
 	"add-explorer-server", "answer-explorer-job", "ask-to-open-explorer-files", "change-explorer-server", "check-explorer-server",
 	"expect-explorer-files", "make-explorer-folder", "rename-explorer-entry", "retry-explorer-job", "start-explorer-job", "undo-explorer-job",
 	"change-agent-project", "change-agent-settings", "change-mock-location", "clone-agent-projects", "continue-agent-conversation", "create-folder", "create-job", "create-rule",
-	"decide-agent-approval", "join-terminal", "make-agent-project", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
+	"decide-agent-approval", "join-terminal", "make-agent-project", "open-camera-view", "open-terminal", "repair-agent-project-pull-request-by-itself", "request-file", "run-adb", "save-agent-instructions", "start-agent-sessions",
 	"start-mock-location", "update-folder", "update-job", "update-rule", "update-settings",
 }
 
@@ -23,7 +23,7 @@ var onlyFromThePhone = []string{
 
 var openToComputers = map[string][]string{
 	"it says no, stops, ends or deletes": {
-		"cancel-upload", "clear-agent-builds", "clear-file-arrivals", "close-agent-site", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
+		"cancel-upload", "clear-agent-builds", "clear-file-arrivals", "close-agent-site", "close-camera-view", "close-screen", "close-terminal", "delete-agent-note", "delete-agent-session",
 		"delete-bark", "delete-clip", "delete-clips", "delete-file", "delete-file-group", "delete-files", "delete-job", "delete-note", "delete-notification",
 		"delete-notification-rule", "delete-notifications", "delete-push-token", "delete-rule", "delete-tag", "end-consent", "end-tmux-session", "forbid-test-phone",
 		"forget-device-packages", "interrupt-agent-session", "let-agent-check-again", "lock-device-app", "merge-agent-project-pull-request-by-hand", "pause-all-agents",

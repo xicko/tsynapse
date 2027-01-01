@@ -68,6 +68,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /agent-projects/{projectId}/pull-requests/{number}/repair-by-itself': {
     unasked: 'The same switch turns it on again',
   },
+  'DELETE /camera-views/{viewId}': { unasked: 'It can be opened again' },
   'DELETE /notes/{noteId}': 'undo',
   'DELETE /notification-rules/{ruleId}': 'undo',
   'DELETE /notifications/{notificationId}': 'undo',

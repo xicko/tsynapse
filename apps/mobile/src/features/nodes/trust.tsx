@@ -63,6 +63,13 @@ const said: Readonly<Record<TrustedCapability, Said>> = {
     withheld: t`Not allowed to show its files yet`,
     takeBack: (name) => t`Stop allowing ${name} to show its files`,
   },
+  camera: {
+    allow: (name) => t`Allow ${name} to show its camera`,
+    ask: (name) => t`Allow ${name} to show its camera?`,
+    allowed: t`May show its camera`,
+    withheld: t`Not allowed to show its camera yet`,
+    takeBack: (name) => t`Stop allowing ${name} to show its camera`,
+  },
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
@@ -72,6 +79,7 @@ const consequences: Readonly<Record<TrustedCapability, string>> = {
   backup: t`It gets everything on the hub, not encrypted. Whoever can read its disk can read it all.`,
   folders: t`Everyone on this hub can then sync folders of its home folder. What is deleted elsewhere is deleted there, too.`,
   explorer: t`Everyone on this hub can then open, change and delete all files of its user account there.`,
+  camera: t`Only its owner can then see its camera live. The computer says so each time.`,
 };
 
 type Ending = { readonly ask: (name: string) => string; readonly message: string };

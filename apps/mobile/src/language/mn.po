@@ -3534,6 +3534,14 @@ msgid "Allow {name} to show all its files?"
 msgstr "{name}-д бүх файлаа харуулахыг зөвшөөрөх үү?"
 
 #: apps/mobile/src/features/nodes/trust.tsx
+msgid "Allow {name} to show its camera"
+msgstr "{name}-д камераа харуулахыг зөвшөөрөх"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+msgid "Allow {name} to show its camera?"
+msgstr "{name}-д камераа харуулахыг зөвшөөрөх үү?"
+
+#: apps/mobile/src/features/nodes/trust.tsx
 msgid "Allow {name} to sync folders"
 msgstr "{name}-д фолдер синк хийхийг зөвшөөрөх"
 
@@ -10636,6 +10644,10 @@ msgstr "Branch нь эхлээд хамгийн сүүлийн өөрчлөлт�
 msgid "Its branch is {branch}."
 msgstr "Branch нь {branch}."
 
+#: apps/mobile/src/features/nodes/capabilities.ts
+msgid "its camera"
+msgstr "камер нь"
+
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 msgid "Its computer did not give the file. Open it later, then the hub keeps it."
 msgstr "Компьютер нь файлыг өгөөгүй. Дараа нээвэл хаб хадгална."
@@ -12086,6 +12098,10 @@ msgid "May show all its files"
 msgstr "Бүх файлаа харуулж болно"
 
 #: apps/mobile/src/features/nodes/trust.tsx
+msgid "May show its camera"
+msgstr "Камераа харуулж болно"
+
+#: apps/mobile/src/features/nodes/trust.tsx
 msgid "May sync folders"
 msgstr "Фолдер синк хийж болно"
 
@@ -13428,6 +13444,10 @@ msgid "Not allowed to run AI agents yet"
 msgstr "AI агент ажиллуулахыг хараахан зөвшөөрөөгүй"
 
 #: apps/mobile/src/features/nodes/trust.tsx
+msgid "Not allowed to show its camera yet"
+msgstr "Камераа харуулахыг хараахан зөвшөөрөөгүй"
+
+#: apps/mobile/src/features/nodes/trust.tsx
 msgid "Not allowed to show its files yet"
 msgstr "Файлаа харуулахыг хараахан зөвшөөрөөгүй"
 
@@ -14505,6 +14525,10 @@ msgstr "Зөвхөн tsynapse дотор"
 #: apps/mobile/src/features/agents/artifacts/artifact-queries.ts
 msgid "Only its name is kept"
 msgstr "Зөвхөн нэр нь хадгалагдсан"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+msgid "Only its owner can then see its camera live. The computer says so each time."
+msgstr "Камерыг нь зөвхөн эзэн нь шууд харна. Компьютер тэр бүрд нь мэдэгдэнэ."
 
 #: apps/mobile/src/features/agents/unpushed/unpushed-words.ts
 msgid "only on this computer"
@@ -18649,6 +18673,10 @@ msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Stop allowing {name} to run AI agents?"
 msgstr "{name}-ийн агент ажиллуулах эрхийг буцааж авах уу?"
+
+#: apps/mobile/src/features/nodes/trust.tsx
+msgid "Stop allowing {name} to show its camera"
+msgstr "{name}-ийн камераа харуулах эрхийг буцааж авах"
 
 #: apps/mobile/src/features/nodes/trust.tsx
 msgid "Stop allowing {name} to show its files"

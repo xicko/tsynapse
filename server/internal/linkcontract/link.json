@@ -5589,6 +5589,129 @@
         ],
         "type": "object"
       },
+      "Camera": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isPhone": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CameraInput": {
+        "additionalProperties": true,
+        "properties": {
+          "acknowledged": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/CameraQuality"
+          }
+        },
+        "type": "object"
+      },
+      "CameraList": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Camera"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "lacks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "CameraOpen": {
+        "additionalProperties": true,
+        "properties": {
+          "cameraId": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/CameraQuality"
+          }
+        },
+        "required": [
+          "cameraId",
+          "quality",
+          "login",
+          "device"
+        ],
+        "type": "object"
+      },
+      "CameraOutput": {
+        "additionalProperties": true,
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "ended": {
+            "type": "string"
+          },
+          "picture": {
+            "contentEncoding": "base64",
+            "type": "string"
+          },
+          "skipped": {
+            "type": "boolean"
+          },
+          "takenAt": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CameraQuality": {
+        "additionalProperties": true,
+        "properties": {
+          "bytesPerSecond": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "framesPerSecond": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "longestSide": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "longestSide",
+          "framesPerSecond",
+          "bytesPerSecond"
+        ],
+        "type": "object"
+      },
       "Copied": {
         "additionalProperties": true,
         "properties": {
@@ -13929,6 +14052,84 @@
         }
       }
     },
+    "/camera.list": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraList"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/camera.watch": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/camera.watch/stream": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraOutput"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/error": {
       "post": {
         "requestBody": {
@@ -16132,6 +16333,7 @@
                   "agent",
                   "all_sent",
                   "answer_permission",
+                  "app-closed",
                   "app_store",
                   "approved",
                   "apt",
@@ -16207,6 +16409,7 @@
                   "host",
                   "ignored",
                   "impossible",
+                  "in-use",
                   "in_the_way",
                   "install_app",
                   "instructions",
@@ -16216,6 +16419,7 @@
                   "large",
                   "leave",
                   "leave_for_owner",
+                  "left",
                   "limited",
                   "list_computers",
                   "list_devices",
@@ -16263,7 +16467,9 @@
                   "no_turn",
                   "no_way",
                   "no_worktree",
+                  "nobody-there",
                   "none",
+                  "not-allowed",
                   "not_alone",
                   "not_begun",
                   "not_found",
@@ -16350,6 +16556,7 @@
                   "steps",
                   "stop_worker",
                   "stopped",
+                  "stopped-there",
                   "store",
                   "swipe",
                   "system",
@@ -16357,6 +16564,8 @@
                   "take_phone",
                   "tap",
                   "terminal",
+                  "time-over",
+                  "too-many",
                   "too_slow",
                   "tools",
                   "try",
@@ -16369,6 +16578,7 @@
                   "unknown",
                   "unknown_host",
                   "unknown_method",
+                  "unplugged",
                   "unreachable",
                   "unreadable",
                   "updating",

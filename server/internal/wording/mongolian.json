@@ -562,6 +562,7 @@
   "Set the allowance of a session": "Session-д төсөв тогтоох",
   "Settle a problem": "Асуудлыг шийдсэн гэж тэмдэглэх",
   "Show and use an open terminal on %s": "Нээлттэй терминалыг харуулж, ашиглах. Компьютер: %s",
+  "show its camera live": "камераа шууд харуулах",
   "Show notifications to an agent": "Агентад мэдэгдэл харуулах",
   "Showed %s": "%s-г харуулсан",
   "Shut a computer down": "Компьютерийг унтраах",
