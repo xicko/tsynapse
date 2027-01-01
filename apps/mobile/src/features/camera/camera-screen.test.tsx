@@ -7,7 +7,13 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { CameraScreen } from './camera-screen';
 
-jest.mock('./view/picture-view', () => ({ __esModule: true, default: () => null }));
+jest.mock('./view/picture-view', () => ({
+  __esModule: true,
+  default: ({ ref }: { readonly ref: { current: object | null } }) => {
+    ref.current ??= {};
+    return null;
+  },
+}));
 jest.mock('@/features/nodes/nodes-queries', () => ({
   ...jest.requireActual<object>('@/features/nodes/nodes-queries'),
   useNode: () => ({ connected: true }),
@@ -48,6 +54,12 @@ async function lookAt(deviceId: string) {
   renderWithHub(hub, <CameraScreen />);
   fireEvent.press(await button('Look'));
 }
+
+test('the page opens before the web view on a phone can take a command', async () => {
+  await lookAt('early');
+  expect(screen.queryByText('This page stopped working')).not.toBeOnTheScreen();
+  expect(await screen.findByText('Opening the camera…')).toBeOnTheScreen();
+});
 
 test('after a no of the phone the page says when to ask again, and does not offer it', async () => {
   hub.respond('post', '/camera-views', () =>

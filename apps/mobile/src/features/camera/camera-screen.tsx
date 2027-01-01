@@ -53,7 +53,7 @@ function CameraPage({ device }: { readonly device: Device }) {
   const [wanted, setWanted] = useState(() => lastCamera(deviceId));
   const camera = chosenFrom(query.data?.items ?? [], wanted);
   const player = useRef<PictureHandle>(null);
-  const [run] = useState(() => (command: PictureCommand) => player.current?.run(command));
+  const [run] = useState(() => (command: PictureCommand) => player.current?.run?.(command));
   const look = useCamera(deviceId, run);
   const color = useThemeStore((state) => state.color);
   const isBeside = useContentSize().width >= scale.width.wide + cardWidth / 2;

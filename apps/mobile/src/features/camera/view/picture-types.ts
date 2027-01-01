@@ -7,7 +7,7 @@ export type PictureCommand =
   | { readonly do: 'clear' };
 
 export type PictureHandle = DOMImperativeFactory & {
-  readonly run: (command: PictureCommand) => void;
+  readonly run?: (command: PictureCommand) => void;
 };
 
 export const isPictureCommand = (value: unknown): value is PictureCommand =>
