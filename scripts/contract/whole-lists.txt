@@ -54,7 +54,9 @@
 /file-search
 /folder-states
 /folders
+/map/places
 /message-computers
+/mock-locations
 /nodes
 /notification-senders
 /notification-summary-apps
