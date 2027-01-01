@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { File as HubFile } from '@tsynapse/api';
 import { Download, Folder } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, QuietButton } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { Fact } from '@/components/facts';
 import { QueryView } from '@/queries/query-view';
 import { useOpenedAsRead } from '@/reading/use-opened-as-read';
@@ -82,7 +82,7 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
       </Fact>
     );
   return (
-    <QuietButtons>
+    <QuietActions more={t`More`}>
       <QuietButton
         icon={Folder}
         aria-label={t`Open ${{ name: data.name }}, ${{ count: groupCount(data) }}`}
@@ -90,7 +90,7 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
       >
         {place}
       </QuietButton>
-    </QuietButtons>
+    </QuietActions>
   );
 }
 

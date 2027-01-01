@@ -70,9 +70,27 @@ export function NotificationActions({
 }: NotificationActionsProps) {
   const { appId } = notification;
   return (
-    <YStack gap="$2" items="flex-start">
-      <QuietButtons>
-        <CopyButton
+    <YStack gap="$3">
+      <QuietActions
+        more={t`More for this notification`}
+        actions={[
+          {
+            name: 'only',
+            words: t`Only this app`,
+            icon: Filter,
+            run: () => onOnly({ id: appId, name: appNameOf(notification) }),
+          },
+          {
+            name: 'rule',
+            words: t`Make a rule`,
+            icon: Workflow,
+            opensDialog: true,
+            run: () => makeRuleOf(notification),
+          },
+          { name: 'block', words: blockLabelOf(notification), icon: Ban, run: onBlock },
+        ]}
+      >
+        <QuietCopy
           label={t`Copy text`}
           text={textOf(notification)}
           isSecret={notification.code !== undefined}

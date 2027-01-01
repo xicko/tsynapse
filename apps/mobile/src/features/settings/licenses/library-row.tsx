@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro';
 import { ExternalLink } from '@tamagui/lucide-icons';
-import { Text } from '@tsynapse/ui';
+import { QuietButton, Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { FoldHead } from '@tsynapse/ui/show/fold';
 import { memo } from 'react';
 import { YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { PlainText } from '@/components/plain-text-view';
 import { openAddress } from '@/features/notes/open-address';
 
@@ -21,7 +21,7 @@ function Terms({ name, source, texts }: Library) {
   return (
     <YStack gap="$3" pt="$1" pb="$4">
       {source ? (
-        <QuietButtons>
+        <QuietActions more={t`More`}>
           <QuietButton
             icon={ExternalLink}
             aria-label={t`Open the page of ${name}`}
@@ -29,7 +29,7 @@ function Terms({ name, source, texts }: Library) {
           >
             {t`Open its page`}
           </QuietButton>
-        </QuietButtons>
+        </QuietActions>
       ) : null}
       {texts.map((text) => (
         <PlainText key={text} fontSize="$2" color="$textMuted">

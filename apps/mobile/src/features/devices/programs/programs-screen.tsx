@@ -1,12 +1,11 @@
 import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, EmptyState, QuietButton, SearchField, Text } from '@tsynapse/ui';
+import { Button, EmptyState, QuietButton, SearchField, SmoothHeight, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import type { Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -50,9 +49,10 @@ function ReadNow({ deviceId }: { readonly deviceId: string }) {
 }
 
 function SetUp({ deviceId }: { readonly deviceId: string }) {
-  const node = useNodes().data?.find(({ id }) => id === deviceId);
+  const { data: nodes } = useNodes();
+  const node = nodes?.find(({ id }) => id === deviceId);
   const { data: remembered = [] } = useRememberedComputers();
-  if (!node || sourcesFor(node, remembered).length === 0) return null;
+  if (!node || sourcesFor(node, remembered, nodes).length === 0) return null;
   return (
     <Button
       look="outline"
@@ -84,10 +84,12 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <XStack items="center" flexWrap="wrap" columnGap="$4" rowGap="$2">
-            <SetUp deviceId={deviceId} />
-            <ReadAgain deviceId={deviceId} />
-          </XStack>
+          <SmoothHeight>
+            <XStack items="center" flexWrap="wrap" columnGap="$4" rowGap="$2">
+              <SetUp deviceId={deviceId} />
+              <ReadAgain deviceId={deviceId} />
+            </XStack>
+          </SmoothHeight>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>

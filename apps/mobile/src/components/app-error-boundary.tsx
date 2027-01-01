@@ -11,7 +11,7 @@ import { isMissingScript, MissingScript } from '@/page/missing-script';
 import { isPageOfHub } from '@/page/page-of-hub';
 import { forgetSavedQueries } from '@/saved/saved-queries';
 
-import { CopyButton } from './copy-button';
+import { QuietCopy } from './copy-button';
 
 type StoppedProps = ErrorBoundaryProps & {
   readonly picture?: ReactElement;
@@ -35,7 +35,7 @@ function Details({ text }: { readonly text: string }) {
           <Text text="center" maxW="$width.narrow" fontSize="$2" color="$textMuted">
             {text}
           </Text>
-          <CopyButton label={t`Copy`} text={text} />
+          <QuietCopy label={t`Copy`} text={text} />
         </YStack>
       </Reveal>
     </YStack>

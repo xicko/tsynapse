@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro';
+import { Copy } from '@tamagui/lucide-icons';
 import { Button, Text } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
+import { copyText } from '@/components/copy-text';
 import { PlainText } from '@/components/plain-text-view';
 
 function Code({ children, label }: { readonly children: string; readonly label: string }) {
@@ -29,7 +30,11 @@ export function RunCommand({ command, code, onDone }: RunCommandProps) {
     <YStack gap="$4">
       <Code label={t`Command`}>{command}</Code>
       {code ? <Code label={t`The command has to show this code`}>{code}</Code> : null}
-      <CopyButton label={t`Copy the command`} text={command} look={code ? 'primary' : 'outline'} />
+      <Button
+        look={code ? 'primary' : 'outline'}
+        icon={Copy}
+        onPress={() => void copyText(command, t`Command`)}
+      >{t`Copy the command`}</Button>
       <Button onPress={onDone}>{t`I ran it`}</Button>
     </YStack>
   );

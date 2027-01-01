@@ -12422,8 +12422,12 @@ msgstr "Ийм өдөргүй сарыг алгасна."
 
 #: apps/mobile/src/features/devices/programs/set-up/offer-list.tsx
 #: apps/mobile/src/features/explorer/server-fields.tsx
+#: apps/mobile/src/features/files/file-details.tsx
+#: apps/mobile/src/features/files/files-tab.tsx
+#: apps/mobile/src/features/jobs/prompt-target.tsx
 #: apps/mobile/src/features/panel/panel-footer.web.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
+#: apps/mobile/src/features/settings/licenses/library-row.tsx
 #: apps/mobile/src/selection/selection-bar.tsx
 msgid "More"
 msgstr "Бусад"
@@ -12449,6 +12453,10 @@ msgstr "{name}-ийн агентуудад ногдох хэмжээг нэмэ�
 msgid "More for this answer"
 msgstr "Энэ хариу: бусад"
 
+#: apps/mobile/src/features/notifications/notification-details.tsx
+msgid "More for this notification"
+msgstr "Энэ мэдэгдлийн бусад үйлдэл"
+
 #: apps/mobile/src/features/agents/opinions/opinion-row.tsx
 msgid "More for this opinion"
 msgstr "Энэ санал: бусад"
@@ -12464,6 +12472,10 @@ msgstr "{name}-ийн бичсэн: бусад"
 #: apps/mobile/src/features/agents/sessions/letters/letter-text.tsx
 msgid "More for what {writer} wrote"
 msgstr "{writer}-ийн бичсэн: бусад"
+
+#: apps/mobile/src/features/problems/needs-attention.tsx
+msgid "More for: {title}"
+msgstr "Бусад үйлдэл: {title}"
 
 #: apps/mobile/src/features/agents/skills/skill-row.tsx
 msgid "More than {size}"
@@ -18744,15 +18756,13 @@ msgid "Still open"
 msgstr "Нээлттэй байгаа"
 
 #: apps/mobile/src/components/stop-button.tsx
+#: apps/mobile/src/features/agents/aloud/use-read-aloud-action.ts
 #: apps/mobile/src/features/agents/sessions/composer.tsx
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
-#: apps/mobile/src/features/camera/camera-panel.tsx
 #: apps/mobile/src/features/explorer/job-line.tsx
 #: apps/mobile/src/features/folders/folder-card.tsx
 #: apps/mobile/src/features/jobs/commands.ts
 #: apps/mobile/src/features/jobs/use-stop-run.ts
-#: apps/mobile/src/features/mock-location/running-panel.tsx
-#: apps/mobile/src/features/mock-location/still-running.tsx
 #: apps/mobile/src/features/remote/app-entry.tsx
 #: apps/mobile/src/features/remote/screen/screen-bar.tsx
 #: apps/mobile/src/features/settings/backups/copy-keepers.tsx
@@ -18877,9 +18887,18 @@ msgstr "{name} дээрх агентыг зогсоох"
 msgid "Stop the agent on the phone"
 msgstr "Утсан дээрх агентыг зогсоох"
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Stop the camera"
+msgstr "Камерыг зогсоох"
+
 #: apps/mobile/src/features/agents/loops/session-loops.tsx
 msgid "Stop the loop: {prompt}"
 msgstr "Loop-ийг зогсоох: {prompt}"
+
+#: apps/mobile/src/features/mock-location/running-panel.tsx
+#: apps/mobile/src/features/mock-location/still-running.tsx
+msgid "Stop the mock location"
+msgstr "Хуурамч байршлыг зогсоох"
 
 #: apps/mobile/src/features/agents/voice/voice-strip.tsx
 msgid "Stop the recording"

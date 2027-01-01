@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { BottomSheet, ChoiceGroup, codeStyle, Group, SwitchRow, Text } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, codeStyle, Group, Reveal, SwitchRow, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -71,15 +71,20 @@ function Command({ commands, known, options }: CommandProps) {
         </Text>
       </YStack>
       <CopyButton label={t`Copy the command`} text={command} look="primary" />
-      <Group>
-        <SwitchRow
-          label={t`Offer its shell`}
-          icon="shell"
-          hint={t`Then press Allow in its settings`}
-          value={allowsShell}
-          onChange={setAllowsShell}
-        />
-      </Group>
+      {options === undefined ? (
+        <LikeAnother examples={examples} chosen={like} onChoose={setLikeId} />
+      ) : null}
+      <Reveal open={!like && options === undefined} inGap="$4">
+        <Group>
+          <SwitchRow
+            label={t`Offer its shell`}
+            icon="shell"
+            hint={t`Then press Allow in its settings`}
+            value={allowsShell}
+            onChange={setAllowsShell}
+          />
+        </Group>
+      </Reveal>
       <Text color="$textMuted">
         {Platform.OS === 'web'
           ? t`Its page appears as soon as it runs.`

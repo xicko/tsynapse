@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { MessageCircleQuestion } from '@tamagui/lucide-icons';
+import { QuietButton } from '@tsynapse/ui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { addToDraft, useDraft } from '@/drafts/use-draft';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { useHub } from '@/hub/hub-session';

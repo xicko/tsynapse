@@ -6,7 +6,6 @@ import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, XStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { isForAgents } from '@/features/nodes/capabilities';

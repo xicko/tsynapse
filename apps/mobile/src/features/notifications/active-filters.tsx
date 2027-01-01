@@ -5,7 +5,6 @@ import { Chip } from '@tsynapse/ui/choices/chip';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { FaceInChip } from '@/features/devices/face-in-chip';
 
 import { activeFilters, noFilter, type NotificationFilter } from './notification-filter';

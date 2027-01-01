@@ -6,7 +6,6 @@ import { PenLine } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { PlainText } from '@/components/plain-text-view';
 import { StopButton } from '@/components/stop-button';
 import { openSheet } from '@/sheets/open-sheet';

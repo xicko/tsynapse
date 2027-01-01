@@ -6,7 +6,6 @@ import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { SendingLine, useIsSlow } from '@/components/sending-line';
 import {
   canReadClipboard,

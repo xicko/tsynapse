@@ -1,11 +1,12 @@
 import { t } from '@lingui/core/macro';
 import { ApiError, type AgentInstructionFile } from '@tsynapse/api';
-import { BottomSheet, codeFont, scale, Section, Text } from '@tsynapse/ui';
+import { Copy } from '@tamagui/lucide-icons';
+import { BottomSheet, Button, codeFont, scale, Section, Text } from '@tsynapse/ui';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
+import { copyText } from '@/components/copy-text';
 import { FormButtons } from '@/components/form-buttons';
 import { revealHidden } from '@/components/plain-text';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -43,7 +44,7 @@ function Written({ texts }: { readonly texts: readonly string[] }) {
             {text}
           </Text>
         </YStack>
-        <CopyButton label={t`Copy`} text={text} />
+        <Button icon={Copy} onPress={() => void copyText(text, t`Text`)}>{t`Copy`}</Button>
       </YStack>
     </Section>
   ));

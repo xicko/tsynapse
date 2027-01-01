@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { FileSearch } from '@tamagui/lucide-icons';
-import { Reveal, SearchField } from '@tsynapse/ui';
+import { QuietButton, Reveal, SearchField } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem } from '@/navigation/details/shown-item';
 import { GroupedList } from '@/queries/grouped-list';
@@ -72,12 +72,12 @@ export function FilesTab({
         </XStack>
       )}
       <Reveal open={search.length >= shortestSearch} inGap="$2">
-        <QuietButtons>
+        <QuietActions more={t`More`}>
           <QuietButton
             icon={FileSearch}
             onPress={() => openFileSearch(search)}
           >{t`Search on all computers`}</QuietButton>
-        </QuietButtons>
+        </QuietActions>
       </Reveal>
       <FileSpace onPress={() => onOrder('size')} />
       <Reveal open={order !== 'newest'} inGap="$2">

@@ -2,11 +2,11 @@ import { plural, t } from '@lingui/core/macro';
 import type { Problem } from '@tsynapse/api';
 import { ArrowUpRight, Bell, BellOff, TriangleAlert, Workflow } from '@tamagui/lucide-icons';
 import { Button, Card, Section, Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { makeRuleFrom } from '@/features/rules/rule-start';
 import { LatePart } from '@/queries/late-part';
 import { timeAgo } from '@/time/format-time';

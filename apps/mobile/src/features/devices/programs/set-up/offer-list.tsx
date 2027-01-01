@@ -1,11 +1,11 @@
 import { t } from '@lingui/core/macro';
-import { Card, Section, Text } from '@tsynapse/ui';
+import { Card, QuietButton, Section, Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ShowMore } from '@tsynapse/ui/show/show-more';
 import { ListChecks, ListX } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { revealHidden } from '@/components/plain-text';
 
 import { managerName } from '../programs-words';
@@ -54,7 +54,7 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
         </Card>
       ) : null}
       {missing.length > 1 ? (
-        <QuietButtons>
+        <QuietActions more={t`More`}>
           <QuietButton
             icon={chosen > 0 ? ListX : ListChecks}
             onPress={() => onSkip(keys, chosen > 0)}
@@ -64,7 +64,7 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
           {shown.length < missing.length ? (
             <ShowMore more={missing.length - shown.length} onPress={() => setAll(true)} />
           ) : null}
-        </QuietButtons>
+        </QuietActions>
       ) : null}
     </Section>
   );

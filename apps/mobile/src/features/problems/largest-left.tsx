@@ -5,7 +5,6 @@ import { FolderGit2 } from '@tamagui/lucide-icons';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 import { largeCachesOf } from '@/features/devices/left-by-agents/build-cache-words';
 import { useLeftByAgents } from '@/features/devices/left-by-agents/left-by-agents-queries';
 import {

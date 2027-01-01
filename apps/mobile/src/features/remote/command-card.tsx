@@ -18,6 +18,7 @@ import { View, XStack, YStack } from 'tamagui';
 import { CopyButton } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
 import { StopButton } from '@/components/stop-button';
+import { useHub } from '@/hub/hub-session';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

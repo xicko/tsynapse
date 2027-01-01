@@ -3,7 +3,6 @@ import { PenLine, Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, IconButton, Problem, showToast } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { CopyButton } from '@/components/copy-button';
 
 import { NoteBubble } from '../note-bubble';

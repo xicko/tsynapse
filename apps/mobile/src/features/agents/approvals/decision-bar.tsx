@@ -63,39 +63,8 @@ export function DecisionBar({ approval, decision, suggestedReason }: DecisionBar
       <AnswerRow
         until={approval.expiresAt}
         asksPhone={approvers !== undefined}
-        first={
-          <AnswerButton
-            key={ready ? 'deny' : 'deny later'}
-            look="outline"
-            icon={X}
-            disabled={isPending || !ready}
-            busy={sending === 'deny'}
-            onPress={deny}
-          >
-            {t`Deny`}
-          </AnswerButton>
-        }
-        second={
-          approvers ? (
-            <AskPhoneButton
-              wasSent={wasSent}
-              busy={sending === 'allow'}
-              disabled={isPending}
-              onPress={() => mutate({ decision: 'allow' })}
-            />
-          ) : (
-            <AnswerButton
-              key={mayAllow ? 'allow' : 'allow later'}
-              look="primary"
-              icon={step ? Fingerprint : Check}
-              disabled={isPending || step?.isPending || !mayAllow}
-              busy={sending === 'allow' || step?.isPending === true}
-              onPress={allow}
-            >
-              {t`Allow`}
-            </AnswerButton>
-          )
-        }
+        first={<DenyButton decision={decision} reason={given} />}
+        second={<AllowButton decision={decision} />}
       />
       <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (

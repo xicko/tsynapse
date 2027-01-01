@@ -4,7 +4,7 @@ import { Text } from '@tsynapse/ui';
 import { Fold } from '@tsynapse/ui/show/fold';
 import { YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
+import { QuietCopy } from '@/components/copy-button';
 import { useNode } from '@/features/nodes/nodes-queries';
 import { fullTime, sinceTime, spanUntil, timeAgo } from '@/time/format-time';
 
@@ -27,7 +27,7 @@ function RawDevice({ device }: DeviceProps) {
   const text = JSON.stringify(device, null, 2);
   return (
     <YStack gap="$3">
-      <CopyButton label={t`Copy`} text={text} />
+      <QuietCopy label={t`Copy`} text={text} />
       <Text fontSize="$2" color="$color" select="text">
         {text}
       </Text>

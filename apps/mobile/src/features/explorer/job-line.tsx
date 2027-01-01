@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
-import { Button, IconButton, pictures, ProgressBar, Reveal } from '@tsynapse/ui';
-import { use } from 'react';
+import { History, RotateCw, Undo2, X } from '@tamagui/lucide-icons';
+import { Button, IconButton, pictures, ProgressBar, QuietButton, Reveal } from '@tsynapse/ui';
+import { use, useEffect, useEffectEvent, useState } from 'react';
 
 import { PageIsShown } from '@/events/shown-age';
 import { showFailure } from '@/hub/show-failure';

@@ -1,11 +1,9 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
-import { Smartphone } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
-import { ArrowUpRight, Eye } from '@tamagui/lucide-icons';
+import { Button, QuietButton, Reveal } from '@tsynapse/ui';
+import { ArrowUpRight, Eye, Smartphone } from '@tamagui/lucide-icons';
 import { View } from 'tamagui';
 
-import { QuietButton } from '@/components/quiet-button';
 import { ActionLine } from '@/components/action-line';
 import { StopButton } from '@/components/stop-button';
 import { columnWidths } from '@/components/page-column';

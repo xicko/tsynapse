@@ -1,9 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { AgentPrompt } from '@tsynapse/api';
-import { Text } from '@tsynapse/ui';
+import { QuietButton, Text } from '@tsynapse/ui';
+import { QuietActions } from '@tsynapse/ui/content/quiet-actions';
 import { ArrowUpRight } from '@tamagui/lucide-icons';
-
-import { QuietButton, QuietButtons } from '@/components/quiet-button';
 
 import { openSession } from '../agents/open-agent';
 import { useComputers } from '../agents/use-computers';
@@ -12,11 +11,11 @@ import { newSessionText } from './prompt-text';
 
 export function SessionLink({ sessionId }: { readonly sessionId: string }) {
   return (
-    <QuietButtons>
+    <QuietActions more={t`More`}>
       <QuietButton icon={ArrowUpRight} onPress={() => openSession(sessionId)}>
         {t`Open the session`}
       </QuietButton>
-    </QuietButtons>
+    </QuietActions>
   );
 }
 

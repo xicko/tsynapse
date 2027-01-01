@@ -6,7 +6,7 @@ import { Fold } from '@tsynapse/ui/show/fold';
 import { use } from 'react';
 import { YStack } from 'tamagui';
 
-import { CopyButton } from '@/components/copy-button';
+import { QuietCopy } from '@/components/copy-button';
 import { PrintedText } from '@/components/printed-text';
 import { StopButton } from '@/components/stop-button';
 import { PageIsShown } from '@/events/shown-age';
@@ -66,7 +66,7 @@ function Printed(props: RunProps) {
           ) : (
             <PrintedText>{text}</PrintedText>
           )}
-          {text ? <CopyButton label={t`Copy`} text={text} /> : null}
+          {text ? <QuietCopy label={t`Copy`} text={text} /> : null}
         </YStack>
       )}
     </QueryView>
