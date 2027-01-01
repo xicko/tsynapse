@@ -29,7 +29,8 @@ const (
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
-	pathSeparator = ':'
+	pathSeparator = ":"
+	writableByAll = 0o002
 
 	agentCapability = "agent"
 	filesCapability = "files"
@@ -77,18 +78,35 @@ func (c Computer) settings(options Options) (values map[string]string, notes []w
 }
 
 func joined(known, current string) string {
-	isBetween := func(letter rune) bool { return letter == pathSeparator }
-	before, now := strings.FieldsFunc(known, isBetween), strings.FieldsFunc(current, isBetween)
-	kept := slices.DeleteFunc(slices.Clone(before), func(folder string) bool {
-		found, err := os.Stat(folder)
-		return !slices.Contains(now, folder) && (err != nil || !found.IsDir())
-	})
+	before, now := foldersIn(known), foldersIn(current)
+	isNamed := func(folder string) bool { return slices.Contains(now, folder) }
+	before = slices.DeleteFunc(before, func(folder string) bool { return !isNamed(folder) && !mayStay(folder) })
 	isNew := func(folder string) bool { return !slices.Contains(before, folder) }
-	if !slices.ContainsFunc(now, isNew) {
-		return strings.Join(kept, string(pathSeparator))
+	if slices.ContainsFunc(now, isNew) {
+		return strings.Join(append(now, slices.DeleteFunc(before, isNamed)...), pathSeparator)
 	}
-	kept = slices.DeleteFunc(kept, func(folder string) bool { return slices.Contains(now, folder) })
-	return strings.Join(append(now, kept...), string(pathSeparator))
+	next := 0
+	for index, folder := range before {
+		if isNamed(folder) {
+			before[index] = now[next]
+			next++
+		}
+	}
+	return strings.Join(before, pathSeparator)
+}
+
+func foldersIn(path string) (folders []string) {
+	for folder := range strings.SplitSeq(path, pathSeparator) {
+		if folder != "" && !slices.Contains(folders, folder) {
+			folders = append(folders, folder)
+		}
+	}
+	return folders
+}
+
+func mayStay(folder string) bool {
+	found, err := os.Stat(folder)
+	return filepath.IsAbs(folder) && err == nil && found.IsDir() && found.Mode().Perm()&writableByAll == 0
 }
 
 func (c Computer) moveTo(values map[string]string, options Options) (notes []wording.Text) {

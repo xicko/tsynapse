@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -103,25 +104,42 @@ func TestAChoiceOfTheOwnerIsKept(t *testing.T) {
 }
 
 func TestInstallingAgainKeepsTheFoldersOfThePath(t *testing.T) {
-	laptop := newMachine(t, "darwin")
-	tools, gone, added := filepath.Join(laptop.home, "tools"), filepath.Join(laptop.home, "gone"), filepath.Join(laptop.home, "added")
-	for _, folder := range []string{tools, added} {
-		if err := os.MkdirAll(folder, 0o700); err != nil {
+	if runtime.GOOS == "windows" {
+		t.Skip("the PATH is kept only on other systems")
+	}
+	root := t.TempDir()
+	tools, added, everybodys, gone := filepath.Join(root, "tools"), filepath.Join(root, "added"), filepath.Join(root, "everybodys"), filepath.Join(root, "gone")
+	for folder, mode := range map[string]os.FileMode{tools: 0o755, added: 0o755, everybodys: 0o777} {
+		if err := os.Mkdir(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(folder, mode); err != nil {
 			t.Fatal(err)
 		}
 	}
-	path := func(folders ...string) string { return strings.Join(folders, string(pathSeparator)) }
-	for _, step := range []struct{ shell, want string }{
-		{path(tools, gone, "/usr/bin"), path(tools, gone, "/usr/bin")},
-		{path("/usr/bin"), path(tools, "/usr/bin")},
-		{path(added, "/usr/bin"), path(added, "/usr/bin", tools)},
-		{"", path(added, "/usr/bin", tools)},
+	path := func(folders ...string) string { return strings.Join(folders, pathSeparator) }
+	for name, one := range map[string]struct{ known, shell, want string }{
+		"a shorter one":              {path(tools, "/usr/bin"), "/usr/bin", path(tools, "/usr/bin")},
+		"none":                       {path(tools, "/usr/bin"), "", path(tools, "/usr/bin")},
+		"a new folder":               {path(tools, "/usr/bin"), path(added, "/usr/bin"), path(added, "/usr/bin", tools)},
+		"another order":              {path(tools, added, "/usr/bin"), path("/usr/bin", tools, added), path("/usr/bin", tools, added)},
+		"another order of some":      {path(tools, added, "/usr/bin"), path("/usr/bin", tools), path("/usr/bin", added, tools)},
+		"a folder twice":             {path(tools, "/usr/bin", tools), path("/usr/bin", tools, "/usr/bin"), path("/usr/bin", tools)},
+		"a folder that is gone":      {path(gone, tools, "/usr/bin"), "/usr/bin", path(tools, "/usr/bin")},
+		"a folder of everybody":      {path(everybodys, tools, "/usr/bin"), "/usr/bin", path(tools, "/usr/bin")},
+		"a folder that is not whole": {path(".", "/usr/bin"), "/usr/bin", "/usr/bin"},
+		"what the shell names stays": {path(everybodys, "/usr/bin"), path(everybodys, "/usr/bin"), path(everybodys, "/usr/bin")},
 	} {
-		laptop.searchPath = step.shell
-		laptop.mustInstall(t, ourHub)
-		if got := laptop.values(t)[pathSetting]; got != step.want {
-			t.Errorf("after an installation with %q the node searches %q, want %q", step.shell, got, step.want)
-		}
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "darwin")
+			laptop.searchPath = one.known
+			laptop.mustInstall(t, ourHub)
+			laptop.searchPath = one.shell
+			laptop.mustInstall(t, ourHub)
+			if got := laptop.values(t)[pathSetting]; got != one.want {
+				t.Errorf("the node searches %q, want %q", got, one.want)
+			}
+		})
 	}
 }
 
