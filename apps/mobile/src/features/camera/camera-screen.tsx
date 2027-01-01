@@ -11,8 +11,9 @@ import { Theme, View } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
 import { useDevice } from '@/features/devices/devices-queries';
-import { useNode } from '@/features/nodes/nodes-queries';
+import { useNodes } from '@/features/nodes/nodes-queries';
 import { useContentSize } from '@/navigation/layout-store';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -48,7 +49,9 @@ function chosenFrom(cameras: readonly Camera[], wanted: string | undefined): Cam
 
 function CameraPage({ device }: { readonly device: Device }) {
   const { id: deviceId, displayName } = device;
-  const isThere = useNode(deviceId)?.connected === true;
+  const nodes = useNodes();
+  const isUnknown = useTellMissing(nodes, t`computers`);
+  const isThere = isUnknown || nodes.data?.find(({ id }) => id === deviceId)?.connected === true;
   const query = useCameras(deviceId, isThere);
   const [wanted, setWanted] = useState(() => lastCamera(deviceId));
   const camera = chosenFrom(query.data?.items ?? [], wanted);

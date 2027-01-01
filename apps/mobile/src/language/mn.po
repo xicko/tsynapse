@@ -6144,6 +6144,7 @@ msgstr "Компьютер {clockTime} үеэс хойш холболтгүй"
 #: apps/mobile/src/features/agents/questions/nobody-answers.tsx
 #: apps/mobile/src/features/agents/search/filter-choices.ts
 #: apps/mobile/src/features/agents/use-computers.ts
+#: apps/mobile/src/features/camera/camera-screen.tsx
 #: apps/mobile/src/features/devices/adb-port-sheet.tsx
 #: apps/mobile/src/features/devices/characters/use-working-agents.ts
 #: apps/mobile/src/features/devices/programs/programs-screen.tsx
@@ -12368,6 +12369,7 @@ msgstr "Дутуу"
 msgid "Missing computers"
 msgstr "Алга болсон компьютер"
 
+#: apps/mobile/src/features/mock-location/mock-location-queries.ts
 #: apps/mobile/src/features/mock-location/mock-location-screen.tsx
 msgid "mock location"
 msgstr "хуурамч байршил"

@@ -12,6 +12,7 @@ import { problemOf } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap, type Answer } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
 
 import { drawOn, type Draft } from './draft-store';
@@ -35,22 +36,25 @@ export function useMockLocation(deviceId: DeviceId) {
   return useQuery(locationOptions(api, deviceId));
 }
 
-function useNotes(): readonly MockLocationNote[] | undefined {
+function useNotes() {
   const { api } = useHub();
   const now = useNow();
-  const notes = useQuery({
+  const query = useQuery({
     queryKey: mockLocationKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/mock-locations', { signal })),
-  }).data?.items;
-  return notes?.filter((note) => note.state === 'running' || mayGoOn(note, now));
+  });
+  const notes = query.data?.items.filter((note) => note.state === 'running' || mayGoOn(note, now));
+  return { query, notes };
 }
 
 export function useMockLocationNote(deviceId: DeviceId): MockLocationNote | undefined {
-  return useNotes()?.find((note) => note.deviceId === deviceId);
+  const { query, notes } = useNotes();
+  useTellMissing(query, t`mock location`);
+  return notes?.find((note) => note.deviceId === deviceId);
 }
 
 export function useHasMockLocation(): (deviceId: DeviceId) => boolean {
-  const notes = useNotes();
+  const { notes } = useNotes();
   return (deviceId) => notes?.some((note) => note.deviceId === deviceId) ?? false;
 }
 
