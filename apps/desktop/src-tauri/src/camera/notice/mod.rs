@@ -9,7 +9,7 @@ use std::{
         Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use tauri::{
@@ -53,21 +53,19 @@ pub struct Notice {
     last_number: Mutex<u64>,
     loaded: watch::Sender<u64>,
     turn: Turn<()>,
-    is_leaving: AtomicBool,
+    pub last_gone: LastGone,
 }
 
-struct Leaving<'a>(&'a AtomicBool);
+#[derive(Default)]
+pub struct LastGone(AtomicBool);
 
-impl<'a> From<&'a AtomicBool> for Leaving<'a> {
-    fn from(is_leaving: &'a AtomicBool) -> Self {
-        is_leaving.store(true, Ordering::SeqCst);
-        Self(is_leaving)
+impl LastGone {
+    pub fn note(&self, label: &str) {
+        self.0.store(label == LOOKED_AT, Ordering::SeqCst);
     }
-}
 
-impl Drop for Leaving<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
+    pub fn was_the_message(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
     }
 }
 
@@ -79,11 +77,16 @@ impl Notice {
             last_number: Mutex::default(),
             loaded: watch::Sender::default(),
             turn: Turn::default(),
-            is_leaving: AtomicBool::default(),
+            last_gone: LastGone::default(),
         }
     }
 
     pub async fn show(&self, lookers: &[Looker]) -> Result<()> {
+        let began = Instant::now();
+        let step = |what: &str| {
+            let passed = began.elapsed().as_millis();
+            log::info!("the message about the camera: {what} after {passed} ms");
+        };
         let _turn = self.turn.lock().await;
         let number = self.write(text(&words().looked_at, lookers));
         let address = address_of(number, cfg!(windows));
@@ -91,6 +94,7 @@ impl Notice {
         let size = LogicalSize::new(WIDTH, height(lookers.len()));
         if self.window().is_some_and(|window| !is_seen(&window)) {
             self.close().await?;
+            step("the one that nobody saw is closed");
         }
         let window = match self.window() {
             Some(window) => {
@@ -98,14 +102,22 @@ impl Notice {
                 window.navigate(address)?;
                 window
             }
-            None => self.create(address, size).await?,
+            None => {
+                step("a window is asked for");
+                self.create(address, size).await?
+            }
         };
+        step("the window is there");
         let mut loaded = self.loaded.subscribe();
         let is_loaded = loaded.wait_for(|loaded| *loaded == number);
         if timeout(PAGE_LOADS, is_loaded).await.is_err() {
+            step("the page did not load");
             return Err(tauri::Error::FailedToReceiveMessage.into());
         }
-        system::bring_forward(&window).await
+        step("the page is loaded");
+        system::bring_forward(&window).await?;
+        step("it is in front");
+        Ok(())
     }
 
     pub fn is_shown(&self) -> bool {
@@ -125,10 +137,6 @@ impl Notice {
                 log::error!("the message about the camera could not be closed: {error}");
             }
         });
-    }
-
-    pub fn is_leaving(&self) -> bool {
-        self.is_leaving.load(Ordering::SeqCst)
     }
 
     async fn create(&self, address: Url, size: LogicalSize<f64>) -> Result<WebviewWindow> {
@@ -171,7 +179,6 @@ impl Notice {
         let Some(window) = self.window() else {
             return Ok(());
         };
-        let _leaving = Leaving::from(&self.is_leaving);
         system::let_go(&window).await?;
         window.destroy()?;
         drop(window);
@@ -226,9 +233,13 @@ pub fn serve(context: UriSchemeContext<'_, Wry>, request: Request<Vec<u8>>) -> R
 }
 
 fn is_seen(window: &WebviewWindow) -> bool {
-    window.is_visible().unwrap_or_default()
-        && !window.is_minimized().unwrap_or(true)
-        && system::is_in_front_of_somebody(window)
+    let is_visible = window.is_visible().unwrap_or_default();
+    let is_minimized = window.is_minimized().unwrap_or(true);
+    if !is_visible || is_minimized {
+        log::info!("the message is visible: {is_visible}, minimized: {is_minimized}");
+        return false;
+    }
+    system::is_in_front_of_somebody(window)
 }
 
 fn address_of(number: u64, is_windows: bool) -> String {
@@ -341,14 +352,13 @@ mod tests {
     }
 
     #[test]
-    fn the_app_can_quit_after_the_message_did_not_close() {
-        let is_leaving = AtomicBool::default();
-        let close = || {
-            let _leaving = Leaving::from(&is_leaving);
-            assert!(is_leaving.load(Ordering::SeqCst));
-            Err::<(), _>(())
-        };
-        assert!(close().is_err() && !is_leaving.load(Ordering::SeqCst));
+    fn the_app_ends_with_its_last_window_but_not_with_the_message() {
+        let last = LastGone::default();
+        assert!(!last.was_the_message());
+        last.note(LOOKED_AT);
+        assert!(last.was_the_message());
+        last.note("main");
+        assert!(!last.was_the_message());
     }
 
     #[test]

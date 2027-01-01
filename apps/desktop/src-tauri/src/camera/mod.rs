@@ -104,11 +104,12 @@ pub fn handle(app: &AppHandle, event: &RunEvent) {
                 cameras.stop();
             }
             (LABEL, WindowEvent::Focused(true)) => cameras.ask_soon(),
+            (label, WindowEvent::Destroyed) => cameras.notice.last_gone.note(label),
             _ => {}
         },
         RunEvent::ExitRequested {
             code: None, api, ..
-        } if cameras.notice.is_leaving() => api.prevent_exit(),
+        } if cameras.notice.last_gone.was_the_message() => api.prevent_exit(),
         _ => {}
     }
 }

@@ -134,7 +134,11 @@ impl<H: House> Line<'_, H> {
             }
             Ok(Asked::Show { number, lookers }) => {
                 let show = timeout(LONGEST_SHOWING, self.house.show(&lookers));
-                if show.await.unwrap_or_default() {
+                let is_shown = show.await.unwrap_or_else(|_| {
+                    log::warn!("the message about the camera did not come up in time");
+                    false
+                });
+                if is_shown {
                     self.shown = Some(number);
                     return self.say(&Said::Shown(number)).await;
                 }
@@ -227,7 +231,10 @@ impl<H: House> Line<'_, H> {
     async fn is_shown(&self) -> bool {
         timeout(LONGEST_ANSWER, self.house.is_shown())
             .await
-            .unwrap_or_default()
+            .unwrap_or_else(|_| {
+                log::warn!("nobody can say whether the message about the camera is visible");
+                false
+            })
     }
 
     async fn look(&mut self) -> tungstenite::Result<()> {

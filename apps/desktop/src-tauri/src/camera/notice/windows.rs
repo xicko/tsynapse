@@ -1,5 +1,6 @@
 use std::io;
 
+use log::Level;
 use tauri::{Monitor, WebviewWindow};
 use winsafe::{
     DwmAttr, EnumWindows, HWND, HwndPlace, POINT, RECT, SIZE,
@@ -36,6 +37,7 @@ pub async fn let_go(_: &WebviewWindow) -> Result<()> {
 
 pub fn is_in_front_of_somebody(window: &WebviewWindow) -> bool {
     let Some(system) = of_the_system(window) else {
+        log::info!("Windows does not know the window of the message");
         return false;
     };
     let Ok(place) = system.GetWindowRect() else {
@@ -48,19 +50,22 @@ pub fn is_in_front_of_somebody(window: &WebviewWindow) -> bool {
         .filter(|monitor| monitor.name().is_none_or(|name| name != NO_SCREEN))
         .map(area_of)
         .collect();
-    is_on_this_desktop(&system)
+    let hidden_by = system.DwmGetWindowAttribute(DWMWA::CLOAKED);
+    let is_on_this_desktop = matches!(&hidden_by, Ok(DwmAttr::Cloaked(by)) if by.raw() == 0);
+    let on_top = window_at_the_middle_of(place);
+    let is_seen = is_on_this_desktop
         && is_mostly_on(&screens, area(place))
-        && !is_under_the_desktop(place)
+        && !THE_DESKTOP.contains(&on_top.as_str());
+    let level = if is_seen { Level::Debug } else { Level::Info };
+    log::log!(
+        level,
+        "the message is seen: {is_seen}, on this desktop: {is_on_this_desktop}, \
+         at {place}, on {screens:?}, over it: {on_top}"
+    );
+    is_seen
 }
 
-fn is_on_this_desktop(window: &HWND) -> bool {
-    matches!(
-        window.DwmGetWindowAttribute(DWMWA::CLOAKED),
-        Ok(DwmAttr::Cloaked(by)) if by.raw() == 0
-    )
-}
-
-fn is_under_the_desktop(place: RECT) -> bool {
+fn window_at_the_middle_of(place: RECT) -> String {
     let middle = POINT {
         x: i32::midpoint(place.left, place.right),
         y: i32::midpoint(place.top, place.bottom),
@@ -68,7 +73,7 @@ fn is_under_the_desktop(place: RECT) -> bool {
     HWND::WindowFromPoint(middle)
         .and_then(|window| window.GetAncestor(GA::ROOT))
         .and_then(|window| window.GetClassName().ok())
-        .is_some_and(|class| THE_DESKTOP.contains(&class.as_str()))
+        .unwrap_or_default()
 }
 
 fn of_the_system(window: &WebviewWindow) -> Option<HWND> {

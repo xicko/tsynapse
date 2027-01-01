@@ -16,7 +16,7 @@ use super::{
 };
 
 const READ: &str = "read-camera";
-const STALLED: Duration = Duration::from_secs(8);
+const STALLED: Duration = Duration::from_secs(9);
 const EARLY: u32 = 10;
 
 pub trait Lens: Sized {
