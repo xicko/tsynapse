@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
 import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { EmptyState, SearchField, Text } from '@tsynapse/ui';
+import { EmptyState, QuietButton, SearchField, Text } from '@tsynapse/ui';
+import { QuietActions, type QuietAction } from '@tsynapse/ui/content/quiet-actions';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View, XStack, YStack } from 'tamagui';
@@ -40,17 +41,18 @@ function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly l
   );
 }
 
-function SetUpButton({ deviceId }: { readonly deviceId: string }) {
-  const { data: nodes } = useNodes();
-  const node = nodes?.find(({ id }) => id === deviceId);
+function useSetUp(deviceId: string): readonly QuietAction[] {
+  const node = useNodes().data?.find(({ id }) => id === deviceId);
   const { data: remembered = [] } = useRememberedComputers();
-  if (!node || sourcesFor(node, remembered, nodes).length === 0) return null;
-  return (
-    <QuietButton
-      icon={Copy}
-      onPress={() => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } })}
-    >{t`Set up like another computer`}</QuietButton>
-  );
+  if (!node || sourcesFor(node, remembered).length === 0) return [];
+  return [
+    {
+      name: 'set-up',
+      words: t`Set up like another computer`,
+      icon: Copy,
+      run: () => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } }),
+    },
+  ];
 }
 
 type ProgramsProps = {
@@ -60,6 +62,7 @@ type ProgramsProps = {
 };
 
 function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
+  const setUp = useSetUp(deviceId);
   const now = useNow();
   const [typed, setTyped] = useState('');
   const words = typed.trim();
@@ -73,10 +76,9 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {t`${{ title: obstacle.title }}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <QuietButtons>
+          <QuietActions more={t`More`} actions={setUp}>
             <ReadButton deviceId={deviceId} label={t`Read again`} />
-            <SetUpButton deviceId={deviceId} />
-          </QuietButtons>
+          </QuietActions>
         )}
         {countOf(lists) > searchedFrom ? (
           <XStack>
@@ -108,6 +110,7 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
 }
 
 function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
+  const setUp = useSetUp(deviceId);
   const wasRead = programs.readAt !== undefined;
   const help = obstacle ? `${obstacle.title}. ${obstacle.help}` : undefined;
   return (
@@ -122,7 +125,11 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
       {obstacle ? null : (
         <XStack gap="$2" flexWrap="wrap" justify="center">
           <ReadButton deviceId={deviceId} label={wasRead ? t`Read again` : t`Read now`} />
-          <SetUpButton deviceId={deviceId} />
+          {setUp.map(({ name, words, icon, run }) => (
+            <QuietButton key={name} icon={icon} onPress={run}>
+              {words}
+            </QuietButton>
+          ))}
         </XStack>
       )}
     </EmptyState>

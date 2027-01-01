@@ -41,6 +41,7 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
   return (
     <>
       <WideButton
+        look="outline"
         icon={Trash2}
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete(), saysProblem: true })}

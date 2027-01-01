@@ -14,7 +14,6 @@ import { memo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/components/copy-button';
-import { QuietButton } from '@/components/quiet-button';
 import { timeInDay } from '@/time/format-time';
 import { useClock } from '@/time/use-now';
 
@@ -126,9 +125,21 @@ export const NotificationRow = memo(function NotificationRow({
             </YStack>
           </RowButton>
           {code || folded.length > 0 || canFold ? (
-            <XStack pl={besideIcon - scale.space[2]} pr="$4" pb="$2" gap="$1" flexWrap="wrap">
+            <XStack
+              pl={code ? besideIcon : besideIcon - scale.space[2]}
+              pr="$4"
+              pt={code ? '$1' : 0}
+              pb="$2"
+              gap="$1"
+              flexWrap="wrap"
+            >
               {code ? (
-                <CopyButton label={t`Copy ${{ code: spacedCode(code) }}`} text={code} isSecret />
+                <CopyButton
+                  label={t`Copy ${{ code: spacedCode(code) }}`}
+                  text={code}
+                  isSecret
+                  look={shown || chosen ? 'outline' : 'secondary'}
+                />
               ) : null}
               {folded.length > 0 ? (
                 <QuietButton icon={ChevronDown} onPress={() => onUnfold(id)}>

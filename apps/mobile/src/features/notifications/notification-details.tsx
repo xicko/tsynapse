@@ -76,20 +76,8 @@ export function NotificationActions({
           text={textOf(notification)}
           isSecret={notification.code !== undefined}
         />
-        <QuietButton
-          icon={Filter}
-          onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}
-        >
-          {t`Only this app`}
-        </QuietButton>
-        <QuietButton icon={Workflow} onPress={() => makeRuleOf(notification)}>
-          {t`Make a rule`}
-        </QuietButton>
-        <QuietButton icon={Ban} onPress={onBlock}>
-          {blockLabelOf(notification)}
-        </QuietButton>
-      </QuietButtons>
-      <Button color="$dangerText" icon={Trash2} onPress={onDelete}>
+      </QuietActions>
+      <Button look="outline" self="flex-start" color="$dangerText" icon={Trash2} onPress={onDelete}>
         {t`Delete`}
       </Button>
     </YStack>

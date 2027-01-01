@@ -73,10 +73,12 @@ export function CopyButton({ label, text, iconOnly = false, isSecret, look }: Co
 const shortly = { copied: t`Copied`, failed: t({ message: 'Failed', context: 'copying a text' }) };
 const tones = { copied: 'success', failed: 'danger' } as const;
 
-type QuietCopyProps = Pick<CopyButtonProps, 'label' | 'text'> & { readonly atEnd?: boolean };
+type QuietCopyProps = Pick<CopyButtonProps, 'label' | 'text' | 'isSecret'> & {
+  readonly atEnd?: boolean;
+};
 
-export function QuietCopy({ label, text, atEnd = false }: QuietCopyProps) {
-  const { outcome, caption, icon, copy } = useCopy(label, text, false, shownInItsPlace);
+export function QuietCopy({ label, text, isSecret, atEnd = false }: QuietCopyProps) {
+  const { outcome, caption, icon, copy } = useCopy(label, text, isSecret);
   const words = t`Copy`;
   return (
     <View shrink={0}>

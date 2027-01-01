@@ -16909,7 +16909,7 @@ msgstr "Шууд ажиллуулах"
 #: apps/mobile/src/features/jobs/job-card.tsx
 #: apps/mobile/src/features/jobs/use-job-menu.ts
 msgid "Run now"
-msgstr "Одоо ажиллуулах"
+msgstr "Ажиллуулах"
 
 #: apps/mobile/src/features/remote/adb-help-sheet.tsx
 msgid "Run this command there. The port stays open until the phone restarts."
