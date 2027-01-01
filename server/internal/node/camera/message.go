@@ -30,6 +30,7 @@ const (
 	neverExpires = int32(0)
 	mostUnread   = 32
 	leastShown   = time.Second
+	tellTimeout  = 5 * time.Second
 
 	dismissed = uint32(2)
 )

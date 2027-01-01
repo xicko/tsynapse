@@ -69,7 +69,7 @@ After that the newest connection counts. Text messages are JSON:
 - When the connection ends, the app closes every camera and takes the message away.
 - A locked screen does not count as hidden, because the owner looks from away. The message is then behind the lock, and the light of the camera is the only sign at the computer. A window that covers the message does not count either.
 
-A picture is a binary message: the format in 4 letters (`MJPG`, `YUYV` or `NV12`), then the number of the opening, the width and the height, each as 4 bytes, big-endian, then the bytes of the picture without gaps between its lines. `YUYV` and `NV12` have the usual range of video, 16 to 235. The node has 5 seconds of patience for `shown` and 10 for `opened`, and it asks for a camera only after `shown`. A message has at most 16 MB.
+A picture is a binary message: the format in 4 letters (`MJPG`, `YUYV` or `NV12`), then the number of the opening, the width and the height, each as 4 bytes, big-endian, then the bytes of the picture without gaps between its lines. `YUYV` and `NV12` have the usual range of video, 16 to 235. The node has 10 seconds of patience for `shown`, because the first window of the app can take that long on Windows, and 10 for `opened`. It asks for a camera only after `shown`. A message has at most 16 MB.
 
 ## Trying it without a camera
 

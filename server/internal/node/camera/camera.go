@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	tellTimeout = 5 * time.Second
+	showingLasts = 10 * time.Second
 
 	inUse = "somebody looks at the camera of this computer"
 )
@@ -198,7 +198,7 @@ func (c *Cameras) announce() error {
 	if isKnown {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), tellTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), showingLasts)
 	defer cancel()
 	c.tell(lookers)
 	if err := c.notice.Show(ctx, lookers, c.stopAll); err != nil {
