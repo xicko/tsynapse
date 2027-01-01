@@ -1,6 +1,9 @@
-use std::{fs, io, os::unix::fs::MetadataExt};
+use std::io;
 
+use objc2::runtime::AnyObject;
 use objc2_app_kit::NSWindowStyleMask;
+use objc2_core_graphics::CGSessionCopyCurrentDictionary;
+use objc2_foundation::{NSDictionary, NSNumber, NSString};
 use tauri::{Manager, WebviewWindow, Wry};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, WebviewWindowExt};
 
@@ -11,7 +14,7 @@ use crate::{
     mac_window::{is_on_a_screen, on_the_main_thread},
 };
 
-const SCREEN: &str = "/dev/console";
+const IN_FRONT: &str = "kCGSSessionOnConsoleKey";
 
 mod kind {
     use tauri_nspanel::tauri_panel;
@@ -57,7 +60,13 @@ pub async fn bring_forward(window: &WebviewWindow) -> Result<()> {
 }
 
 pub fn is_in_front_of_somebody(window: &WebviewWindow) -> bool {
-    let has_the_screen =
-        fs::metadata(SCREEN).is_ok_and(|screen| screen.uid() == rustix::process::getuid().as_raw());
-    has_the_screen && is_on_a_screen(window)
+    is_account_in_front().unwrap_or_default() && is_on_a_screen(window)
+}
+
+fn is_account_in_front() -> Option<bool> {
+    let session = CGSessionCopyCurrentDictionary()?;
+    let session: &AnyObject = (**session).as_ref();
+    let session = session.downcast_ref::<NSDictionary>()?;
+    let answer = session.objectForKey(&NSString::from_str(IN_FRONT))?;
+    Some(answer.downcast::<NSNumber>().ok()?.as_bool())
 }

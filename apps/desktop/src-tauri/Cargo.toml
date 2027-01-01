@@ -84,17 +84,19 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "NSWindow",
   "NSWorkspace",
 ] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["CGSession"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "std",
   "NSArray",
+  "NSDictionary",
   "NSGeometry",
   "NSString",
   "NSURL",
   "NSUUID",
   "NSUserNotification",
   "NSValue",
+  "objc2-core-foundation",
 ] }
-rustix = { version = "1", features = ["process"] }
 tauri-nspanel = "2.1.1"
 
 [target.'cfg(windows)'.dependencies]
