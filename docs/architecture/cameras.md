@@ -34,7 +34,7 @@ Before a view begins, `POST /camera-views` answers 409 with the word in its `typ
 
 ## Between the desktop app and the node
 
-The node writes two values to `node.bell` in its folder, which only its account can read: `cameras`, the address such as `ws://127.0.0.1:49213/cameras`, and `camerasKey`, a secret that is new after each start of the node. The app reads the file again before each attempt, and connects there with a WebSocket without `Origin` and without `Authorization`.
+The node writes two values to `node.bell` in its folder, which only its account can read: `cameras`, the address such as `ws://127.0.0.1:49213/cameras`, and `camerasKey`, a secret that is new after each start of the node. The app reads the file again before each attempt, and connects there with a WebSocket without `Origin` and without `Authorization`. (`TestOnlyWhoReadsTheTokenHearsWhatTheNodeDoes`, `TestTheAppFindsWhereItsCamerasGo`)
 
 **Both prove that they know the key, and nobody sends it.** Otherwise another account could wait on the port of a node that has ended, and receive the pictures. The first three messages are:
 

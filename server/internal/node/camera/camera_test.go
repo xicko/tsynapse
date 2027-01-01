@@ -2,14 +2,20 @@ package camera
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"image/jpeg"
 	"log/slog"
+	"os"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -96,6 +102,31 @@ func TestTheComputerEndsEachView(t *testing.T) {
 	again.begins()
 	if saw := desk.saw(); saw[len(saw)-1] != "camera on" || saw[len(saw)-2] != "message phone" {
 		t.Fatalf("the camera is on again, and the person at the computer saw %q", saw)
+	}
+}
+
+func TestTheComputerKeepsNoPicture(t *testing.T) {
+	folder := t.TempDir()
+	t.Chdir(folder)
+	for _, name := range []string{"HOME", "TMPDIR", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(name, folder)
+	}
+	var log printedtest.Buffer
+	desk := newDesk()
+	hub := linked(t, newCameras(desk, desk, quickPace, slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug}))))
+	phone := look(t, hub, "phone", middling)
+	phone.begins()
+	start := phone.sees()[:12]
+	desk.broken <- endedAs(nodelink.CameraOther, errors.New("the camera broke"))
+	phone.endsWith(nodelink.CameraOther)
+	until.True(t, "the end is in the log", func() bool { return log.Count("the camera broke") > 0 })
+	for _, form := range []string{strconv.Quote(string(start)), base64.StdEncoding.EncodeToString(start), strings.Trim(fmt.Sprintf("%d", start), "[]")} {
+		if log.Count(strings.Trim(form, `"`)) > 0 {
+			t.Errorf("the node writes down the picture: %s", log.String())
+		}
+	}
+	if kept, err := os.ReadDir(folder); err != nil || len(kept) > 0 {
+		t.Errorf("the node keeps %v, %v", kept, err)
 	}
 }
 

@@ -1,8 +1,10 @@
 package cameras
 
 import (
+	"encoding/base64"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -105,6 +107,27 @@ func TestAViewBelongsToTheDeviceThatOpenedIt(t *testing.T) {
 	open.gives(nodelink.CameraOutput{Ended: nodelink.CameraStopped})
 	if actor := until.Received(t, r.actors.ended); actor.DeviceID != studio || actor.Login != me {
 		t.Errorf("the log names %+v, want the computer where somebody stopped it", actor)
+	}
+}
+
+func TestThePicturesAreInNoLogOfTheHub(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	shown, open := r.looks()
+	viewer, _ := r.dial(phone, shown.ID)
+	secret := []byte("a face at the desk")
+	open.gives(nodelink.CameraOutput{Picture: secret})
+	if _, err := r.read(viewer); err != nil {
+		t.Fatal(err)
+	}
+	open.gives(nodelink.CameraOutput{Picture: secret, Ended: "something new"})
+	r.wantEnd(viewer, statusGone, nodelink.CameraOther)
+	r.wantAudit("camera.look studio succeeded", "camera.close studio failed")
+	written := r.log.String() + fmt.Sprintf("%+v", r.fixture.Audit.Entries())
+	for _, form := range []string{string(secret), base64.StdEncoding.EncodeToString(secret), strings.Trim(fmt.Sprintf("%d", secret), "[]")} {
+		if strings.Contains(written, form) {
+			t.Errorf("the hub writes down the picture: %s", written)
+		}
 	}
 }
 

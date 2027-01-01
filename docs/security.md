@@ -238,8 +238,9 @@ The Android app opens a shell on its own phone. It runs as the app, so it reache
 - **The desktop app and the node prove themselves to each other** before either one names a camera or sends a picture, with a key that only the account can read and that neither sends. So another account cannot take the place of one of them. [cameras.md](architecture/cameras.md#between-the-desktop-app-and-the-node) has the messages. (`TestAProgramThatDoesNotProveItselfGivesNoCameras`, `TestTheAppFindsWhereItsCamerasGo`)
 - **A view belongs to the device that opened it,** so another program with the same login cannot look along. Each device of the login can end it. (`TestAViewBelongsToTheDeviceThatOpenedIt`)
 - **The light of the camera is not touched.** tsynapse sets its size and format, and no other control.
-- **Pictures are never stored or logged,** neither on the computer nor on the hub. The audit log has who looked at which computer, when it began, what was refused, and which device ended it. That is the computer itself when somebody stopped it there.
-- **Agents have no tool for it,** and a computer [needs the phone each time](security-of-agents.md#what-a-computer-needs-the-phone-for), also where computers may approve. Without a phone it cannot look.
+- **Pictures are never stored or logged,** neither on the computer nor on the hub. (`TestTheComputerKeepsNoPicture`, `TestThePicturesAreInNoLogOfTheHub`)
+- **The audit log has who looked at which computer,** when it began, what was refused, and which device ended it. That is the computer itself when somebody stopped it there. (`TestOnlyTheOwnerOfAComputerSeesItsCamera`, `TestAViewBelongsToTheDeviceThatOpenedIt`)
+- **Agents have no tool for it,** and a computer [needs the phone each time](security-of-agents.md#what-a-computer-needs-the-phone-for), also where computers may approve. Without a phone it cannot look. (`TestNoToolOfAnAgentReachesACamera`, `TestAComputerNeedsThePhoneForEachLook`, `TestWhatOnlyAPhoneAllows`)
 - **A program of the same account is not stopped.** An agent or any other program there can open the camera by itself, without tsynapse and without this message. It can also read the key of the node, and then give the node false pictures or show the app false names of who looks. Cover the lens if that matters to you.
 
 ## Installing

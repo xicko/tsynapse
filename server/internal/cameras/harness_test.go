@@ -24,6 +24,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/printed/printedtest"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -54,6 +55,7 @@ type rig struct {
 	actors  *actors
 	refusal nodelink.CameraEnd
 	opened  chan *camera
+	log     printedtest.Buffer
 }
 
 type actors struct {
@@ -102,6 +104,7 @@ func newRig(t *testing.T) *rig {
 	r.fixture.Dependencies.Devices = r.access
 	r.actors = &actors{Audit: r.fixture.Dependencies.Audit, ended: make(chan identity.Caller, 9)}
 	r.fixture.Dependencies.Audit = r.actors
+	r.fixture.Dependencies.Logger = slog.New(slog.NewTextHandler(&r.log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	r.service = New(r.fixture.Dependencies)
 	r.service.limits = limits{unseen: patience, left: patience, ping: patience, silence: patience}
 	ctx, cancel := context.WithCancel(context.Background())
