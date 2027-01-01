@@ -35,8 +35,8 @@ test('an agent that is quiet, or whose computer is away, stands above the ones t
     'title works',
   ]);
   const quiet = `Quiet since ${clockTime(quietSince, Date.now())}, last: Bash`;
-  expect(screen.getByText(quiet)).toBeOnTheScreen();
-  expect(screen.getByText(/^Computer offline since /)).toBeOnTheScreen();
+  expect(screen.getByText(`laptop · ${quiet}`)).toBeOnTheScreen();
+  expect(screen.getByText(/^desk · Computer offline since /)).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: new RegExp(`^title quiet, ${quiet}`) })).toBeEnabled();
 });
 

@@ -126,7 +126,7 @@ test('a paused agent says so and leads to the limit', async () => {
   await hub.connect();
   limits = [{ nodeId: 'desk', percent: 0, changedAt }];
   hub.publish({ type: 'agent.limits.updated', data: undefined });
-  expect(await screen.findByText('Paused, the limit is 0%')).toBeOnTheScreen();
+  expect(await screen.findByText('desk · Paused, the limit is 0%')).toBeOnTheScreen();
   expect(screen.getByText('No progress')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: /^title rests, Your turn/ })).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^title works/ }));
