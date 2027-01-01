@@ -241,6 +241,7 @@ func (r *rig) looks() (CameraView, *camera) {
 
 func (r *rig) dial(caller identity.Caller, viewID string) (*websocket.Conn, int) {
 	r.t.Helper()
+	before := r.screenOf(viewID)
 	connection, response, err := websocket.Dial(r.t.Context(), r.socket("/camera-views/"+viewID+"/stream"), &websocket.DialOptions{HTTPHeader: http.Header{"Test-Device": []string{caller.DeviceID}}})
 	if response == nil {
 		r.t.Fatal(err)
@@ -249,7 +250,20 @@ func (r *rig) dial(caller identity.Caller, viewID string) (*websocket.Conn, int)
 		return nil, response.StatusCode
 	}
 	r.t.Cleanup(func() { _ = connection.CloseNow() })
+	until.True(r.t, "the viewer is there", func() bool { return r.screenOf(viewID) != before })
 	return connection, response.StatusCode
+}
+
+func (r *rig) screenOf(viewID string) *screen {
+	r.service.mutex.Lock()
+	shown := r.service.views[viewID]
+	r.service.mutex.Unlock()
+	if shown == nil {
+		return nil
+	}
+	shown.mutex.Lock()
+	defer shown.mutex.Unlock()
+	return shown.screen
 }
 
 func (r *rig) read(connection *websocket.Conn) (string, error) {
