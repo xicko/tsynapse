@@ -359,7 +359,7 @@ A mock location deceives every app on the phone that does not look for the mark 
 - **The phone always shows that it is on,** who started it and when it ends, with **Stop** beside it. Stop works without the hub. When notifications of the app are turned off, only the list of active apps of Android shows it, and **Stop** there ends it as well. (`the notification says who started it, and Stop works without the hub`, `stopped in the list of active apps of Android, it does not go on`)
 - **It always ends,** after 24 hours at the latest, also without the hub, after a restart of the phone and with another hub. Only when the app is uninstalled or stopped by force while one runs, it stays until the phone restarts or the app is opened again. (`it ends at its end, also when Android had stopped the app`, `it goes on after Android stopped the app, but not after a restart of the phone`, `another hub ends it`)
 - **The app needs a right of Android for it,** which the owner gives in the settings of the phone, or root as [above](#root-on-android). Without it nothing happens. (`it says why it cannot begin`)
-- **The app never reads where the phone is.** It has no permission for the location, and only sets one.
+- **The app never reads where the phone is.** It has no permission for the location, and only sets one. (`the app can never ask Android where the phone is`)
 - **No place is in the log of the phone.** (`no place is in the log of the phone`)
 
 ## The desktop app
@@ -477,8 +477,8 @@ A computer accepts files only with `files`, which is off at first.
 | Messages between two devices | the hub and its backups | see [operation.md](architecture/operation.md#what-is-kept-and-for-how-long) | these two devices. Every program on them can, also an agent (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`) |
 | Texts of alerts, problems, broadcasts and `tsyn tell`, the address of a page that was sent to a computer, and the first 200 characters of a message to one device | the hub | until they are over, at most 7 days | every device that may call the hub, and for a message to one device only that one (`TestAMessageForOneDeviceIsSeenByTheTwoAlone`, `TestWhatIsOverIsNoLongerUnread`) |
 | Route of a [mock location](architecture/phone-control.md#mock-locations) | the hub and its backups, and the phone | until it ends, at most a day | every allowed login (`TestAMockLocationEndsAndItsRouteIsForgotten`) |
-| Places in the approval of a mock location for an agent, and in the answer to it | the hub and its backups | as long as the output of the session, also after the mock location ended | every allowed login |
-| First and last point in the request of a computer for a mock location | the hub and its backups | 7 days | every allowed login |
+| Places in the approval of a mock location for an agent, and in the answer to it | the hub and its backups | as long as the output of the session, also after the mock location ended | every allowed login (`TestOldOutputGoesAndTheSummaryStaysForAYear`) |
+| First and last point in the request of a computer for a mock location | the hub and its backups | 7 days | every allowed login (`TestARequestIsForgottenAfterAWeek`) |
 | Parts of the map that somebody looked at | the hub, in no backup | 30 days after the last look, and up to a day longer. At most 100 MB | whoever can read its folder (`TestTheKeptMapStaysSmall`, `TestOldPartsOfTheMapGoWithoutALook`) |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine (`TestATextGoesAwayAfterADay`, `TestSecretsStayUntilSomebodySendsThem`) |
 | Copied pictures, after the owner turned them on, too | memory of the hub | an hour, only the last 5 | the same login, never a tagged machine (`TestOnlyTheLastPicturesAreKeptAndNotForLong`) |

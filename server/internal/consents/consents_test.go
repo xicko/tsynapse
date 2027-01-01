@@ -160,6 +160,22 @@ func TestARequestAndItsApprovalEnd(t *testing.T) {
 	}
 }
 
+func TestARequestIsForgottenAfterAWeek(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	path := b.asks(desk, "make")
+	for _, moment := range []struct {
+		after  time.Duration
+		status int
+	}{{keptFor - time.Minute, http.StatusOK}, {2 * time.Minute, http.StatusNotFound}} {
+		b.now = b.now.Add(moment.after)
+		if err := b.service.forget(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		coretest.WantStatus(t, b.serve(desk).Get(path).Code, moment.status)
+	}
+}
+
 func TestAComputerCannotFillThePhone(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

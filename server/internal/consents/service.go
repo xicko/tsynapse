@@ -52,7 +52,7 @@ func (s *Service) Run(ctx context.Context) error {
 	ticker := time.NewTicker(forgetEvery)
 	defer ticker.Stop()
 	for {
-		if err := s.queries.ForgetConsents(ctx, s.dependencies.Now().Add(-keptFor)); err != nil && ctx.Err() == nil {
+		if err := s.forget(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Error("forget old requests of computers", "error", err)
 		}
 		select {
@@ -61,6 +61,10 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-ticker.C:
 		}
 	}
+}
+
+func (s *Service) forget(ctx context.Context) error {
+	return s.queries.ForgetConsents(ctx, s.dependencies.Now().Add(-keptFor))
 }
 
 func (s *Service) Need(ctx context.Context, wanted core.Consent) error {
