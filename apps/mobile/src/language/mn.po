@@ -1699,10 +1699,6 @@ msgstr "{name}ийг буцаан сэргээсэн"
 msgid "{name} cannot show messages yet. Open the tsynapse app there once."
 msgstr "{name} хараахан мессеж харуулж чадахгүй байна. Тэнд tsynapse аппыг нэг удаа нээнэ үү."
 
-#: apps/mobile/src/features/camera/endings.ts
-msgid "{name} cannot show who looks, so the camera stays off."
-msgstr "{name} хэн харж байгааг харуулж чадахгүй тул камер унтраалттай хэвээр байна."
-
 #: apps/mobile/src/features/agents/artifacts/saved-words.ts
 msgid "{name} comes from its computer."
 msgstr "{name} компьютерээсээ ирж байна."
@@ -3623,6 +3619,10 @@ msgstr "Үүнийг тэр компьютер дээр дөнгөж сая өө
 #: apps/mobile/src/features/consents/consent-screen.tsx
 msgid "Allow it only if you started this on that computer just now. You can end it on the page Security."
 msgstr "Үүнийг тэр компьютер дээр яг одоо өөрөө эхлүүлсэн бол л зөвшөөрнө үү. Аюулгүй байдал хуудсан дээр дуусгаж болно."
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Allow it there to see the camera."
+msgstr "Камерыг харахын тулд тэнд зөвшөөрнө үү."
 
 #: apps/mobile/src/features/nodes/capabilities.ts
 msgid "Allow it under {itsPage}."
@@ -11814,7 +11814,6 @@ msgstr "Харах"
 
 #: apps/mobile/src/features/agents/approvals/asker-notices.tsx
 #: apps/mobile/src/features/agents/pulls/pulls-obstacle.tsx
-#: apps/mobile/src/features/camera/camera-panel.tsx
 msgid "Look again"
 msgstr "Дахин шалгах"
 
@@ -13414,10 +13413,6 @@ msgstr "Одоо үүнийг үзэж өгөх агент алга"
 msgid "Nobody can see from here whether its BIOS or UEFI leaves the network card on. Try it once while somebody is there."
 msgstr "BIOS эсвэл UEFI нь сүлжээний картыг асаалттай үлдээдэг эсэхийг эндээс мэдэх боломжгүй. Тэнд хүн байхад нэг удаа туршаарай."
 
-#: apps/mobile/src/features/camera/endings.ts
-msgid "Nobody is logged in there"
-msgstr "Тэнд хэн ч нэвтрээгүй байна"
-
 #: apps/mobile/src/features/agents/accounts/limit-words.ts
 msgid "Nobody is logged in to {name} there. Start it once on that computer and log in."
 msgstr "Тэр компьютер дээр {name} програмд хэн ч нэвтрээгүй байна. Програмыг нэг удаа нээгээд нэвтэрнэ үү."
@@ -13429,6 +13424,10 @@ msgstr "Энэ хариу ярианы аль хэсэгт байгааг тог
 #: apps/mobile/src/features/explorer/phone-reasons.ts
 msgid "Nobody noted where it was before."
 msgstr "Өмнө нь хаана байсан нь тэмдэглэгдээгүй."
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "Nobody there can see who looks"
+msgstr "Хэн харж байгааг тэнд үзэх хүн алга"
 
 #: apps/mobile/src/features/agents/opinions/ask-opinion-sheet.tsx
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
@@ -18231,6 +18230,10 @@ msgstr "Жижигрүүлэх"
 #: apps/mobile/src/features/terminals/terminal-options-sheet.tsx
 msgid "Smaller text"
 msgstr "Текстийг жижигрүүлэх"
+
+#: apps/mobile/src/features/camera/endings.ts
+msgid "So the camera of {name} stays off."
+msgstr "Тиймээс {name}-ийн камер унтраалттай хэвээр байна."
 
 #: apps/mobile/src/features/explorer/job-words.ts
 msgid "Some items are back"
@@ -23403,6 +23406,10 @@ msgstr "Ажилтнуудыг хүлээж байна"
 msgid "Waiting for tsynapse there."
 msgstr "Тэнд tsynapse-г хүлээж байна."
 
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Waiting for your phone"
+msgstr "Таны утсыг хүлээж байна"
+
 #: apps/mobile/src/features/jobs/job-text.ts
 msgid "Waiting for your yes"
 msgstr "Таны зөвшөөрлийг хүлээж байна"
@@ -24887,6 +24894,11 @@ msgstr "Та нэлээд хугацааны өмнө хүссэн тул юу �
 msgid "You asked for a change of the plan"
 msgstr "Та төлөвлөгөөг өөрчлөхийг хүссэн"
 
+#. placeholder {0}: clockTime(until, now)
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "You can ask again from {0}."
+msgstr "{0} цагаас хойш дахин асууж болно."
+
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts
 msgid "You can bring it back the same way."
 msgstr "Мөн ийм аргаар сэргээж болно."
@@ -25112,6 +25124,10 @@ msgstr "Энэ терминалыг утсан дээрээ зөвшөөрөх �
 #: apps/mobile/src/features/approvers/phone-note.tsx
 msgid "Your phone has to approve this: {phones}."
 msgstr "Үүнийг таны утас зөвшөөрөх ёстой: {phones}."
+
+#: apps/mobile/src/features/camera/camera-panel.tsx
+msgid "Your phone said no"
+msgstr "Таны утас татгалзсан"
 
 #: apps/mobile/src/features/security/who-approves.tsx
 msgid "Your phones and computers approve what agents ask for."

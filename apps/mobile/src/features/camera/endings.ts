@@ -20,8 +20,8 @@ const endings: Readonly<Record<string, (name: string) => Told>> = {
     detail: t`Allow tsynapse to use the camera in the system settings of ${name}.`,
   }),
   'nobody-there': (name) => ({
-    title: t`Nobody is logged in there`,
-    detail: t`${name} cannot show who looks, so the camera stays off.`,
+    title: t`Nobody there can see who looks`,
+    detail: t`So the camera of ${name} stays off.`,
   }),
   'app-closed': (name) => ({
     title: t`tsynapse is not open there`,

@@ -10,9 +10,11 @@ import { canBeWoken } from '@/features/devices/waking/can-be-woken';
 import { WakingNote } from '@/features/devices/waking/waking-note';
 import { formatBytes } from '@/features/files/file-facts';
 import { clockTime } from '@/time/format-time';
+import { useWaitsForPhone } from '@/hub/phone-wait';
 import { useNow } from '@/time/use-now';
 
 import type { useCameras } from './camera-queries';
+import { isDenied, useDeniedUntil } from './denials';
 import { tellEnding, tellFailure, type Told } from './endings';
 import type { CameraLook } from './use-camera';
 
@@ -43,23 +45,38 @@ function wordsBefore({ query, camera, isThere, device }: CameraPanelProps): Told
   return { title: name, detail: t`It shows a message while you look.` };
 }
 
-function useWords(props: CameraPanelProps): Told {
-  const { look, device } = props;
+type Denied = { readonly deniedUntil: number | undefined };
+
+function tellDenial(until: number, now: number): Told {
+  return {
+    title: t`Your phone said no`,
+    detail: t`You can ask again from ${clockTime(until, now)}.`,
+  };
+}
+
+function useWords(props: CameraPanelProps & Denied): Told {
+  const { look, device, deniedUntil } = props;
+  const isAsking = useWaitsForPhone();
+  const now = useNow();
   const name = device.displayName;
   const live = useLiveWords(look, name);
   switch (look.state.kind) {
     case 'live':
       return live;
     case 'opening':
+      if (isAsking) {
+        return { title: t`Waiting for your phone`, detail: t`Allow it there to see the camera.` };
+      }
       return { title: t`Opening the camera…`, detail: name };
     case 'waiting':
       return { title: t`Connection lost, trying again…`, detail: name };
     case 'taken':
       return { title: t`Open in another window`, detail: t`This device looks there now.` };
     case 'failed':
-      return tellFailure(look.state.error, name);
     case 'idle':
-      return wordsBefore(props);
+      if (deniedUntil !== undefined) return tellDenial(deniedUntil, now);
+      if (look.state.kind === 'idle' || isDenied(look.state.error)) return wordsBefore(props);
+      return tellFailure(look.state.error, name);
   }
 }
 
@@ -108,8 +125,8 @@ function Wake({ device }: { readonly device: Device }) {
   );
 }
 
-function MainButton(props: CameraPanelProps) {
-  const { device, isThere, query, camera, look } = props;
+function MainButton(props: CameraPanelProps & Denied) {
+  const { device, isThere, query, camera, look, deniedUntil } = props;
   const { kind } = look.state;
   const size = { height: '$8' } as const;
   if (kind === 'opening' || kind === 'live' || kind === 'waiting') {
@@ -127,6 +144,7 @@ function MainButton(props: CameraPanelProps) {
       </Button>
     );
   }
+  if (deniedUntil !== undefined) return null;
   return (
     <Button
       {...size}
@@ -135,14 +153,15 @@ function MainButton(props: CameraPanelProps) {
       disabled={!camera}
       onPress={() => (camera ? look.look(camera.id) : undefined)}
     >
-      {kind === 'idle' ? t`Look` : t`Look again`}
+      {t`Look`}
     </Button>
   );
 }
 
 export function CameraPanel(props: CameraPanelProps) {
-  const { query, camera, isThere, onChoose } = props;
-  const { title, detail } = useWords(props);
+  const { query, camera, isThere, device, onChoose } = props;
+  const deniedUntil = useDeniedUntil(device.id, camera?.id, useNow());
+  const { title, detail } = useWords({ ...props, deniedUntil });
   const cameras = query.data?.items ?? [];
   return (
     <YStack gap="$3">
@@ -157,7 +176,7 @@ export function CameraPanel(props: CameraPanelProps) {
       {isThere && cameras.length > 1 ? (
         <CameraChoice cameras={cameras} camera={camera} onChoose={onChoose} />
       ) : null}
-      <MainButton {...props} />
+      <MainButton {...props} deniedUntil={deniedUntil} />
     </YStack>
   );
 }

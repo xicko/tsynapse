@@ -4,6 +4,7 @@ import { showToast } from '@tsynapse/ui';
 
 import { isWorthRetrying } from './failure';
 import { endsByItself, toldElsewhere } from './let-pass';
+import { beginPhoneWait, isSaidOnPage } from './phone-wait';
 import { unwrap } from './unwrap';
 
 export const needsPhone = 'urn:tsynapse:needs-phone';
@@ -60,7 +61,9 @@ export function createPhoneConsents(api: Api, isOver: () => boolean) {
     const params = { path: { consentId } };
     const isStopped = () => signal.aborted || isOver();
     let hide: (() => void) | undefined;
+    const endWait = beginPhoneWait();
     const show = ({ says }: Consent) => {
+      if (isSaidOnPage()) return;
       hide ??= showToast({
         title: t`Approve this on your phone`,
         message: says,
@@ -83,6 +86,7 @@ export function createPhoneConsents(api: Api, isOver: () => boolean) {
       }
     } finally {
       hide?.();
+      endWait();
     }
     const body = { decision: 'deny' } as const;
     void api.POST('/consents/{consentId}/decision', { params, body }).catch(endsByItself);
