@@ -41,7 +41,7 @@ pub use self::{
 use crate::{
     desktop::Desktop,
     error::Result,
-    window::{LABEL, LOOKED_AT},
+    window::{LABEL, LOOKED_AT, in_front},
 };
 
 const FOLDER_OF_THE_NODE: &str = "tsynapse";
@@ -102,10 +102,7 @@ pub fn handle(app: &AppHandle, event: &RunEvent) {
                 api.prevent_close();
                 cameras.stop();
             }
-            (LABEL, WindowEvent::Focused(true)) => {
-                let app = app.clone();
-                spawn(async move { ask_the_system(&app).await });
-            }
+            (LABEL, WindowEvent::Focused(true)) => cameras.ask_soon(),
             _ => {}
         },
         RunEvent::ExitRequested {
@@ -121,6 +118,9 @@ impl Cameras {
         while wanted.wait_for(|wanted| *wanted).await.is_ok() {
             system::listen(&self.signals);
             self.tell_what_is_wrong();
+            if in_front(&self.app).is_some() {
+                self.ask_soon();
+            }
             let unwanted = async { wanted.wait_for(|wanted| !*wanted).await.is_ok() };
             tokio::select! {
                 () = keep(&self.folder, &*self) => {}
@@ -128,6 +128,11 @@ impl Cameras {
             }
             self.tell_what_is_wrong();
         }
+    }
+
+    fn ask_soon(&self) {
+        let app = self.app.clone();
+        spawn(async move { ask_the_system(&app).await });
     }
 
     fn tell_what_is_wrong(&self) {
