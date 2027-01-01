@@ -98,6 +98,8 @@ var titles = map[string]wording.Text{
 	"agent.worktree.remove":              wording.Say("Remove a worktree"),
 	"app.give":                           wording.Say("Give a new version of the app to all phones"),
 	"backups.change":                     wording.Say("Change the backups"),
+	"camera.close":                       wording.Say("Stop looking at the camera of a computer"),
+	"camera.look":                        wording.Say("Look at the camera of a computer"),
 	"consent.allow":                      wording.Say("Allow a computer what it asked for"),
 	"consent.ask":                        wording.Say("Ask the phone for a computer"),
 	"consent.end":                        wording.Say("End an approval of the phone"),

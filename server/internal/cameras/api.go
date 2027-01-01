@@ -2,7 +2,6 @@ package cameras
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -10,6 +9,9 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/httpx"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const tag = "cameras"
@@ -62,18 +64,40 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	sockets.Get("/camera-views/{viewId}/stream", s.stream)
 }
 
-func (s *Service) list(context.Context, *DeviceInput) (*core.Output[CameraList], error) {
-	return nil, errors.ErrUnsupported
+func (s *Service) list(ctx context.Context, input *DeviceInput) (*core.Output[CameraList], error) {
+	if err := s.mayLook(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	known, err := s.camerasOf(ctx, input.DeviceID)
+	if err != nil {
+		return nil, err
+	}
+	list := CameraList{Items: make([]Camera, 0, len(known.Items)), Lacks: string(known.Lacks)}
+	for _, camera := range known.Items {
+		list.Items = append(list.Items, Camera(camera))
+	}
+	return &core.Output[CameraList]{Body: list}, nil
 }
 
-func (s *Service) openView(context.Context, *OpenInput) (*core.Created[CameraView], error) {
-	return nil, errors.ErrUnsupported
+func (s *Service) openView(ctx context.Context, input *OpenInput) (*core.Created[CameraView], error) {
+	opened, err := s.open(ctx, input.Body.DeviceID, input.Body.CameraID, nodelink.CameraQuality(input.Body.Quality))
+	if err != nil {
+		return nil, err
+	}
+	return &core.Created[CameraView]{Location: httpx.BasePath + "/camera-views/" + opened.ID, Body: opened}, nil
 }
 
-func (s *Service) closeView(context.Context, *ViewInput) (*core.Empty, error) {
-	return nil, errors.ErrUnsupported
-}
-
-func (s *Service) stream(response http.ResponseWriter, _ *http.Request) {
-	http.Error(response, http.StatusText(http.StatusNotImplemented), http.StatusNotImplemented)
+func (s *Service) closeView(ctx context.Context, input *ViewInput) (*core.Empty, error) {
+	caller, _ := identity.FromContext(ctx)
+	closing, err := s.find(input.ViewID, func(open *view) bool { return caller.IsPerson() && open.viewer.Login == caller.Login })
+	if err != nil {
+		return nil, err
+	}
+	closing.stop(nodelink.CameraLeft)
+	select {
+	case <-closing.recorded:
+		return nil, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
