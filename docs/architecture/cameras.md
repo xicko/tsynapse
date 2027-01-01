@@ -67,6 +67,7 @@ After that the newest connection counts. Text messages are JSON:
 - An `open` without a visible message with at least one viewer is answered with `{"ended":{"number","why":"other"}}`, and the camera stays off.
 - When the message disappears, the app closes every camera by itself, and then sends `notShown`. After the button it closes them, and then sends `stop`.
 - When the connection ends, the app closes every camera and takes the message away.
+- A locked screen does not count as hidden, because the owner looks from away. The message is then behind the lock, and the light of the camera is the only sign at the computer. A window that covers the message does not count either.
 
 A picture is a binary message: the format in 4 letters (`MJPG`, `YUYV` or `NV12`), then the number of the opening, the width and the height, each as 4 bytes, big-endian, then the bytes of the picture without gaps between its lines. `YUYV` and `NV12` have the usual range of video, 16 to 235. The node has 5 seconds of patience for `shown` and 10 for `opened`, and it asks for a camera only after `shown`. A message has at most 16 MB.
 
